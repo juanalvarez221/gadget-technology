@@ -1,0 +1,311 @@
+@import "tailwindcss";
+
+/* ━━━━━━━━━━ Gadget Technology · Dark Mode OLED + HUD/Sci-Fi FUI ━━━━━━━━━━ */
+
+:root {
+  /* Tokens de marca (gt-*) — paleta oficial */
+  --gt-bg: #080809;
+  --gt-surface: #0f0f11;
+  --gt-surface-elevated: #16161a;
+  --gt-border: #1e1e24;
+  --gt-border-accent: rgba(245, 196, 0, 0.2);
+  --gt-border-glow: rgba(245, 196, 0, 0.2);
+  --gt-yellow: #f5c400;
+  --gt-yellow-hover: #ffcf00;
+  --gt-yellow-dim: #c49b00;
+  --gt-yellow-glow: rgba(245, 196, 0, 0.1);
+  --gt-yellow-ultra: rgba(245, 196, 0, 0.04);
+  --gt-text-primary: #efefef;
+  --gt-text-secondary: #8a8a96;
+  --gt-text-muted: #4a4a55;
+  --gt-metal: #252530;
+  --gt-metal-dark: #12121a;
+  --gt-metal-mid: #252530;
+  --gt-success: #22c55e;
+  --gt-error: #ef4444;
+  --gt-scan-line: rgba(245, 196, 0, 0.03);
+  --gt-grid-line: rgba(245, 196, 0, 0.03);
+
+  /* Variables base remapeadas a la identidad de marca
+     (mantienen los nombres usados en todo el proyecto) */
+  --background: var(--gt-bg);
+  --background-secondary: var(--gt-surface);
+  --surface: var(--gt-surface);
+  --surface-elevated: rgba(22, 22, 26, 0.85);
+  --electric-blue: var(--gt-yellow); /* acción / acento primario */
+  --tech-cyan: #c7c9d1; /* acento tech neutro (metal/plata) */
+  --gadget-yellow: var(--gt-yellow);
+  --intelligence-violet: #9a9aa6; /* neutralizado (sin morado) */
+  --availability-green: var(--gt-success);
+  --foreground: var(--gt-text-primary);
+  --muted-foreground: var(--gt-text-secondary);
+  --border: var(--gt-border);
+  --border-glow: var(--gt-border-accent);
+  --destructive: var(--gt-error);
+  --radius: 0.875rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-electric: var(--electric-blue);
+  --color-cyan: var(--tech-cyan);
+  --color-gadget: var(--gadget-yellow);
+  --color-violet: var(--intelligence-violet);
+  --color-available: var(--availability-green);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+
+  /* Tokens gt-* expuestos como utilidades Tailwind (bg-gt-yellow, text-gt-secondary, etc.) */
+  --color-gt-bg: var(--gt-bg);
+  --color-gt-surface: var(--gt-surface);
+  --color-gt-surface-elevated: var(--gt-surface-elevated);
+  --color-gt-border: var(--gt-border);
+  --color-gt-yellow: var(--gt-yellow);
+  --color-gt-yellow-hover: var(--gt-yellow-hover);
+  --color-gt-yellow-dim: var(--gt-yellow-dim);
+  --color-gt-text-primary: var(--gt-text-primary);
+  --color-gt-text-secondary: var(--gt-text-secondary);
+  --color-gt-text-muted: var(--gt-text-muted);
+  --color-gt-metal: var(--gt-metal);
+  --color-gt-metal-dark: var(--gt-metal-dark);
+  --color-gt-metal-mid: var(--gt-metal-mid);
+  --color-gt-success: var(--gt-success);
+  --color-gt-error: var(--gt-error);
+
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+  --font-display: var(--font-syne);
+
+  /* Easing (Emil Kowalski) — nunca ease-in para entradas de UI */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--gt-bg);
+  background-image:
+    linear-gradient(var(--gt-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gt-grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Scan line de atmósfera — NO interactiva */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    var(--gt-scan-line) 2px,
+    var(--gt-scan-line) 4px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+::selection {
+  background: rgba(245, 196, 0, 0.3);
+  color: #080809;
+}
+
+/* ━━━━━━━━━━ Superficies ━━━━━━━━━━ */
+
+.glass-card {
+  background: var(--surface-elevated);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+
+.lab-card {
+  background: linear-gradient(145deg, rgba(22, 22, 26, 0.92), rgba(8, 8, 9, 0.88));
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.015) inset, 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.lab-card-glow {
+  border-color: var(--gt-border-accent);
+  box-shadow:
+    0 0 0 1px rgba(245, 196, 0, 0.06) inset,
+    0 0 50px rgba(245, 196, 0, 0.05),
+    0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.lab-panel {
+  background: linear-gradient(180deg, rgba(22, 22, 26, 0.95) 0%, rgba(8, 8, 9, 0.92) 100%);
+  border: 1px solid var(--border);
+  border-top-color: rgba(245, 196, 0, 0.18);
+}
+
+.analysis-accent {
+  border-left: 2px solid var(--gt-yellow);
+  padding-left: 0.75rem;
+}
+
+/* ━━━━━━━━━━ Texturas tech ━━━━━━━━━━ */
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(rgba(245, 196, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 196, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(245, 196, 0, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 196, 0, 0.02) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+}
+
+.tech-grid-bg {
+  background-image:
+    linear-gradient(rgba(245, 196, 0, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 196, 0, 0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.lab-bg {
+  background-color: var(--gt-bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(245, 196, 0, 0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 50%, rgba(245, 196, 0, 0.035), transparent);
+}
+
+.scanline-overlay::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(245, 196, 0, 0.012) 2px,
+    rgba(245, 196, 0, 0.012) 4px
+  );
+  opacity: 0.5;
+}
+
+/* Borde animado (gradiente cónico que rota) — para cards destacadas */
+.animated-border {
+  position: relative;
+}
+.animated-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle, 0deg),
+    transparent 0%,
+    var(--gt-yellow) 12%,
+    transparent 28%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-rotate 4s linear infinite;
+  pointer-events: none;
+}
+
+/* ━━━━━━━━━━ Animaciones ━━━━━━━━━━ */
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes border-rotate {
+  to {
+    --angle: 360deg;
+  }
+}
+
+@keyframes radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+@keyframes shimmer-cta {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.radar-sweep { animation: radar-sweep 8s linear infinite; }
+.pulse-soft { animation: pulse-soft 3s ease-in-out infinite; }
+.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+
+/* CTA principal — gradiente amarillo de marca, texto oscuro */
+.btn-shimmer {
+  background: linear-gradient(90deg, var(--gt-yellow) 0%, var(--gt-yellow-hover) 45%, var(--gt-yellow) 90%);
+  background-size: 200% auto;
+  color: #080809;
+}
+.btn-shimmer:hover {
+  animation: shimmer-cta 2.2s linear infinite;
+  box-shadow: 0 0 24px rgba(245, 196, 0, 0.3);
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - var(--gap))); }
+}
+
+@keyframes marquee-track {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.animate-marquee { animation: marquee var(--duration, 40s) linear infinite; }
+.animate-marquee-reverse { animation: marquee var(--duration, 40s) linear infinite reverse; }
+.animate-marquee-track { animation: marquee-track var(--duration, 30s) linear infinite; }
+
+/* Hero scan line — CSS puro (off main thread), recorre el alto del contenedor.
+   Requiere [container-type:size] en el contenedor padre. */
+@keyframes hero-scan {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(100cqh - 2px)); }
+}
+.hero-scan { animation: hero-scan 2.5s linear infinite; will-change: transform; }
+
+/* ━━━━━━━━━━ Accesibilidad: reduce motion ━━━━━━━━━━ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

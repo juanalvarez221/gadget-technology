@@ -1,0 +1,68 @@
+import type { Category } from "@/types/category";
+
+export const categories: Category[] = [
+  {
+    id: "portatiles",
+    name: "Portátiles",
+    slug: "portatiles",
+    icon: "Laptop",
+    description: "Para estudiar, trabajar o moverte sin cargar de más.",
+    insight: "Ligero, rápido y cómodo para jornadas largas.",
+  },
+  {
+    id: "computadores",
+    name: "Computadores",
+    slug: "computadores",
+    icon: "Monitor",
+    description: "Torres y setups de escritorio con rendimiento estable.",
+    insight: "Confiabilidad diaria sin pagar de más.",
+  },
+  {
+    id: "componentes",
+    name: "Componentes",
+    slug: "componentes",
+    icon: "Cpu",
+    description: "Piezas para armar o actualizar tu PC con criterio.",
+    insight: "Compatibilidad antes que impulso.",
+  },
+  {
+    id: "accesorios",
+    name: "Accesorios",
+    slug: "accesorios",
+    icon: "Mouse",
+    description: "Complementos que mejoran tu día a día en el escritorio.",
+    insight: "Pequeños cambios, gran diferencia diaria.",
+  },
+  {
+    id: "monitores",
+    name: "Monitores",
+    slug: "monitores",
+    icon: "Tv",
+    description: "Pantallas para trabajo, diseño, gaming o uso híbrido.",
+    insight: "Tamaño y refresco según cómo lo uses.",
+  },
+  {
+    id: "consolas",
+    name: "Consolas",
+    slug: "consolas",
+    icon: "Gamepad2",
+    description: "Entretenimiento en casa o donde quieras jugar.",
+    insight: "Catálogo y portabilidad antes que potencia bruta.",
+  },
+  {
+    id: "impresoras",
+    name: "Impresoras",
+    slug: "impresoras",
+    icon: "Printer",
+    description: "Soluciones para oficina, comercio y documentos diarios.",
+    insight: "Volumen y tipo de uso definen la compra.",
+  },
+  {
+    id: "gaming",
+    name: "Gaming",
+    slug: "gaming",
+    icon: "Joystick",
+    description: "Periféricos y equipos para jugar con mejor experiencia.",
+    insight: "Prioriza fluidez, temperatura y respuesta.",
+  },
+];
