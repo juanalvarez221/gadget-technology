@@ -4,10 +4,10 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Bot } from "lucide-react";
 import { fadeUp, staggerContainer } from "@/lib/animations";
-import { useCountUp } from "@/lib/useCountUp";
+import { products } from "@/data/products";
 import { HeroVisual } from "./HeroVisual";
 
-const SUBTITLE = "Analizamos el catálogo completo para que tú solo decidas.";
+const SUBTITLE = "Gadget revisó cada equipo del catálogo. Vos elegís con criterio, no con marketing.";
 
 function Typewriter() {
   const reduceMotion = useReducedMotion();
@@ -36,20 +36,9 @@ function Typewriter() {
   );
 }
 
-function Stat({ value, suffix, label }: { value: number; suffix: string; label: string }) {
-  const [count, ref] = useCountUp(value, { duration: 1.5 });
-  return (
-    <div>
-      <p className="font-mono text-2xl font-bold text-gt-yellow sm:text-3xl">
-        <span ref={ref}>{count}</span>
-        {suffix}
-      </p>
-      <p className="mt-1 text-xs text-gt-text-secondary">{label}</p>
-    </div>
-  );
-}
-
 export function HeroSection() {
+  const catalogCount = products.length;
+
   return (
     <section className="relative flex min-h-[calc(100vh-4.75rem)] items-center overflow-hidden">
       <div
@@ -62,7 +51,6 @@ export function HeroSection() {
       />
 
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_0.85fr] lg:gap-10 lg:px-8 lg:py-0">
-        {/* ── Columna izquierda ── */}
         <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
           <motion.div
             variants={fadeUp}
@@ -70,7 +58,7 @@ export function HeroSection() {
           >
             <span className="h-1.5 w-1.5 rounded-full bg-gt-yellow pulse-dot" />
             <span className="text-xs font-medium text-gt-yellow">
-              Más de 500 productos analizados — Colombia
+              Catálogo curado · Medellín → toda Colombia
             </span>
           </motion.div>
 
@@ -83,11 +71,11 @@ export function HeroSection() {
               letterSpacing: "-0.03em",
             }}
           >
-            No todos necesitan
+            No necesitás el gadget
             <br />
-            el gadget más caro.
+            más caro.
             <br />
-            Necesitan <span className="text-gt-yellow">el correcto.</span>
+            Necesitás <span className="text-gt-yellow">el correcto.</span>
           </motion.h1>
 
           <motion.p
@@ -97,22 +85,26 @@ export function HeroSection() {
             <Typewriter />
           </motion.p>
 
-          {/* Stats */}
-          <motion.div variants={fadeUp} className="mt-8 flex items-center gap-6">
-            <Stat value={500} suffix="+" label="Productos activos" />
-            <span className="h-10 w-px bg-gt-border" aria-hidden />
-            <Stat value={98} suffix="%" label="Clientes satisfechos" />
-            <span className="h-10 w-px bg-gt-border" aria-hidden />
-            <Stat value={24} suffix="h" label="Soporte técnico" />
+          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center gap-4 text-sm">
+            <span className="font-mono font-bold text-gt-yellow">
+              {catalogCount} productos en catálogo
+            </span>
+            <span className="text-gt-text-muted" aria-hidden>
+              ·
+            </span>
+            <span className="text-gt-text-secondary">Asesoría por WhatsApp</span>
+            <span className="text-gt-text-muted" aria-hidden>
+              ·
+            </span>
+            <span className="text-gt-text-secondary">Envíos desde Medellín</span>
           </motion.div>
 
-          {/* CTAs */}
           <motion.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/catalog"
               className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-gt-yellow px-7 py-3.5 font-bold text-gt-bg transition-all duration-200 hover:scale-[1.02] hover:bg-gt-yellow-hover hover:shadow-[0_0_30px_rgba(245,196,0,0.45)]"
             >
-              Ver catálogo completo
+              Ver los {catalogCount} equipos
               <ArrowRight className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
@@ -125,11 +117,10 @@ export function HeroSection() {
           </motion.div>
 
           <motion.p variants={fadeUp} className="mt-4 text-xs text-gt-text-muted">
-            Sin registro. Sin complicaciones. Solo la tecnología que necesitas.
+            Sin registro. Sin complicaciones. Solo la tecnología que necesitás.
           </motion.p>
         </motion.div>
 
-        {/* ── Columna derecha ── */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}

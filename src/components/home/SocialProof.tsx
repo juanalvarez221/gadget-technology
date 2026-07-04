@@ -1,32 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Star } from "lucide-react";
 import { fadeUp, staggerContainer, VIEWPORT } from "@/lib/animations";
-import { useCountUp } from "@/lib/useCountUp";
-
-function BigStat({
-  value,
-  suffix,
-  decimals = 0,
-  label,
-}: {
-  value: number;
-  suffix: string;
-  decimals?: number;
-  label: string;
-}) {
-  const [count, ref] = useCountUp(value, { duration: 1.5, decimals });
-  return (
-    <div className="text-center">
-      <p className="font-display text-5xl font-extrabold text-gt-yellow">
-        <span ref={ref}>{decimals ? count.toFixed(decimals) : count}</span>
-        {suffix}
-      </p>
-      <p className="mt-2 text-sm text-gt-text-secondary">{label}</p>
-    </div>
-  );
-}
 
 const testimonials = [
   {
@@ -34,7 +9,7 @@ const testimonials = [
       "Vine con dudas entre dos laptops y salí con la decisión clara. Gadget no me vendió la más cara, me vendió la que necesitaba.",
     name: "Camila R.",
     city: "Medellín",
-    product: "MacBook Air M2",
+    product: "Portátil gamer",
     initials: "CR",
   },
   {
@@ -42,15 +17,15 @@ const testimonials = [
       "Monté mi PC gamer con orientación de Gadget. Cada componente fue justificado. No gasté un peso de más.",
     name: "Sebastián M.",
     city: "Bogotá",
-    product: "PC Gaming Custom",
+    product: "GPU + fuente",
     initials: "SM",
   },
   {
     quote:
-      "Necesitaba un equipo para diseño y edición. Me explicaron las diferencias reales entre opciones. Volví a comprar el monitor aquí.",
+      "Necesitaba webcam para trabajar desde casa. Me explicaron la diferencia real entre la C920s y la Brio. Compré la que necesitaba.",
     name: "Laura V.",
     city: "Cali",
-    product: "Monitor 4K + Tablet",
+    product: "Logitech C920s",
     initials: "LV",
   },
 ];
@@ -64,18 +39,10 @@ export function SocialProof() {
             // QUIENES CONFÍAN EN NOSOTROS
           </p>
           <h2 className="mt-2 font-display text-[2rem] font-bold text-foreground">
-            Cientos de colombianos ya eligieron con criterio
+            Clientes que eligieron con criterio
           </h2>
         </div>
 
-        {/* Stats grandes */}
-        <div className="mx-auto mb-14 grid max-w-3xl grid-cols-1 gap-8 sm:grid-cols-3">
-          <BigStat value={500} suffix="+" label="Clientes atendidos" />
-          <BigStat value={98} suffix="%" label="Recomendarían Gadget Technology" />
-          <BigStat value={4.9} suffix="★" decimals={1} label="Calificación promedio" />
-        </div>
-
-        {/* Testimonios */}
         <motion.div
           initial="hidden"
           whileInView="visible"
@@ -96,11 +63,6 @@ export function SocialProof() {
               >
                 &rdquo;
               </span>
-              <div className="mb-3 flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, s) => (
-                  <Star key={s} className="h-4 w-4 fill-gt-yellow text-gt-yellow" />
-                ))}
-              </div>
               <blockquote className="flex-1 text-sm leading-[1.6] text-gt-text-secondary">
                 {t.quote}
               </blockquote>

@@ -26,8 +26,7 @@ export const AGENT_CTA = "Hablar con Gadget";
 
 export const SEARCH_PLACEHOLDER = "Buscar portátil, monitor, accesorio…";
 
-export const WHATSAPP_NUMBER = "573001234567";
-export const WHATSAPP_BASE_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+export { WHATSAPP_NUMBER } from "@/lib/whatsapp";
 
 /** Garantías reales de la tienda (no roadmap) */
 export const STORE_PROMISES = {

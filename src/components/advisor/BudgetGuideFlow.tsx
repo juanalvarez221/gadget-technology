@@ -47,7 +47,7 @@ export function BudgetGuideFlow({ selectedRange, onSelect }: BudgetGuideFlowProp
       {filtered.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {filtered.map((p) => (
-            <ProductSuggestionCard key={p.id} product={p} compact />
+            <ProductSuggestionCard key={p.slug} product={p} compact />
           ))}
         </div>
       )}

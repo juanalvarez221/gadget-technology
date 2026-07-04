@@ -1,8 +1,8 @@
 export {
+  getCatalogCount,
   getProductBySlug,
   getProductsByCategory,
-  getFeaturedProducts,
-  getRecommendedProducts,
+  getRecommendedByGadget,
   getRelatedProducts,
   searchProducts,
   products,

@@ -17,8 +17,8 @@ export function GadgetLogo({ className, size = "md", priority = false }: GadgetL
     <Image
       src="/gadget-logo.png"
       alt="Gadget Technology"
-      width={1024}
-      height={1024}
+      width={500}
+      height={500}
       priority={priority}
       className={cn("w-auto shrink-0 object-contain", className)}
       style={{ height }}

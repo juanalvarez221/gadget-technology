@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
   if (!product) return { title: "Producto no encontrado" };
   return {
     title: product.name,
-    description: product.description,
+    description: product.verdict,
   };
 }
 
@@ -31,7 +31,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const product = getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = getRelatedProducts(product.id);
+  const related = getRelatedProducts(product.slug);
 
   return (
     <PageShell>

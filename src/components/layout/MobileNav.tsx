@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { X, MessageSquare, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { NAV_LINKS, WHATSAPP_BASE_URL, AGENT_CTA } from "@/lib/constants";
+import { NAV_LINKS, AGENT_CTA } from "@/lib/constants";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/cn";
 
 interface MobileNavProps {
@@ -55,7 +56,12 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
           </Link>
         </Button>
         <Button variant="outline" className="mt-2 w-full cursor-pointer" asChild>
-          <a href={WHATSAPP_BASE_URL} target="_blank" rel="noopener noreferrer">
+          <a
+            href={buildWhatsAppUrl({ type: "header" })}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+          >
             <MessageCircle className="h-4 w-4" />
             WhatsApp
           </a>

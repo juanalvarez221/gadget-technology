@@ -30,7 +30,7 @@ export function CompareProductSelector({
         const disabled = !isSelected && selected.length >= max;
         return (
           <button
-            key={p.id}
+            key={p.slug}
             onClick={() => !disabled && toggle(p.slug)}
             disabled={disabled}
             className={cn(

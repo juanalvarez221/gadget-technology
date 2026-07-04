@@ -4,14 +4,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Laptop,
-  Monitor,
-  Gamepad2,
   Cpu,
   MonitorDot,
+  Camera,
+  Headphones,
   Mouse,
   Printer,
-  Joystick,
-  Wrench,
   ArrowUpRight,
 } from "lucide-react";
 import { fadeUp, staggerContainer, VIEWPORT } from "@/lib/animations";
@@ -25,20 +23,17 @@ interface Cat {
 
 const cats: Cat[] = [
   { name: "Portátiles", icon: Laptop, slug: "portatiles" },
-  { name: "Computadores", icon: Monitor, slug: "computadores" },
-  { name: "Gaming", icon: Gamepad2, slug: "gaming" },
-  { name: "Componentes", icon: Cpu, slug: "componentes" },
   { name: "Monitores", icon: MonitorDot, slug: "monitores" },
-  { name: "Accesorios", icon: Mouse, slug: "accesorios" },
-  { name: "Impresoras", icon: Printer, slug: "impresoras" },
-  { name: "Consolas", icon: Joystick, slug: "consolas" },
-  { name: "Soluciones", icon: Wrench, slug: "" },
+  { name: "Componentes", icon: Cpu, slug: "componentes" },
+  { name: "Webcams", icon: Camera, slug: "webcams" },
+  { name: "Audio", icon: Headphones, slug: "audio" },
+  { name: "Mouses", icon: Mouse, slug: "mouses" },
+  { name: "Impresión POS", icon: Printer, slug: "impresion" },
 ];
 
 function countLabel(slug: string): string {
-  if (!slug) return "Servicios";
   const n = getProductsByCategory(slug).length;
-  return `${Math.max(n, 6)} productos`;
+  return `${n} ${n === 1 ? "producto" : "productos"}`;
 }
 
 export function CategoryGrid() {

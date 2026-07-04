@@ -10,16 +10,16 @@ import { QuickQuestionChips } from "./QuickQuestionChips";
 import { ProductSuggestionCard } from "./ProductSuggestionCard";
 import { BudgetGuideFlow } from "./BudgetGuideFlow";
 import { Button } from "@/components/ui/button";
-import { WHATSAPP_BASE_URL } from "@/lib/constants";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export function AdvisorPanel() {
-  const [activeQuestion, setActiveQuestion] = useState(advisorScenarios[1].label);
+  const [activeQuestion, setActiveQuestion] = useState(advisorScenarios[0].label);
   const [budgetRange, setBudgetRange] = useState<string | null>(null);
 
-  const scenario = advisorScenarios.find((s) => s.label === activeQuestion) ?? advisorScenarios[1];
+  const scenario = advisorScenarios.find((s) => s.label === activeQuestion) ?? advisorScenarios[0];
   const suggestedProducts = scenario.messages
     .flatMap((m) => m.productIds ?? [])
-    .map((id) => products.find((p) => p.id === id))
+    .map((slug) => products.find((p) => p.slug === slug))
     .filter((p): p is NonNullable<typeof p> => !!p);
 
   const compareSlugs = suggestedProducts.map((p) => p.slug).join(",");
@@ -28,7 +28,7 @@ export function AdvisorPanel() {
   return (
     <div className="space-y-8">
       <div className="analysis-accent text-sm leading-relaxed text-muted">
-        Comprar tecnología no debería sentirse como adivinar. Dinos qué necesitas y
+        Comprar tecnología no debería sentirse como adivinar. Dinos qué necesitás y
         reducimos el ruido del catálogo hasta encontrar opciones que tengan sentido.
       </div>
 
@@ -45,8 +45,8 @@ export function AdvisorPanel() {
 
       <div className="lab-card-glow overflow-hidden rounded-2xl">
         <div className="flex items-center gap-3 border-b border-border/60 bg-surface/40 px-5 py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-electric/25 bg-electric/10">
-            <ScanSearch className="h-5 w-5 text-electric" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-gt-border-accent bg-gt-yellow-glow">
+            <ScanSearch className="h-5 w-5 text-gt-yellow" />
           </div>
           <div>
             <p className="font-semibold">Asesoría Gadget</p>
@@ -63,7 +63,7 @@ export function AdvisorPanel() {
             ].map((item) => (
               <div key={item.label} className="bg-background-secondary/80 px-4 py-3">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted">
-                  <item.icon className="h-3 w-3 text-cyan" />
+                  <item.icon className="h-3 w-3 text-gt-text-secondary" />
                   {item.label}
                 </div>
                 <p className="mt-1 text-xs font-medium">{item.value}</p>
@@ -81,11 +81,11 @@ export function AdvisorPanel() {
             <div className="border-t border-border/60 pt-5">
               <p className="mb-1 text-sm font-semibold">Recomendación del catálogo</p>
               <p className="mb-4 text-xs text-muted">
-                Opciones reales según tu consulta — puedes ver detalle o comparar.
+                Opciones reales según tu consulta — podés ver detalle o comparar.
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {suggestedProducts.map((p) => (
-                  <ProductSuggestionCard key={p.id} product={p} />
+                  <ProductSuggestionCard key={p.slug} product={p} />
                 ))}
               </div>
             </div>
@@ -97,9 +97,17 @@ export function AdvisorPanel() {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button className="flex-1 btn-shimmer border-0" asChild>
-          <a href={WHATSAPP_BASE_URL} target="_blank" rel="noopener noreferrer">
+          <a
+            href={buildWhatsAppUrl({
+              type: "advisor",
+              scenario: activeQuestion,
+              productNames: suggestedProducts.map((p) => p.name),
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <MessageCircle className="h-4 w-4" />
-            Hablar con un asesor
+            Seguir por WhatsApp
           </a>
         </Button>
         {suggestedProducts.length >= 2 && (
@@ -111,10 +119,6 @@ export function AdvisorPanel() {
           </Button>
         )}
       </div>
-
-      <p className="text-center text-xs text-muted">
-        Demostración visual del servicio de orientación. La versión final se conectará al inventario real.
-      </p>
     </div>
   );
 }

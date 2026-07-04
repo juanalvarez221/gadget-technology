@@ -4,24 +4,34 @@ import type { Product } from "@/types/product";
 import { ProductCard } from "./ProductCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Package } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface ProductGridProps {
   products: Product[];
   onQuickView?: (product: Product) => void;
+  filterSummary?: string;
 }
 
-export function ProductGrid({ products, onQuickView }: ProductGridProps) {
+export function ProductGrid({ products, onQuickView, filterSummary }: ProductGridProps) {
   if (products.length === 0) {
     return (
       <EmptyState
-        title="No encontramos productos con esos filtros"
-        description="Prueba ajustar categoría, presupuesto o marca. También puedes pedir orientación para encontrar opciones."
+        title="Ningún equipo coincide con eso"
+        description="Probá otro rango de precio o escribinos por WhatsApp — armamos la búsqueda juntos."
         icon={<Package className="h-10 w-10" />}
         action={
           <Button asChild>
-            <Link href="/advisor">Asesórate con Gadget</Link>
+            <a
+              href={buildWhatsAppUrl({
+                type: "compare-filters",
+                filters: filterSummary ?? "sin resultados en catálogo",
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Consultar por WhatsApp
+            </a>
           </Button>
         }
       />
@@ -31,7 +41,7 @@ export function ProductGrid({ products, onQuickView }: ProductGridProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {products.map((product, i) => (
-        <ProductCard key={product.id} product={product} onQuickView={onQuickView} index={i} />
+        <ProductCard key={product.slug} product={product} onQuickView={onQuickView} index={i} />
       ))}
     </div>
   );

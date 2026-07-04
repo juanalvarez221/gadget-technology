@@ -1,11 +1,14 @@
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { products } from "@/data/products";
 
 export function CatalogHeader() {
+  const count = products.length;
+
   return (
     <SectionHeader
-      badge="Sistema de selección"
-      title="Explora tecnología según lo que necesitas."
-      description="Filtra por uso, presupuesto, categoría o marca. El catálogo está organizado para llevarte a una decisión — no para mostrarte cientos de opciones sin contexto."
+      badge="Catálogo seleccionado"
+      title={`${count} equipos. Cero relleno.`}
+      description={`${count} productos en catálogo — cada uno validado por Gadget para un uso concreto. Filtrá por categoría, marca o presupuesto.`}
     />
   );
 }

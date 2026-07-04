@@ -2,18 +2,25 @@
 
 import { useMemo, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { PageShell } from "@/components/shared/PageShell";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { CompareProductSelector } from "@/components/compare/CompareProductSelector";
 import { ProductComparisonTable } from "@/components/compare/ProductComparisonTable";
 import { AdvisorVerdictCard } from "@/components/compare/AdvisorVerdictCard";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { Button } from "@/components/ui/button";
 import { GitCompareArrows } from "lucide-react";
-import { products, getProductBySlug } from "@/data/products";
+import { getProductBySlug } from "@/data/products";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 function CompareContent() {
   const searchParams = useSearchParams();
-  const initial = searchParams.get("products")?.split(",").filter(Boolean) ?? ["portatil-estudio-lenovo-ideapad-mock", "portatil-gamer-acer-predator-mock"];
+  const initial =
+    searchParams.get("products")?.split(",").filter(Boolean) ?? [
+      "logitech-c920s-pro",
+      "logitech-brio-4k",
+    ];
 
   const [selected, setSelected] = useState<string[]>(initial);
 
@@ -34,7 +41,7 @@ function CompareContent() {
       />
       <div className="mb-8">
         <h3 className="mb-1 text-sm font-semibold">Elige los productos a comparar</h3>
-        <p className="mb-4 text-sm text-muted">Puedes seleccionar hasta 3 del catálogo.</p>
+        <p className="mb-4 text-sm text-muted">Podés seleccionar hasta 3 del catálogo.</p>
         <CompareProductSelector selected={selected} onChange={setSelected} />
       </div>
       {compareProducts.length >= 2 ? (
@@ -44,9 +51,28 @@ function CompareContent() {
         </div>
       ) : (
         <EmptyState
-          title="Selecciona al menos 2 productos"
-          description="Elige productos del listado para ver una comparación detallada."
+          title="Gadget necesita al menos 2 equipos para comparar"
+          description="Elegí productos del listado o consultanos por WhatsApp."
           icon={<GitCompareArrows className="h-10 w-10" />}
+          action={
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button asChild>
+                <Link href="/catalog">Ver catálogo</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <a
+                  href={buildWhatsAppUrl({
+                    type: "compare-filters",
+                    filters: "comparación — menos de 2 productos seleccionados",
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Pedir comparación por WhatsApp
+                </a>
+              </Button>
+            </div>
+          }
         />
       )}
     </div>

@@ -20,7 +20,6 @@ function CatalogContent() {
     brand: "",
     use: "",
     budgetMax: 0,
-    inStockOnly: false,
     search: "",
   });
   const [quickView, setQuickView] = useState<Product | null>(null);
@@ -29,20 +28,43 @@ function CatalogContent() {
     return products.filter((p) => {
       if (filters.category !== "all" && p.category !== filters.category) return false;
       if (filters.brand && p.brand !== filters.brand) return false;
-      if (filters.use && !p.recommendedUse.toLowerCase().includes(filters.use.toLowerCase())) return false;
+      if (
+        filters.use &&
+        ![
+          p.certaintyProfile,
+          p.verdict,
+          ...p.forWho,
+          ...p.notForWho,
+          ...p.specsHighlight,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(filters.use.toLowerCase())
+      )
+        return false;
       if (filters.budgetMax > 0 && p.price > filters.budgetMax) return false;
-      if (filters.inStockOnly && p.stock <= 0) return false;
       if (filters.search) {
         const q = filters.search.toLowerCase();
         if (
           !p.name.toLowerCase().includes(q) &&
           !p.brand.toLowerCase().includes(q) &&
-          !p.category.toLowerCase().includes(q)
+          !p.category.toLowerCase().includes(q) &&
+          !p.certaintyProfile.toLowerCase().includes(q)
         )
           return false;
       }
       return true;
     });
+  }, [filters]);
+
+  const filterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (filters.category !== "all") parts.push(`categoría: ${filters.category}`);
+    if (filters.brand) parts.push(`marca: ${filters.brand}`);
+    if (filters.use) parts.push(`uso: ${filters.use}`);
+    if (filters.budgetMax > 0) parts.push(`presupuesto máx: ${filters.budgetMax}`);
+    if (filters.search) parts.push(`búsqueda: ${filters.search}`);
+    return parts.length > 0 ? parts.join(", ") : "sin filtros activos";
   }, [filters]);
 
   return (
@@ -62,7 +84,11 @@ function CatalogContent() {
               ? "1 producto coincide con tu búsqueda"
               : `${filtered.length} productos coinciden con tu búsqueda`}
           </p>
-          <ProductGrid products={filtered} onQuickView={setQuickView} />
+          <ProductGrid
+            products={filtered}
+            onQuickView={setQuickView}
+            filterSummary={filterSummary}
+          />
         </div>
       </div>
       <ProductQuickView

@@ -1,5 +1,6 @@
+import { Package } from "lucide-react";
 import type { Product } from "@/types/product";
-import { cn } from "@/lib/cn";
+import { getCategoryName } from "@/lib/categoryUtils";
 
 interface ProductGalleryProps {
   product: Product;
@@ -8,22 +9,23 @@ interface ProductGalleryProps {
 export function ProductGallery({ product }: ProductGalleryProps) {
   return (
     <div className="space-y-4">
-      <div
-        className={cn("flex aspect-square items-center justify-center rounded-xl glass-card")}
-        style={{ background: `linear-gradient(145deg, ${product.colorAccent}20, transparent)` }}
-      >
-        <div className="text-center">
-          <p className="text-lg font-semibold text-muted/80">{product.brand}</p>
-          <p className="mt-1 text-xs text-muted">Imagen de producto — Fase 2: Cloudinary</p>
+      <div className="glass-card flex aspect-square flex-col items-center justify-center gap-3 rounded-xl bg-[radial-gradient(ellipse_at_center,rgba(245,196,0,0.08),transparent_62%)]">
+        <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-gt-border bg-gt-metal-dark">
+          <Package className="h-8 w-8 text-gt-yellow/70" />
         </div>
+        <p className="text-lg font-semibold text-foreground/90">{product.brand}</p>
+        <p className="font-mono text-[11px] uppercase tracking-widest text-gt-text-secondary">
+          {getCategoryName(product.category)}
+        </p>
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {[1, 2, 3, 4].map((i) => (
+        {[product.brand, product.category, product.certainty, product.variant].map((label) => (
           <div
-            key={i}
-            className="aspect-square rounded-lg border border-border bg-surface/40"
-            style={{ background: i === 1 ? `linear-gradient(135deg, ${product.colorAccent}15, transparent)` : undefined }}
-          />
+            key={label}
+            className="flex aspect-square items-center justify-center rounded-lg border border-border bg-surface/40 px-2 text-center font-mono text-[9px] uppercase tracking-widest text-gt-text-muted"
+          >
+            {label}
+          </div>
         ))}
       </div>
     </div>

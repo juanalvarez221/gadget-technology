@@ -11,7 +11,6 @@ export interface FilterState {
   brand: string;
   use: string;
   budgetMax: number;
-  inStockOnly: boolean;
   search: string;
 }
 
@@ -23,11 +22,12 @@ interface ProductFiltersProps {
 
 const useOptions = [
   "Todos",
-  "Estudio y trabajo",
+  "Productividad",
   "Gaming",
-  "Oficina en casa",
-  "Creación de contenido",
-  "Comercio y POS",
+  "Home office",
+  "Streaming",
+  "POS",
+  "Upgrade",
 ];
 
 export function ProductFilters({ filters, onChange, className }: ProductFiltersProps) {
@@ -96,23 +96,13 @@ export function ProductFilters({ filters, onChange, className }: ProductFiltersP
           id="filter-budget"
           type="range"
           min={0}
-          max={6000000}
+          max={6500000}
           step={100000}
           value={filters.budgetMax}
           onChange={(e) => update({ budgetMax: Number(e.target.value) })}
           className="w-full accent-electric"
         />
       </div>
-
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm">
-        <input
-          type="checkbox"
-          checked={filters.inStockOnly}
-          onChange={(e) => update({ inStockOnly: e.target.checked })}
-          className="rounded accent-electric"
-        />
-        Solo productos disponibles
-      </label>
     </aside>
   );
 }
