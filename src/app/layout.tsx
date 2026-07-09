@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, Inter, JetBrains_Mono } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { SITE_NAME, SITE_TAGLINE, LAB_TAGLINE } from "@/lib/constants";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default function RootLayout({
           <Header />
           <main className="relative z-10 flex-1">{children}</main>
           <Footer />
+          <ChatbotWidget />
         </MotionProvider>
       </body>
     </html>
