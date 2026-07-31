@@ -18,7 +18,7 @@ export const AGENT_INVITES = {
 
 export const AGENT_CTA = "Hablar con el Inspector";
 
-export const SEARCH_PLACEHOLDER = "Buscar portátil, monitor, accesorio…";
+export const SEARCH_PLACEHOLDER = "Buscar portátil, tablet, reacondicionado…";
 
 export { WHATSAPP_NUMBER } from "@/lib/whatsapp";
 
@@ -28,4 +28,15 @@ export const STORE_PROMISES = {
   warranty: "Garantía en todos los productos",
   payments: "Pagos seguros",
   support: "Asesoría experta con el Inspector",
+} as const;
+
+/**
+ * Líneas de negocio que el catálogo, la IA y el admin deben conocer.
+ * Reacondicionados = computadores de 2da en muy buen estado (revisados).
+ */
+export const STORE_LINES = {
+  newGear: "Equipos y periféricos nuevos",
+  refurbished:
+    "Computadores reacondicionados / de segunda en muy buen estado",
+  tablets: "Tablets para estudio, trabajo y multimedia",
 } as const;

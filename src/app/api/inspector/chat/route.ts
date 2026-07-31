@@ -7,6 +7,13 @@ import {
 } from "@/lib/ai/costGuard.server";
 import { checkInspectorRateLimit } from "@/lib/security/rateLimit.server";
 import {
+  BODY_LIMITS,
+  assertRequestBodyWithinLimit,
+  assertSameOriginRequest,
+  redactForLogs,
+} from "@/lib/security/requestGuard.server";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import {
   CHAT_SESSION_COOKIE,
   appendChatMessages,
   chatSessionCookieOptions,
@@ -17,6 +24,11 @@ import {
 } from "@/modules/inspector/chatPersistence.server";
 import { runInspectorOrchestrator } from "@/modules/inspector/orchestrator";
 import type { InspectorChatTurn } from "@/modules/inspector/schemas";
+import {
+  recordAiUsageEvent,
+  recordCommercialHandoff,
+  recordRecommendationEvent,
+} from "@/modules/inspector/telemetry.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,8 +36,8 @@ export const dynamic = "force-dynamic";
 interface Body {
   messages?: InspectorChatTurn[];
   lastProductIds?: string[];
-  /** Texto suelto si el cliente no manda historial completo */
   message?: string;
+  weakTurnStreak?: number;
 }
 
 function sanitizeMessages(raw: unknown): InspectorChatTurn[] {
@@ -72,7 +84,6 @@ function logUsage(fields: Record<string, unknown>) {
   );
 }
 
-/** Attaches the opaque session cookie when a session was just minted. */
 function withSessionCookie(
   response: NextResponse,
   issuedToken: string | undefined
@@ -87,7 +98,31 @@ function withSessionCookie(
   return response;
 }
 
+function productNamesFromSlugs(slugs: string[] | undefined): string[] {
+  // Names resolved client-side for cards; WhatsApp summary uses slugs if needed.
+  return (slugs ?? []).slice(0, 5);
+}
+
 export async function POST(request: Request) {
+  const originCheck = assertSameOriginRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json(
+      { error: originCheck.message },
+      { status: originCheck.status }
+    );
+  }
+
+  const sizeCheck = assertRequestBodyWithinLimit(
+    request,
+    BODY_LIMITS.inspector
+  );
+  if (!sizeCheck.ok) {
+    return NextResponse.json(
+      { error: sizeCheck.message },
+      { status: sizeCheck.status }
+    );
+  }
+
   const ip = clientIp(request);
   const cookieToken = readChatSessionToken(request);
   const sessionKey = sessionKeyFromToken(cookieToken);
@@ -123,7 +158,11 @@ export async function POST(request: Request) {
   }
 
   let messages = sanitizeMessages(body.messages);
-  if (messages.length === 0 && typeof body.message === "string" && body.message.trim()) {
+  if (
+    messages.length === 0 &&
+    typeof body.message === "string" &&
+    body.message.trim()
+  ) {
     messages = [{ role: "user", content: body.message.trim().slice(0, 4000) }];
   }
 
@@ -134,10 +173,17 @@ export async function POST(request: Request) {
   const lastProductIds = Array.isArray(body.lastProductIds)
     ? body.lastProductIds
         .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim().slice(0, 120))
         .slice(0, 8)
     : undefined;
 
-  // Persistence is best-effort: a null session keeps the chat fully ephemeral.
+  const weakTurnStreak =
+    typeof body.weakTurnStreak === "number" &&
+    Number.isInteger(body.weakTurnStreak) &&
+    body.weakTurnStreak >= 0
+      ? Math.min(body.weakTurnStreak, 20)
+      : 0;
+
   const session = await loadOrCreateChatSession(cookieToken);
   const storedTurns = session ? await loadRecentTurns(session.id) : [];
   const conversation = mergeConversationMemory(storedTurns, messages);
@@ -154,21 +200,31 @@ export async function POST(request: Request) {
       spentUsd: cost.spentUsd,
       budgetUsd: cost.budgetUsd,
     });
-    // Still run orchestrator in deterministic/fallback mode — no OpenAI.
-    // For explicit budget exceeded on an LLM-bound path, return 429/402 without OpenAI.
-    // Deterministic intents never call OpenAI; for LLM intents we refuse paid path.
   }
 
   const result = await runInspectorOrchestrator(
-    { messages: conversation, lastProductIds },
+    { messages: conversation, lastProductIds, weakTurnStreak },
     {
       allowOpenAI,
       sessionHash,
       onOpenAiUsage: async (usage) => {
         await recordAiSpend(usage.costUsdEstimate);
+        await recordAiUsageEvent({
+          sessionId: session?.id,
+          model: usage.model,
+          promptTokens: usage.promptTokens,
+          completionTokens: usage.completionTokens,
+          estimatedCostUsd: usage.costUsdEstimate,
+          success: true,
+        });
       },
       onOpenAiFailure: async () => {
         await recordAiFailure();
+        await recordAiUsageEvent({
+          sessionId: session?.id,
+          success: false,
+          errorCode: "openai_error",
+        });
       },
     }
   );
@@ -185,8 +241,56 @@ export async function POST(request: Request) {
     ]);
   }
 
-  // If we needed OpenAI but budget/circuit blocked it, surface 429/402 when
-  // the reply came from fallback solely due to that block (not missing key).
+  if (result.productIds?.length) {
+    await recordRecommendationEvent({
+      sessionId: session?.id,
+      productSlugs: result.productIds,
+      reason: result.intent,
+    });
+  }
+
+  let handoffPayload:
+    | {
+        channel: "whatsapp";
+        reason: string;
+        label: string;
+        url: string;
+      }
+    | undefined;
+
+  if (result.handoff) {
+    const summary = redactForLogs(latestUserTurn?.content ?? "", 400);
+    const url = buildWhatsAppUrl({
+      type: "inspector-handoff",
+      reasonLabel: result.handoff.label,
+      summary: summary || "Consulta desde el Inspector web.",
+      productNames: productNamesFromSlugs(result.productIds),
+    });
+    handoffPayload = {
+      channel: "whatsapp",
+      reason: result.handoff.reason,
+      label: result.handoff.label,
+      url,
+    };
+    await recordCommercialHandoff({
+      sessionId: session?.id,
+      channel: "whatsapp",
+      reason: result.handoff.reason,
+      label: result.handoff.label,
+      userSnippet: summary,
+      productSlugs: result.productIds,
+    });
+  }
+
+  const jsonBody = {
+    content: result.content,
+    productIds: result.productIds,
+    source: result.source,
+    weakTurnStreak: result.weakTurnStreak ?? 0,
+    ...(result.warning ? { warning: result.warning } : {}),
+    ...(handoffPayload ? { handoff: handoffPayload } : {}),
+  };
+
   if (
     !allowOpenAI &&
     result.source === "fallback" &&
@@ -204,9 +308,7 @@ export async function POST(request: Request) {
         {
           error:
             "Presupuesto diario de IA agotado. Usá el motor local o reintentá mañana.",
-          content: result.content,
-          productIds: result.productIds,
-          source: result.source,
+          ...jsonBody,
         },
         { status: 402 }
       ),
@@ -227,10 +329,9 @@ export async function POST(request: Request) {
     return withSessionCookie(
       NextResponse.json(
         {
-          error: "Servicio de IA temporalmente limitado. Reintentá en un momento.",
-          content: result.content,
-          productIds: result.productIds,
-          source: result.source,
+          error:
+            "Servicio de IA temporalmente limitado. Reintentá en un momento.",
+          ...jsonBody,
         },
         {
           status: 429,
@@ -251,15 +352,12 @@ export async function POST(request: Request) {
     completionTokens: result.usage?.completionTokens,
     costUsdEstimate: result.usage?.costUsdEstimate,
     model: result.usage?.model,
+    handoff: result.handoff?.reason,
+    snippet: redactForLogs(latestUserTurn?.content ?? "", 80),
   });
 
   return withSessionCookie(
-    NextResponse.json({
-      content: result.content,
-      productIds: result.productIds,
-      source: result.source,
-      ...(result.warning ? { warning: result.warning } : {}),
-    }),
+    NextResponse.json(jsonBody),
     session?.issuedToken
   );
 }

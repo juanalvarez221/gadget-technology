@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
+import { getDb } from "@/lib/db/client.server";
 import type { Json } from "@/lib/db/database.types";
-import { hasSupabaseAdminEnv, hasSupabaseAuthEnv } from "@/lib/env.server";
+import { hasDatabaseEnv } from "@/lib/env.server";
 import { getSessionUser, type SessionUser } from "@/lib/auth/session.server";
 import {
   can,
@@ -18,10 +18,11 @@ import {
 /**
  * Authorization resolved server-side, next to the data.
  *
- * Identity comes from `auth.getUser()` (verified against the auth server) and
- * roles come from `public.user_roles`. The service-role client is used for that
- * single lookup because `user_roles` RLS is admin-only, so a support or viewer
- * account cannot read even its own rows; the query is always scoped to the
+ * Identity comes from the opaque session cookie (resolved against
+ * `public.sessions` / `auth.users` in Postgres) and roles come from
+ * `public.user_roles`. The admin DB client is used for that single lookup
+ * because `user_roles` RLS is admin-only, so a support or viewer account
+ * cannot read even its own rows; the query is always scoped to the
  * authenticated user id. Nothing here trusts client input.
  */
 
@@ -44,10 +45,10 @@ export type AuthorizationResult =
   | { ok: false; reason: AuthorizationFailure; actor: Actor | null };
 
 async function loadRoles(userId: string): Promise<AppRole[]> {
-  if (!hasSupabaseAdminEnv()) return [];
+  if (!hasDatabaseEnv()) return [];
   try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("user_roles")
+    const { data, error } = await getDb()
+      .from<Array<{ role: string }>>("user_roles")
       .select("role")
       .eq("user_id", userId);
     if (error || !data) return [];
@@ -84,7 +85,7 @@ export function loginPath(next?: string): string {
 export async function checkPermission(
   permission: Permission
 ): Promise<AuthorizationResult> {
-  if (!hasSupabaseAuthEnv()) {
+  if (!hasDatabaseEnv()) {
     return { ok: false, reason: "auth_unavailable", actor: null };
   }
   const actor = await getActor();
@@ -141,9 +142,9 @@ export async function recordAuditLog(entry: {
   before?: Json | null;
   after?: Json | null;
 }): Promise<void> {
-  if (!hasSupabaseAdminEnv()) return;
+  if (!hasDatabaseEnv()) return;
   try {
-    await getSupabaseAdmin()
+    await getDb()
       .from("audit_logs")
       .insert({
         actor_id: entry.actorId,

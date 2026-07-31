@@ -242,6 +242,12 @@ body::before {
     0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
+.chat-shell--fullscreen {
+  border-color: transparent;
+  box-shadow: none;
+  min-height: 100%;
+}
+
 .chat-avatar-ring {
   animation: chat-avatar-glow 2.8s ease-in-out infinite;
 }

@@ -20,7 +20,7 @@ const eslintConfig = defineConfig([
     ".cursor/**",
     "public/**",
     "scripts/**",
-    "supabase/**",
+    "db/**",
     "node_modules/**",
     "lint-report.tmp.json",
   ]),

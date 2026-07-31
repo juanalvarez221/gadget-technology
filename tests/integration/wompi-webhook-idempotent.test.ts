@@ -18,6 +18,7 @@ interface FakeState {
   orderUpdates: Record<string, unknown>[];
   paymentUpdates: Record<string, unknown>[];
   releasedOrders: string[];
+  committedOrders: string[];
 }
 
 function createState(): FakeState {
@@ -30,13 +31,14 @@ function createState(): FakeState {
     orderUpdates: [],
     paymentUpdates: [],
     releasedOrders: [],
+    committedOrders: [],
   };
 }
 
 const state = { current: createState() };
 
-/** Minimal stand-in for the supabase-js query builder used by PaymentService. */
-function createFakeSupabase() {
+/** Minimal stand-in for the pg-backed query builder used by PaymentService. */
+function createFakeDb() {
   const db = state.current;
 
   function builder(table: string) {
@@ -108,13 +110,28 @@ function createFakeSupabase() {
         db.releasedOrders.push(String(args.p_order_id));
         return { data: 1, error: null };
       }
+      if (fn === "commit_inventory_reservations") {
+        db.committedOrders.push(String(args.p_order_id));
+        return { data: 1, error: null };
+      }
+      if (fn === "transition_order_status") {
+        db.orderUpdates.push({ status: args.p_to });
+        return { data: true, error: null };
+      }
+      if (fn === "transition_payment_status") {
+        db.paymentUpdates.push({
+          status: args.p_to,
+          provider_transaction_id: args.p_provider_transaction_id,
+        });
+        return { data: true, error: null };
+      }
       return { data: null, error: null };
     },
   };
 }
 
 vi.mock("@/lib/db/client.server", () => ({
-  getSupabaseAdmin: () => createFakeSupabase(),
+  getDb: () => createFakeDb(),
 }));
 
 function buildEvent(status: string) {
@@ -162,8 +179,10 @@ describe("POST /api/payments/wompi/webhook", () => {
   beforeEach(() => {
     state.current = createState();
     vi.stubEnv("WOMPI_EVENTS_SECRET", EVENTS_SECRET);
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+    vi.stubEnv(
+      "DATABASE_URL",
+      "postgresql://gadget:gadget@127.0.0.1:5432/gadget"
+    );
   });
 
   afterEach(() => {
@@ -185,9 +204,10 @@ describe("POST /api/payments/wompi/webhook", () => {
     const retryAgain = await postWebhook(event);
     expect((await retryAgain.json()).outcome).toBe("duplicate");
 
-    expect(state.current.orderUpdates).toEqual([{ status: "paid" }]);
+    expect(state.current.orderUpdates).toEqual([{ status: "confirmed" }]);
     expect(state.current.paymentUpdates).toHaveLength(1);
     expect(state.current.paymentUpdates[0]).toMatchObject({ status: "approved" });
+    expect(state.current.committedOrders).toEqual([ORDER_ID]);
   });
 
   it("rejects an event whose checksum does not match", async () => {
@@ -221,7 +241,7 @@ describe("POST /api/payments/wompi/webhook", () => {
     expect((await approved.json()).outcome).toBe("processed");
     expect(state.current.orderUpdates).toEqual([
       { status: "pending_payment" },
-      { status: "paid" },
+      { status: "confirmed" },
     ]);
   });
 

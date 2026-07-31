@@ -99,7 +99,7 @@ if (failed.length > 0) {
   console.log(
     `\n[verify:production-readiness] BLOCKED — ${blocked.length} checks need platform work: ${blocked
       .map((r) => r.name)
-      .join(", ")}. Completa credenciales en .env y la plataforma (Supabase/Upstash/VPS).`
+      .join(", ")}. Completa credenciales en .env y la plataforma (Postgres/Upstash/VPS).`
   );
   process.exitCode = EXIT_BLOCKED;
 } else {

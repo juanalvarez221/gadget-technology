@@ -51,9 +51,8 @@ describe("isIndexablePath", () => {
 });
 
 describe("sitemap", () => {
-  const entries = sitemap();
-
-  it("covers home, catalog, every category and every product", () => {
+  it("covers home, catalog, every category and every product", async () => {
+    const entries = await sitemap();
     const urls = new Set(entries.map((entry) => entry.url));
     expect(urls.has(absoluteUrl("/"))).toBe(true);
     expect(urls.has(absoluteUrl("/catalog"))).toBe(true);
@@ -65,7 +64,8 @@ describe("sitemap", () => {
     }
   });
 
-  it("never lists a non-indexable path and never duplicates a URL", () => {
+  it("never lists a non-indexable path and never duplicates a URL", async () => {
+    const entries = await sitemap();
     const urls = entries.map((entry) => entry.url);
     expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -13,34 +13,31 @@ function walk(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-describe("service role isolation", () => {
-  it("does not reference SUPABASE_SERVICE_ROLE_KEY outside server-only modules", () => {
+describe("database secret isolation", () => {
+  it("does not put DATABASE_URL or password material in client modules", () => {
     const files = walk(SRC);
     const offenders: string[] = [];
     for (const file of files) {
       const rel = file.replace(SRC, "src").replace(/\\/g, "/");
-      if (
-        rel.includes("env.server") ||
-        rel.includes("client.server") ||
-        rel.includes("SupabaseCatalogRepository") ||
-        rel.includes("catalog/index")
-      ) {
+      if (rel.includes("env.server") || rel.includes("pool.server") || rel.includes("client.server")) {
         continue;
       }
-      const text = readFileSync(file, "utf8");
-      if (text.includes("SUPABASE_SERVICE_ROLE_KEY") || text.includes("serviceRoleKey")) {
-        offenders.push(rel);
+      // Client components / public env must not see the DB URL.
+      if (!rel.includes(".server.") && !rel.includes("/api/")) {
+        const text = readFileSync(file, "utf8");
+        if (
+          text.includes("DATABASE_URL") ||
+          text.includes("encrypted_password") ||
+          text.includes("requireDatabaseUrl")
+        ) {
+          offenders.push(rel);
+        }
       }
     }
     expect(offenders).toEqual([]);
   });
 
-  it("keeps client.browser free of service role imports", () => {
-    const text = readFileSync(
-      join(SRC, "lib/db/client.browser.ts"),
-      "utf8"
-    );
-    expect(text).not.toMatch(/SERVICE_ROLE|serviceRole|env\.server/);
-    expect(text).toMatch(/ANON|anon/i);
+  it("does not ship a browser DB client", () => {
+    expect(existsSync(join(SRC, "lib/db/client.browser.ts"))).toBe(false);
   });
 });

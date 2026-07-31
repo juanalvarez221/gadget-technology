@@ -52,6 +52,7 @@ import {
   type GuidedPhase,
 } from "@/lib/pcBuilderCopy";
 import { useCart } from "@/hooks/useCart";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import { notifyKitAddedToCart } from "@/lib/cartToast";
 import { formatMoney } from "@/lib/formatMoney";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -201,6 +202,7 @@ export function PcBuilderSimulator({
   initialMode?: PcBuildMode;
 }) {
   const { add } = useCart();
+  const catalog = useCatalogProducts();
   const stageRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<PcBuildMode>(initialMode);
   const [guidedPhase, setGuidedPhase] = useState<GuidedPhase>(
@@ -215,7 +217,10 @@ export function PcBuilderSimulator({
   const [showAlternatives, setShowAlternatives] = useState(false);
 
   const scenario = PC_BUILD_SCENARIOS.find((s) => s.id === scenarioId) ?? null;
-  const productsInBuild = useMemo(() => getBuildProducts(selection), [selection]);
+  const productsInBuild = useMemo(
+    () => getBuildProducts(selection, catalog),
+    [selection, catalog]
+  );
   const productsBySlot = useMemo(() => {
     const map: Partial<Record<PcBuildSlot, (typeof productsInBuild)[number]>> = {};
     for (const p of productsInBuild) {
@@ -224,10 +229,10 @@ export function PcBuilderSimulator({
     }
     return map;
   }, [productsInBuild]);
-  const total = useMemo(() => buildTotal(selection), [selection]);
+  const total = useMemo(() => buildTotal(selection, catalog), [selection, catalog]);
   const notes = useMemo(
-    () => buildCompatibilityNotes(selection, undefined, mode),
-    [selection, mode]
+    () => buildCompatibilityNotes(selection, catalog, mode),
+    [selection, catalog, mode]
   );
   const filled = filledSlotsCount(selection);
   const complete = filled === PC_BUILD_SLOTS.length;
@@ -250,9 +255,10 @@ export function PcBuilderSimulator({
         budgetTier,
         selection,
         mode,
+        catalog,
         limit: mode === "guided" ? 4 : 6,
       }),
-    [activeSlot, scenarioId, budgetTier, selection, mode]
+    [activeSlot, scenarioId, budgetTier, selection, mode, catalog]
   );
 
   const recommendedSlug = recommended[activeSlot];
@@ -321,7 +327,7 @@ export function PcBuilderSimulator({
   const pickBudget = (tier: PcBudgetTier) => {
     if (!scenarioId) return;
     setBudgetTier(tier);
-    const kit = suggestFullBuild({ scenarioId, budgetTier: tier });
+    const kit = suggestFullBuild({ scenarioId, budgetTier: tier, catalog });
     setRecommended(kit);
     setSelection({});
     setActiveSlot("motherboard");
@@ -341,6 +347,7 @@ export function PcBuilderSimulator({
           budgetTier,
           selection: next,
           mode,
+          catalog,
           limit: 20,
         }).some((r) => r.product.slug === prev.ram);
         if (!ok) delete next.ram;
@@ -352,6 +359,7 @@ export function PcBuilderSimulator({
           budgetTier,
           selection: next,
           mode,
+          catalog,
           limit: 20,
         }).some((r) => r.product.slug === prev.psu);
         if (!ok) delete next.psu;

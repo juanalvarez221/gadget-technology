@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/formatMoney";
 import { cn } from "@/lib/cn";
 import { useCart } from "@/hooks/useCart";
 import { notifyAddedToCart } from "@/lib/cartToast";
+import { trackAnalyticsEvents } from "@/lib/analytics/client";
 
 gsap.registerPlugin(useGSAP);
 
@@ -93,6 +94,12 @@ export function ProductSummary({ product }: ProductSummaryProps) {
           {product.brand}
           <span className="mx-2 text-gt-text-muted/40">·</span>
           {getCategoryName(product.category)}
+          {product.condition === "refurbished" ? (
+            <>
+              <span className="mx-2 text-gt-text-muted/40">·</span>
+              <span className="text-gt-text-secondary">Reacondicionado</span>
+            </>
+          ) : null}
         </p>
 
         <h1
@@ -143,6 +150,9 @@ export function ProductSummary({ product }: ProductSummaryProps) {
             onClick={() => {
               add(product.slug);
               notifyAddedToCart(product.name);
+              trackAnalyticsEvents([
+                { kind: "add_to_cart", product_slug: product.slug, quantity: 1 },
+              ]);
             }}
             className={cn(
               "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-gt-yellow px-6 text-sm font-bold tracking-tight text-gt-bg",

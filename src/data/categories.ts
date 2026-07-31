@@ -13,6 +13,26 @@ export const categories: Category[] = [
     coverImageHover: "/categories/portatiles-yellow.png",
   },
   {
+    id: "reacondicionados",
+    name: "Reacondicionados",
+    slug: "reacondicionados",
+    icon: "RefreshCw",
+    description:
+      "Computadores de segunda en muy buen estado: revisados, listos para estudiar o trabajar sin pagar de más.",
+    insight: "Estado real primero; el precio es consecuencia.",
+  },
+  {
+    id: "tablets",
+    name: "Tablets",
+    slug: "tablets",
+    icon: "Tablet",
+    description:
+      "Tablets para estudio, trabajo ligero y multimedia con la misma asesoría que el resto del catálogo.",
+    insight: "Uso y tamaño de pantalla antes que la marca.",
+    coverImage: "/categories/tablets-black.png",
+    coverImageHover: "/categories/tablets-yellow.png",
+  },
+  {
     id: "monitores",
     name: "Monitores",
     slug: "monitores",

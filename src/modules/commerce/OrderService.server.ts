@@ -1,8 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { getCatalogRepository } from "@/lib/catalog";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
-import { getServerEnv, hasSupabaseAdminEnv } from "@/lib/env.server";
+import { getDb } from "@/lib/db/client.server";
+import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
 
 /**
  * Order creation (Phase 7).
@@ -135,10 +135,12 @@ export async function priceOrderLines(
 ): Promise<{ lines: OrderLine[]; subtotalCop: number }> {
   const normalized = normalizeLines(items);
   const repository = getCatalogRepository();
+  const catalog = await repository.listProducts();
+  const bySlug = new Map(catalog.map((p) => [p.slug, p]));
 
   const lines: OrderLine[] = [];
   for (const item of normalized) {
-    const product = await repository.getBySlug(item.slug);
+    const product = bySlug.get(item.slug);
     if (!product) {
       throw new OrderServiceError(
         "unknown_product",
@@ -171,7 +173,7 @@ async function resolveProductIds(
   const map = new Map<string, string>();
   if (slugs.length === 0) return map;
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb
       .from("products")
       .select("id, slug")
@@ -186,7 +188,7 @@ async function resolveProductIds(
 
 async function reserveInventory(orderId: string): Promise<ReservationOutcome> {
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb.rpc("reserve_inventory", {
       p_order_id: orderId,
       p_ttl_minutes: getServerEnv().inventoryReservationMinutes,
@@ -207,7 +209,7 @@ async function reserveInventory(orderId: string): Promise<ReservationOutcome> {
 /** Releases every open reservation of an order (decline, expiry, cancel). */
 export async function releaseInventory(orderId: string): Promise<number> {
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb.rpc("release_inventory_reservations", {
       p_order_id: orderId,
     });
@@ -217,6 +219,26 @@ export async function releaseInventory(orderId: string): Promise<number> {
     console.warn(
       JSON.stringify({
         event: "inventory_release_degraded",
+        message: error instanceof Error ? error.message : "unknown",
+      })
+    );
+    return 0;
+  }
+}
+
+/** Converts open reservations into a sale: on_hand and reserved both drop. */
+export async function commitInventory(orderId: string): Promise<number> {
+  try {
+    const sb = getDb();
+    const { data, error } = await sb.rpc("commit_inventory_reservations", {
+      p_order_id: orderId,
+    });
+    if (error) throw error;
+    return typeof data === "number" ? data : 0;
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        event: "inventory_commit_degraded",
         message: error instanceof Error ? error.message : "unknown",
       })
     );
@@ -243,15 +265,15 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
     reservation: "skipped",
   };
 
-  if (!hasSupabaseAdminEnv()) return base;
+  if (!hasDatabaseEnv()) return base;
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data: order, error: orderError } = await sb
       .from("orders")
       .insert({
         reference,
-        status: "pending_payment",
+        status: input.paymentMethod === "cod" ? "confirmed" : "pending_payment",
         currency: "COP",
         subtotal_cop: subtotalCop,
         customer_email: input.customer.email,
@@ -267,6 +289,12 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           notes: input.shipping.notes ?? null,
           paymentMethod: input.paymentMethod,
         },
+        ...(input.paymentMethod === "cod"
+          ? {
+              paid_at: new Date().toISOString(),
+              confirmed_at: new Date().toISOString(),
+            }
+          : {}),
       })
       .select("id")
       .single();
@@ -295,7 +323,20 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
       );
     }
 
-    return { ...base, persisted: true, orderId: order.id, reservation };
+    if (input.paymentMethod === "cod" && reservation !== "unavailable") {
+      await commitInventory(order.id);
+    }
+
+    const created = { ...base, persisted: true, orderId: order.id, reservation };
+
+    if (input.paymentMethod === "cod" && order.id) {
+      const { notifyOrderStatusEmail } = await import(
+        "@/modules/mail/OrderMail.server"
+      );
+      void notifyOrderStatusEmail({ orderId: order.id, status: "confirmed" });
+    }
+
+    return created;
   } catch (error) {
     if (error instanceof OrderServiceError) throw error;
     console.error(
@@ -322,9 +363,9 @@ export interface OrderRecord {
 export async function getOrderByReference(
   reference: string
 ): Promise<OrderRecord | null> {
-  if (!hasSupabaseAdminEnv()) return null;
+  if (!hasDatabaseEnv()) return null;
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb
       .from("orders")
       .select("id, reference, status, subtotal_cop")

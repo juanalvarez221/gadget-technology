@@ -15,6 +15,7 @@ export const NON_INDEXABLE_PATHS = [
   "/auth/",
   "/dashboard",
   "/checkout",
+  "/encuesta",
 ] as const;
 
 export function getSiteOrigin(

@@ -1,10 +1,26 @@
-// Número real: reemplazar por el vigente confirmado en gadgettechnology.com.co si difiere.
+/** E.164 without +. Override with WHATSAPP_E164 in `.env`. */
+export function getWhatsAppNumber(): string {
+  const fromEnv =
+    typeof process !== "undefined"
+      ? process.env.WHATSAPP_E164?.trim() ||
+        process.env.NEXT_PUBLIC_WHATSAPP_E164?.trim()
+      : undefined;
+  return fromEnv || "573052482799";
+}
+
+/** @deprecated Prefer getWhatsAppNumber() so env overrides apply. */
 export const WHATSAPP_NUMBER = "573052482799";
 
 type WhatsAppContext =
   | { type: "header" }
   | { type: "pdp"; productName: string; price: number; city?: string }
   | { type: "advisor"; scenario: string; productNames?: string[] }
+  | {
+      type: "inspector-handoff";
+      reasonLabel: string;
+      summary: string;
+      productNames?: string[];
+    }
   | {
       type: "pc-build";
       scenario: string;
@@ -58,6 +74,21 @@ export function buildWhatsAppUrl(context: WhatsAppContext): string {
         context.productNames?.length ? ` Productos vistos: ${context.productNames.join(", ")}.` : ""
       }`;
       break;
+    case "inspector-handoff": {
+      const products = context.productNames?.length
+        ? `\nProductos vistos: ${context.productNames.slice(0, 5).join(", ")}.`
+        : "";
+      message = [
+        "Hola, el Inspector de la web me pasó con ustedes.",
+        `Motivo: ${context.reasonLabel}.`,
+        "",
+        `Resumen: ${context.summary.slice(0, 500)}`,
+        products,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      break;
+    }
     case "pc-build": {
       const list = context.productNames.map((n) => `• ${n}`).join("\n");
       message = `Hola, armé un kit en el constructor de la web (${context.scenario}).\n${list}\n\nSubtotal componentes: ${formatCOP(context.total)}.\nNecesito CPU + gabinete + cooler. ¿Me arman la cotización completa?`;
@@ -104,5 +135,5 @@ export function buildWhatsAppUrl(context: WhatsAppContext): string {
       break;
   }
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${getWhatsAppNumber()}?text=${encodeURIComponent(message)}`;
 }

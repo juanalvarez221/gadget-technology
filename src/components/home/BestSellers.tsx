@@ -11,10 +11,12 @@ import {
   HomeViewportSection,
 } from "@/components/home/HomeViewportSection";
 import { fadeUp, VIEWPORT } from "@/lib/animations";
-import { getFeaturedCarouselProducts } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
+import { selectFeaturedProducts } from "@/lib/catalog/selectors";
 
 export function BestSellers() {
-  const items = useMemo(() => getFeaturedCarouselProducts(), []);
+  const catalog = useCatalogProducts();
+  const items = useMemo(() => selectFeaturedProducts(catalog), [catalog]);
 
   return (
     <HomeViewportSection innerClassName="max-w-7xl">

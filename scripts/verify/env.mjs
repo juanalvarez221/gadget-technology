@@ -30,13 +30,13 @@ if (!siteUrl) {
 
 // --- Secret leakage --------------------------------------------------------
 const SERVER_ONLY = [
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "SUPABASE_DB_URL",
+  "DATABASE_URL",
   "OPENAI_API_KEY",
   "WOMPI_INTEGRITY_SECRET",
   "WOMPI_EVENTS_SECRET",
   "UPSTASH_REDIS_REST_TOKEN",
   "CRON_SECRET",
+  "RESEND_API_KEY",
 ];
 
 let leaked = false;
@@ -63,44 +63,31 @@ if (!leaked) {
 
 // --- Catalog ---------------------------------------------------------------
 const catalogProvider = (read("CATALOG_PROVIDER") ?? "seed").toLowerCase();
-if (catalogProvider !== "seed" && catalogProvider !== "supabase") {
-  report.fail("CATALOG_PROVIDER", `unknown value; expected seed|supabase`);
-} else if (catalogProvider === "supabase") {
-  if (present("NEXT_PUBLIC_SUPABASE_URL") && present("SUPABASE_SERVICE_ROLE_KEY")) {
-    report.ok("CATALOG_PROVIDER", "supabase with credentials present");
+if (catalogProvider !== "seed" && catalogProvider !== "postgres") {
+  report.fail("CATALOG_PROVIDER", `unknown value; expected seed|postgres`);
+} else if (catalogProvider === "postgres") {
+  if (present("DATABASE_URL")) {
+    report.ok("CATALOG_PROVIDER", "postgres with DATABASE_URL present");
   } else {
-    report.fail(
-      "CATALOG_PROVIDER",
-      "supabase selected without NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY"
-    );
+    report.fail("CATALOG_PROVIDER", "postgres selected without DATABASE_URL");
   }
 } else {
   report.ok("CATALOG_PROVIDER", "seed (default, no database required)");
 }
 
-// --- Supabase --------------------------------------------------------------
-if (present("NEXT_PUBLIC_SUPABASE_URL")) {
-  try {
-    new URL(read("NEXT_PUBLIC_SUPABASE_URL"));
-    report.ok("NEXT_PUBLIC_SUPABASE_URL", "valid URL");
-  } catch {
-    report.fail("NEXT_PUBLIC_SUPABASE_URL", "is not a valid URL");
-  }
-  if (!present("NEXT_PUBLIC_SUPABASE_ANON_KEY")) {
-    report.fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", "required for admin sign-in");
+// --- Database ----------------------------------------------------------
+if (present("DATABASE_URL")) {
+  const url = read("DATABASE_URL");
+  if (/^postgres(ql)?:\/\//.test(url)) {
+    report.ok("DATABASE_URL", describeSecret("DATABASE_URL"));
   } else {
-    report.ok("NEXT_PUBLIC_SUPABASE_ANON_KEY", describeSecret("NEXT_PUBLIC_SUPABASE_ANON_KEY"));
-  }
-  if (!present("SUPABASE_SERVICE_ROLE_KEY")) {
-    report.warn(
-      "SUPABASE_SERVICE_ROLE_KEY",
-      "absent — role lookups fail closed and the dashboard denies everyone"
-    );
-  } else {
-    report.ok("SUPABASE_SERVICE_ROLE_KEY", describeSecret("SUPABASE_SERVICE_ROLE_KEY"));
+    report.fail("DATABASE_URL", "must be a postgres:// or postgresql:// connection string");
   }
 } else {
-  report.warn("Supabase", "not configured — seed-only deployment, no admin surface");
+  report.warn(
+    "DATABASE_URL",
+    "absent — auth, admin dashboard and catalog=postgres are unavailable (run `npm run db:start` + `npm run db:env`)"
+  );
 }
 
 // --- Payments --------------------------------------------------------------
@@ -182,6 +169,21 @@ if (present("CRON_SECRET")) {
   report.warn(
     "CRON_SECRET",
     "absent — /api/cron/retention refuses to run, chat data outlives CHAT_RETENTION_DAYS (R-17)"
+  );
+}
+
+// --- Transactional email ---------------------------------------------------
+const emailsEnabled = ["1", "true", "on", "yes"].includes(
+  (read("EMAILS_ENABLED") ?? "").toLowerCase()
+);
+if (!emailsEnabled) {
+  report.ok("EMAILS_ENABLED", "off (transactional mail skipped)");
+} else if (present("RESEND_API_KEY") && present("EMAIL_FROM")) {
+  report.ok("EMAILS_ENABLED", "on with Resend credentials");
+} else {
+  report.fail(
+    "EMAILS_ENABLED",
+    "on without RESEND_API_KEY + EMAIL_FROM — mails cannot send"
   );
 }
 

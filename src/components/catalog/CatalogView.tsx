@@ -16,6 +16,7 @@ import {
 } from "@/lib/catalogFilters";
 import { getCategoryExperience } from "@/lib/categoryExperiences";
 import { paginateProducts, parsePageParam } from "@/lib/catalogPagination";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import type { Product } from "@/types/product";
 
 interface CatalogViewProps {
@@ -27,6 +28,7 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const catalog = useCatalogProducts();
   const gridAnchorRef = useRef<HTMLDivElement>(null);
 
   const [filters, setFilters] = useState<FilterState>(() =>
@@ -47,10 +49,11 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
           category: initialCategory,
           search: initialSearch || prev.search,
         },
-        initialCategory
+        initialCategory,
+        catalog
       )
     );
-  }, [initialCategory, initialSearch]);
+  }, [initialCategory, initialSearch, catalog]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- characterization: URL page sync
@@ -58,7 +61,10 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
   }, [pageParam]);
 
   const experience = getCategoryExperience(filters.category);
-  const filtered = useMemo(() => filterProducts(filters), [filters]);
+  const filtered = useMemo(
+    () => filterProducts(filters, catalog),
+    [filters, catalog]
+  );
   const filterSummary = useMemo(() => buildFilterSummary(filters), [filters]);
   const isCategoryPage = filters.category !== "all";
 
@@ -86,7 +92,7 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
   }
 
   function handleFiltersChange(next: FilterState) {
-    setFilters(sanitizeFilters(next, next.category));
+    setFilters(sanitizeFilters(next, next.category, catalog));
     setPage(1);
     syncPageToUrl(1);
   }

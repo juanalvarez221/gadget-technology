@@ -12,9 +12,11 @@ import {
   type SpecFilterField,
 } from "@/lib/catalogFilters";
 import { getCategoryExperience } from "@/lib/categoryExperiences";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import type { Product } from "@/data/products";
 
 export type FilterState = CatalogFilterState;
 
@@ -86,13 +88,18 @@ function SelectSpecFilter({
   scope,
   value,
   onChange,
+  catalog,
 }: {
   field: SpecFilterField;
   scope: string;
   value: string;
   onChange: (value: string) => void;
+  catalog: Product[];
 }) {
-  const options = useMemo(() => getSpecOptionsForField(scope, field), [scope, field]);
+  const options = useMemo(
+    () => getSpecOptionsForField(scope, field, catalog),
+    [scope, field, catalog]
+  );
 
   if (options.length === 0) return null;
 
@@ -115,11 +122,12 @@ export function ProductFilters({
   onChange,
   className,
 }: ProductFiltersProps) {
+  const catalog = useCatalogProducts();
   const scope = filters.category;
   const experience = getCategoryExperience(scope);
   const specFields = useMemo(() => getSpecFieldsForScope(scope), [scope]);
-  const brands = useMemo(() => getBrandsForScope(scope), [scope]);
-  const budgetCap = useMemo(() => getBudgetCapForScope(scope), [scope]);
+  const brands = useMemo(() => getBrandsForScope(scope, catalog), [scope, catalog]);
+  const budgetCap = useMemo(() => getBudgetCapForScope(scope, catalog), [scope, catalog]);
   const budgetStep = budgetCap > 2000000 ? 100000 : 50000;
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -243,6 +251,7 @@ export function ProductFilters({
                   scope={scope}
                   value={filters.specs[field.id] ?? ""}
                   onChange={(v) => updateSpec(field.id, v)}
+                  catalog={catalog}
                 />
               )}
             </div>

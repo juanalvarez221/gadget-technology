@@ -3,7 +3,7 @@
  *
  * Pure module: no environment access, no I/O. Safe to import from server
  * components, server actions, proxy and tests. Role names mirror the
- * `public.app_role` enum in supabase/migrations/20260729000001_extensions_and_enums.sql
+ * `public.app_role` enum in db/migrations/20260729000001_extensions_and_enums.sql
  * so database RLS and application checks cannot drift.
  */
 
@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "orders:write",
   "conversations:read",
   "conversations:write",
+  "metrics:read",
   "ai:read",
   "access:read",
   "access:write",
@@ -38,6 +39,7 @@ const CATALOG_MANAGER_PERMISSIONS: readonly Permission[] = [
   "inventory:read",
   "inventory:write",
   "orders:read",
+  "metrics:read",
   "ai:read",
 ];
 
@@ -49,6 +51,7 @@ const SUPPORT_PERMISSIONS: readonly Permission[] = [
   "orders:write",
   "conversations:read",
   "conversations:write",
+  "metrics:read",
 ];
 
 const VIEWER_PERMISSIONS: readonly Permission[] = [
@@ -57,6 +60,7 @@ const VIEWER_PERMISSIONS: readonly Permission[] = [
   "inventory:read",
   "orders:read",
   "conversations:read",
+  "metrics:read",
 ];
 
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
@@ -140,6 +144,7 @@ const ROUTE_PERMISSIONS: ReadonlyArray<readonly [string, Permission]> = [
   ["/dashboard/inventory", "inventory:read"],
   ["/dashboard/orders", "orders:read"],
   ["/dashboard/conversations", "conversations:read"],
+  ["/dashboard/metrics", "metrics:read"],
   ["/dashboard", "dashboard:view"],
 ];
 
@@ -164,9 +169,10 @@ export const DASHBOARD_NAV: readonly DashboardNavItem[] = [
   { href: "/dashboard/catalog", label: "Catálogo", permission: "catalog:read" },
   { href: "/dashboard/inventory", label: "Inventario", permission: "inventory:read" },
   { href: "/dashboard/orders", label: "Pedidos", permission: "orders:read" },
+  { href: "/dashboard/metrics", label: "Métricas", permission: "metrics:read" },
   {
     href: "/dashboard/conversations",
-    label: "Conversaciones",
+    label: "Asesorías",
     permission: "conversations:read",
   },
   { href: "/dashboard/access", label: "Accesos", permission: "access:read" },

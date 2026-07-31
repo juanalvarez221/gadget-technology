@@ -8,4 +8,4 @@ export const chatbotWelcomeMessage: AdvisorMessage = {
     "Hola. Soy el Inspector de Gadget Technology.\n\nTe ayudo a elegir el equipo correcto según tu uso y presupuesto, con el catálogo de la tienda.\n\n¿Qué estás buscando?",
 };
 
-export { formatChatTime } from "@/lib/inspectorEngine";
+export { formatChatTime } from "@/lib/chatTime";

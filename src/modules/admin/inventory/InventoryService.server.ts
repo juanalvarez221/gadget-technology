@@ -1,6 +1,6 @@
 import "server-only";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
-import { hasSupabaseAdminEnv } from "@/lib/env.server";
+import { getDb } from "@/lib/db/client.server";
+import { hasDatabaseEnv } from "@/lib/env.server";
 import { recordAuditLog } from "@/lib/auth/authorize.server";
 import {
   parseInventoryCsv,
@@ -42,7 +42,7 @@ function messageFor(reason: InventoryWriteFailure): string {
 }
 
 async function resolveProductId(slug: string): Promise<string | null> {
-  const { data, error } = await getSupabaseAdmin()
+  const { data, error } = await getDb()
     .from("products")
     .select("id")
     .eq("slug", slug)
@@ -60,7 +60,7 @@ export async function setInventoryOnHand(input: {
   onHand: number;
   actorId: string;
 }): Promise<InventoryWriteResult> {
-  if (!hasSupabaseAdminEnv()) {
+  if (!hasDatabaseEnv()) {
     return {
       ok: false,
       reason: "db_unavailable",
@@ -73,7 +73,7 @@ export async function setInventoryOnHand(input: {
     return { ok: false, reason: "not_found", message: messageFor("not_found") };
   }
 
-  const admin = getSupabaseAdmin();
+  const admin = getDb();
   const { data: current, error: readError } = await admin
     .from("inventory_levels")
     .select("on_hand, reserved")
@@ -138,7 +138,7 @@ export async function applyInventoryCsv(input: {
   applied: number;
   failed: Array<{ slug: string; message: string }>;
 } | { ok: false; reason: "db_unavailable" | "empty"; message: string }> {
-  if (!hasSupabaseAdminEnv()) {
+  if (!hasDatabaseEnv()) {
     return {
       ok: false,
       reason: "db_unavailable",

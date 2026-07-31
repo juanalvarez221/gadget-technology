@@ -7,14 +7,9 @@ export interface ProductLike {
   slug: string;
   name: string;
   brand: string;
-  category:
-    | "portatiles"
-    | "monitores"
-    | "componentes"
-    | "webcams"
-    | "audio"
-    | "mouses"
-    | "impresion";
+  /** `string` para soportar categorías dinámicas (Postgres/CMS) — ver Product en @/data/products. */
+  category: string;
+  condition?: "new" | "refurbished";
   price: number;
   usageProfile: UsageProfile;
   certainty: Certainty;
@@ -169,6 +164,8 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
 
   const openers: Record<ProductLike["category"], string> = {
     portatiles: `${product.name} de ${product.brand} entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.`,
+    reacondicionados: `${product.name} de ${product.brand} es un equipo reacondicionado en muy buen estado: revisado, listo para uso diario sin pagar precio de nuevo.`,
+    tablets: `${product.name} de ${product.brand} equilibra movilidad y pantalla para estudio, trabajo ligero o multimedia con criterio de uso real.`,
     monitores: `${product.name} de ${product.brand} prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.`,
     componentes: `${product.name} de ${product.brand} está listo para integrar en tu build con especificación clara y margen de desempeño.`,
     webcams: `${product.name} de ${product.brand} ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.`,
@@ -180,6 +177,10 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
   const closers: Record<ProductLike["category"], string> = {
     portatiles:
       "Stock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+    reacondicionados:
+      "Condición verificada en tienda. Garantía y detalle del estado se confirman en la ficha y al cerrar el pedido.",
+    tablets:
+      "Unidad lista para enviar. Ideal cuando necesitás pantalla grande sin cargar un portátil completo.",
     monitores:
       "Unidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
     componentes:
@@ -212,12 +213,16 @@ export function finalizeProductSales<T extends ProductLike>(product: T): T {
   const generatedChips = chipFromSpecs(product.filterSpecs, product.category);
   const specsHighlight = mergeHighlights(product, generatedChips);
   const filterSpecs = canonicalizeFilterSpecs(product.filterSpecs);
+  const condition =
+    product.condition ??
+    (product.category === "reacondicionados" ? "refurbished" : "new");
 
   return {
     ...product,
+    condition,
     filterSpecs,
     specsHighlight,
-    verdict: salesParagraph({ ...product, filterSpecs }, specsHighlight),
+    verdict: salesParagraph({ ...product, condition, filterSpecs }, specsHighlight),
     forWho: product.forWho ?? [],
     notForWho: product.notForWho ?? [],
   };

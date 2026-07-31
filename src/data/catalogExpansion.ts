@@ -9,6 +9,8 @@ type Certainty = "alto" | "medio" | "condicionado";
 type UsageProfile = "gaming" | "office" | "creator" | "business" | "general";
 type Cat =
   | "portatiles"
+  | "reacondicionados"
+  | "tablets"
   | "monitores"
   | "componentes"
   | "webcams"
@@ -21,6 +23,7 @@ interface ExpansionProduct {
   name: string;
   brand: string;
   category: Cat;
+  condition?: "new" | "refurbished";
   price: number;
   usageProfile: UsageProfile;
   certainty: Certainty;

@@ -63,9 +63,9 @@ describe("buildContentSecurityPolicy", () => {
   it("appends extra connect-src origins", () => {
     const csp = buildContentSecurityPolicy({
       isProduction: true,
-      connectSrc: ["https://project.supabase.co"],
+      connectSrc: ["https://cdn.example.com"],
     });
-    expect(csp).toContain("https://project.supabase.co");
+    expect(csp).toContain("https://cdn.example.com");
   });
 });
 
@@ -73,10 +73,14 @@ describe("connectSrcFromEnv", () => {
   it("extracts origins and ignores malformed values", () => {
     expect(
       connectSrcFromEnv({
-        NEXT_PUBLIC_SUPABASE_URL: "https://project.supabase.co/rest/v1",
+        NEXT_PUBLIC_SITE_URL: "https://gadget.example",
+      })
+    ).toEqual(["https://gadget.example"]);
+    expect(
+      connectSrcFromEnv({
         NEXT_PUBLIC_SITE_URL: "not-a-url",
       })
-    ).toEqual(["https://project.supabase.co"]);
+    ).toEqual([]);
   });
 
   it("returns an empty list when nothing is configured", () => {

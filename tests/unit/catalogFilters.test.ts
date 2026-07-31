@@ -6,6 +6,7 @@ import {
   getBrandsForScope,
   getBudgetCapForScope,
 } from "@/lib/catalogFilters";
+import { products } from "@/data/products";
 
 describe("catalogFilters", () => {
   it("creates default filters for a category scope", () => {
@@ -16,18 +17,19 @@ describe("catalogFilters", () => {
   });
 
   it("filters by budget and brand without inventing products", () => {
-    const brands = getBrandsForScope("portatiles");
+    const brands = getBrandsForScope("portatiles", products);
     expect(brands.length).toBeGreaterThan(0);
-    const budgetCap = getBudgetCapForScope("portatiles");
+    const budgetCap = getBudgetCapForScope("portatiles", products);
     const filters = sanitizeFilters(
       {
         ...createDefaultFilters("portatiles"),
         budgetMax: Math.min(budgetCap, 5_000_000),
-        brand: brands[0],
+        brand: brands[0]!,
       },
-      "portatiles"
+      "portatiles",
+      products
     );
-    const result = filterProducts(filters);
+    const result = filterProducts(filters, products);
     expect(result.every((p) => p.category === "portatiles")).toBe(true);
     if (filters.budgetMax > 0) {
       expect(result.every((p) => p.price <= filters.budgetMax)).toBe(true);
@@ -38,9 +40,10 @@ describe("catalogFilters", () => {
   it("applies search text against the scoped catalog", () => {
     const filters = sanitizeFilters(
       { ...createDefaultFilters("all"), search: "logitech" },
-      "all"
+      "all",
+      products
     );
-    const result = filterProducts(filters);
+    const result = filterProducts(filters, products);
     expect(result.length).toBeGreaterThan(0);
     expect(
       result.every(

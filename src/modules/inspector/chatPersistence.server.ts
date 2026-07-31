@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
-import { getServerEnv, hasSupabaseAdminEnv } from "@/lib/env.server";
+import { getDb } from "@/lib/db/client.server";
+import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
 import type { InspectorChatTurn } from "@/modules/inspector/schemas";
 
 /**
@@ -11,7 +11,7 @@ import type { InspectorChatTurn } from "@/modules/inspector/schemas";
  * The database stores the SHA-256 of that token, so a database dump cannot be
  * replayed as a valid session cookie.
  *
- * Every function degrades to `null` / no-op when Supabase is not configured or
+ * Every function degrades to `null` / no-op when the database is not configured or
  * a query fails: the chat must keep answering ephemerally instead of erroring.
  */
 
@@ -52,7 +52,7 @@ export interface ChatSessionSummary {
 export function isChatPersistenceEnabled(): boolean {
   const env = getServerEnv();
   if (env.chatPersistence === "off") return false;
-  return hasSupabaseAdminEnv();
+  return hasDatabaseEnv();
 }
 
 export function getChatMemoryTurns(): number {
@@ -112,7 +112,7 @@ export async function loadOrCreateChatSession(
   if (!isChatPersistenceEnabled()) return null;
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
 
     if (token) {
       const { data, error } = await sb
@@ -149,7 +149,7 @@ export async function loadRecentTurns(
   if (!isChatPersistenceEnabled()) return [];
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb
       .from("chat_messages")
       .select("role, content")
@@ -159,8 +159,8 @@ export async function loadRecentTurns(
     if (error) throw error;
 
     return (data ?? [])
-      .filter((row) => row.role === "user" || row.role === "advisor")
-      .map((row) => ({
+      .filter((row: { role: string; content: string }) => row.role === "user" || row.role === "advisor")
+      .map((row: { role: string; content: string }) => ({
         role: row.role as InspectorChatTurn["role"],
         content: row.content,
       }))
@@ -190,7 +190,7 @@ export async function appendChatMessages(
   if (rows.length === 0) return;
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { error } = await sb.from("chat_messages").insert(rows);
     if (error) throw error;
 
@@ -230,7 +230,7 @@ export async function listRecentChatSessions(
   if (!isChatPersistenceEnabled()) return null;
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data, error } = await sb
       .from("chat_sessions")
       .select("id, created_at, last_message_at")
@@ -242,7 +242,7 @@ export async function listRecentChatSessions(
     if (sessions.length === 0) return [];
 
     const summaries = await Promise.all(
-      sessions.map(async (session) => {
+      sessions.map(async (session: { id: string; created_at: string; last_message_at: string | null }) => {
         const { count } = await sb
           .from("chat_messages")
           .select("id", { count: "exact", head: true })

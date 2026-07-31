@@ -8,13 +8,12 @@
  *   node --env-file=.env scripts/admin/revoke-access.mjs --email a@b.co --ban
  *
  * Quitar roles basta para cerrar el acceso (se releen en cada request).
- * `--ban` además bloquea el refresh de tokens. `--unban` lo revierte.
- * No borra la cuenta ni su historial.
+ * `--ban` además marca `banned_until = infinity` y revoca las sesiones activas.
+ * `--unban` lo revierte. No borra la cuenta ni su historial.
  */
-import { createClient } from "@supabase/supabase-js";
+import pg from "pg";
 
 const VALID_ROLES = ["admin", "catalog_manager", "support", "viewer"];
-const BAN_DURATION = "876000h"; // ~100 years
 
 function parseArgs(argv) {
   const args = {};
@@ -33,28 +32,20 @@ function parseArgs(argv) {
   return args;
 }
 
-function required(name) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Missing env ${name}`);
-  return value;
+function requiredUrl() {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) {
+    console.error(
+      "[revoke-access] Missing DATABASE_URL. Run `npm run db:start` then `npm run db:env`."
+    );
+    process.exit(1);
+  }
+  return url;
 }
 
 function fail(message) {
   console.error(`[revoke-access] ${message}`);
   process.exit(1);
-}
-
-async function findUserByEmail(sb, email) {
-  const target = email.toLowerCase();
-  const perPage = 200;
-  for (let page = 1; page <= 50; page += 1) {
-    const { data, error } = await sb.auth.admin.listUsers({ page, perPage });
-    if (error) throw error;
-    const match = data.users.find((user) => user.email?.toLowerCase() === target);
-    if (match) return match;
-    if (data.users.length < perPage) return null;
-  }
-  return null;
 }
 
 async function main() {
@@ -69,72 +60,88 @@ async function main() {
     fail(`--role must be one of: ${VALID_ROLES.join(", ")}`);
   }
 
-  const sb = createClient(
-    required("NEXT_PUBLIC_SUPABASE_URL"),
-    required("SUPABASE_SERVICE_ROLE_KEY"),
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
+  const client = new pg.Client({ connectionString: requiredUrl() });
+  await client.connect();
 
-  const user = await findUserByEmail(sb, email);
-  if (!user) fail(`No auth user found for ${email}`);
-
-  const { data: before, error: readError } = await sb
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (readError) fail(`Could not read roles: ${readError.message}`);
-
-  const existing = (before ?? []).map((row) => row.role);
-  if (existing.length === 0) {
-    console.log(`[revoke-access] ${email} had no roles assigned`);
-  } else {
-    let query = sb.from("user_roles").delete().eq("user_id", user.id);
-    if (role) query = query.eq("role", role);
-    const { error: deleteError } = await query;
-    if (deleteError) fail(`Could not revoke roles: ${deleteError.message}`);
-    console.log(
-      role
-        ? `[revoke-access] removed role "${role}" from ${email}`
-        : `[revoke-access] removed all roles from ${email}`
+  try {
+    const { rows: userRows } = await client.query(
+      `SELECT id FROM auth.users WHERE email = $1`,
+      [email]
     );
-  }
+    const user = userRows[0];
+    if (!user) fail(`No auth user found for ${email}`);
 
-  if (args.ban || args.unban) {
-    const { error: banError } = await sb.auth.admin.updateUserById(user.id, {
-      ban_duration: args.unban ? "none" : BAN_DURATION,
-    });
-    if (banError) fail(`Could not update ban state: ${banError.message}`);
-    console.log(
-      args.unban
-        ? `[revoke-access] lifted ban for ${email}`
-        : `[revoke-access] banned ${email}; refresh tokens will stop working`
+    const { rows: before } = await client.query(
+      `SELECT role FROM public.user_roles WHERE user_id = $1`,
+      [user.id]
     );
-  }
+    const existing = before.map((row) => row.role);
 
-  const { error: auditError } = await sb.from("audit_logs").insert({
-    actor_id: null,
-    action: args.unban ? "role.unban" : "role.revoke",
-    table_name: "user_roles",
-    row_id: user.id,
-    before_data: { roles: existing },
-    after_data: {
-      revoked: role ?? "all",
-      banned: Boolean(args.ban) && !args.unban,
-      source: "scripts/admin/revoke-access.mjs",
-    },
-  });
-  if (auditError) {
-    console.warn(`[revoke-access] audit log failed: ${auditError.message}`);
-  }
+    if (existing.length === 0) {
+      console.log(`[revoke-access] ${email} had no roles assigned`);
+    } else if (role) {
+      await client.query(
+        `DELETE FROM public.user_roles WHERE user_id = $1 AND role = $2`,
+        [user.id, role]
+      );
+      console.log(`[revoke-access] removed role "${role}" from ${email}`);
+    } else {
+      await client.query(`DELETE FROM public.user_roles WHERE user_id = $1`, [user.id]);
+      console.log(`[revoke-access] removed all roles from ${email}`);
+    }
 
-  const { data: after } = await sb
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  const remaining = (after ?? []).map((row) => row.role);
-  console.log(
-    `[revoke-access] remaining roles: ${remaining.length ? remaining.join(", ") : "none"}`
-  );
+    if (args.ban || args.unban) {
+      if (args.unban) {
+        await client.query(
+          `UPDATE auth.users SET banned_until = NULL, updated_at = now() WHERE id = $1`,
+          [user.id]
+        );
+        console.log(`[revoke-access] lifted ban for ${email}`);
+      } else {
+        await client.query(
+          `UPDATE auth.users SET banned_until = 'infinity'::timestamptz, updated_at = now() WHERE id = $1`,
+          [user.id]
+        );
+        await client.query(
+          `UPDATE public.sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+          [user.id]
+        );
+        console.log(
+          `[revoke-access] banned ${email} and revoked active sessions; refresh tokens will stop working`
+        );
+      }
+    }
+
+    try {
+      await client.query(
+        `INSERT INTO public.audit_logs (actor_id, action, table_name, row_id, before_data, after_data)
+         VALUES (NULL, $1, 'user_roles', $2, $3::jsonb, $4::jsonb)`,
+        [
+          args.unban ? "role.unban" : "role.revoke",
+          user.id,
+          JSON.stringify({ roles: existing }),
+          JSON.stringify({
+            revoked: role ?? "all",
+            banned: Boolean(args.ban) && !args.unban,
+            source: "scripts/admin/revoke-access.mjs",
+          }),
+        ]
+      );
+    } catch (error) {
+      console.warn(`[revoke-access] audit log failed: ${error.message}`);
+    }
+
+    const { rows: after } = await client.query(
+      `SELECT role FROM public.user_roles WHERE user_id = $1`,
+      [user.id]
+    );
+    const remaining = after.map((row) => row.role);
+    console.log(
+      `[revoke-access] remaining roles: ${remaining.length ? remaining.join(", ") : "none"}`
+    );
+  } finally {
+    await client.end();
+  }
 }
 
 main().catch((error) => {

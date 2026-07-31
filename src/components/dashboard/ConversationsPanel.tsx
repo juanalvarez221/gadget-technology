@@ -1,4 +1,3 @@
-import { MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
   getChatMemoryTurns,
@@ -17,33 +16,27 @@ function formatTimestamp(value: string | null): string {
   }).format(date);
 }
 
-/**
- * Real conversation activity from `chat_sessions`. Never renders invented
- * customers: when persistence is off or empty it says so explicitly.
- */
 export async function ConversationsPanel() {
   const sessions = await listRecentChatSessions(8);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="glass-card rounded-xl p-6">
-        <h3 className="mb-4 font-semibold">Conversaciones recientes</h3>
+      <section className="rounded-xl border border-border/60 bg-background/40 p-5">
+        <h3 className="mb-4 text-sm font-semibold">Recientes</h3>
 
         {sessions === null && (
           <EmptyState
-            className="p-8"
-            icon={<MessagesSquare className="h-6 w-6" aria-hidden />}
-            title="Persistencia de chat desactivada"
-            description="Configurá las credenciales de Supabase del servidor y CHAT_PERSISTENCE para registrar sesiones reales del Inspector."
+            className="p-6"
+            title="Chat sin guardar"
+            description="Activá la persistencia para ver las sesiones acá."
           />
         )}
 
         {sessions?.length === 0 && (
           <EmptyState
-            className="p-8"
-            icon={<MessagesSquare className="h-6 w-6" aria-hidden />}
-            title="Todavía no hay conversaciones"
-            description="Cuando alguien hable con el Inspector, la sesión aparece acá con su actividad real."
+            className="p-6"
+            title="Sin sesiones"
+            description="Aparecen cuando alguien habla con el Inspector."
           />
         )}
 
@@ -52,48 +45,36 @@ export async function ConversationsPanel() {
             {sessions.map((session) => (
               <li key={session.id} className="py-3 text-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-xs font-medium">
-                    {session.id.slice(0, 8)}
+                  <span className="font-medium tabular-nums">
+                    {session.messageCount}{" "}
+                    {session.messageCount === 1 ? "mensaje" : "mensajes"}
                   </span>
                   <span className="text-xs text-muted">
                     {formatTimestamp(session.lastMessageAt ?? session.createdAt)}
                   </span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-muted">
-                  {session.lastUserMessage ?? "Sesión sin mensajes del visitante"}
+                  {session.lastUserMessage ?? "Sin mensaje del visitante"}
                 </p>
-                <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-xs text-cyan">
-                  {session.messageCount}{" "}
-                  {session.messageCount === 1 ? "mensaje" : "mensajes"}
-                </span>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
 
-      <div className="glass-card rounded-xl p-6">
-        <h3 className="mb-4 font-semibold">Memoria y retención</h3>
+      <section className="rounded-xl border border-border/60 bg-background/40 p-5">
+        <h3 className="mb-4 text-sm font-semibold">Memoria</h3>
         <dl className="space-y-3 text-sm">
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted">Turnos enviados al modelo</dt>
-            <dd className="font-mono">{getChatMemoryTurns()}</dd>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Contexto al modelo</dt>
+            <dd className="tabular-nums">{getChatMemoryTurns()} turnos</dd>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted">Retención de sesiones</dt>
-            <dd className="font-mono">{getChatRetentionDays()} días</dd>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted">Identificación del visitante</dt>
-            <dd className="font-mono">token opaco</dd>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Retención</dt>
+            <dd className="tabular-nums">{getChatRetentionDays()} días</dd>
           </div>
         </dl>
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          Solo se guardan los últimos turnos necesarios para responder. El
-          navegador nunca recibe un identificador con datos personales y la purga
-          corre sobre <code>purge_expired_chat_data</code>.
-        </p>
-      </div>
+      </section>
     </div>
   );
 }

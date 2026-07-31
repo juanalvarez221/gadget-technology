@@ -48,9 +48,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Supabase local
+# Supabase local (legacy; stack canónico es db/ + Docker Postgres)
 supabase/.branches
 supabase/.temp
+/supabase/.branches
+/supabase/.temp
 
-# Dumps con PII
-/backups/
+# Artefactos locales / basura de agentes
+*.log
+.tmp/
+.temp/
+.turbo/
+

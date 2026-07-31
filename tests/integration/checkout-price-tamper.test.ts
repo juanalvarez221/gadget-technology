@@ -38,8 +38,7 @@ async function postCheckout(body: unknown) {
 describe("POST /api/checkout/create — price tampering", () => {
   beforeEach(async () => {
     vi.stubEnv("CATALOG_PROVIDER", "seed");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
     vi.stubEnv("PAYMENTS_PROVIDER", "whatsapp");

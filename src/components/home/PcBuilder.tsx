@@ -1,19 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
 import { ArrowRight, Cpu, Wrench } from "lucide-react";
 import { HomeViewportSection } from "@/components/home/HomeViewportSection";
 import { PcChassisAssembly } from "@/components/home/PcChassisAssembly";
-import { PcBuilderDialog } from "@/components/home/PcBuilderDialog";
 import { Button } from "@/components/ui/button";
 import { PC_BUILD_SLOTS, type PcBuildMode } from "@/data/pcBuilder";
 import { fadeUp, VIEWPORT } from "@/lib/animations";
 import { cn } from "@/lib/cn";
 
 gsap.registerPlugin(useGSAP);
+
+const PcBuilderDialog = dynamic(
+  () =>
+    import("@/components/home/PcBuilderDialog").then((m) => m.PcBuilderDialog),
+  { ssr: false }
+);
 
 export function PcBuilder() {
   const [dialogOpen, setDialogOpen] = useState(false);

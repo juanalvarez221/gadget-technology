@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createElement, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { categories } from "@/data/categories";
+import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { getCatalogHref } from "@/lib/catalogRoutes";
 import {
@@ -162,12 +162,14 @@ function CategoryTile({
 }
 
 function PuzzleBoard({
+  categories,
   layout,
   cols,
   rows,
   className,
   scrollable = false,
 }: {
+  categories: Category[];
   layout: Record<string, PuzzleCell>;
   cols: number;
   rows: number;
@@ -194,20 +196,24 @@ function PuzzleBoard({
           gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
         }}
       >
-        {categories.map((cat, i) => (
-          <CategoryTile
-            key={cat.id}
-            category={cat}
-            index={i}
-            style={puzzleStyle(layout[cat.slug])}
-          />
-        ))}
+        {categories
+          .filter((cat) => layout[cat.slug])
+          .map((cat, i) => (
+            <CategoryTile
+              key={cat.id}
+              category={cat}
+              index={i}
+              style={puzzleStyle(layout[cat.slug])}
+            />
+          ))}
       </div>
     </div>
   );
 }
 
 export function CategoryGrid() {
+  const categories = useCatalogCategories();
+
   return (
     <HomeViewportSection className="bg-gt-cover-yellow" innerClassName="w-full max-w-none">
       <div className="relative flex flex-col px-3 py-8 sm:px-5 sm:py-10 lg:px-6 lg:py-12">
@@ -224,13 +230,15 @@ export function CategoryGrid() {
         </div>
 
         <PuzzleBoard
+          categories={categories}
           layout={PUZZLE_MOSAIC_MOBILE}
-          cols={9}
+          cols={12}
           rows={4}
           scrollable
           className="md:hidden"
         />
         <PuzzleBoard
+          categories={categories}
           layout={PUZZLE_MOSAIC}
           cols={12}
           rows={4}

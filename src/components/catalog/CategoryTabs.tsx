@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { categories } from "@/data/categories";
+import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCatalogHref } from "@/lib/catalogRoutes";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { ScrollFadeUnderline } from "@/components/shared/ScrollFadeUnderline";
@@ -19,6 +19,7 @@ function buildHref(category?: string, search?: string) {
 }
 
 export function CategoryTabs({ active, search }: CategoryTabsProps) {
+  const categories = useCatalogCategories();
   const isOverview = active === "all";
 
   return (

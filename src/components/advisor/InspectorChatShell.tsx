@@ -25,6 +25,11 @@ interface InspectorChatShellProps {
   liveRegionLabel?: string;
   /** Activa glow y motion de presencia (widget flotante). */
   vivid?: boolean;
+  /**
+   * `fullscreen` = sesión edge-to-edge (móvil).
+   * `card` = panel con radio (desktop / embebido).
+   */
+  sessionLayout?: "card" | "fullscreen";
 }
 
 const STATUS_DOT: Record<NonNullable<InspectorChatShellProps["status"]>, string> = {
@@ -46,8 +51,10 @@ export function InspectorChatShell({
   bodyRef,
   liveRegionLabel,
   vivid = false,
+  sessionLayout = "card",
 }: InspectorChatShellProps) {
   const shellRef = useRef<HTMLDivElement>(null);
+  const fullscreen = sessionLayout === "fullscreen";
   const label =
     statusLabel ??
     (status === "typing" ? "escribiendo…" : status === "online" ? "en línea" : "ausente");
@@ -86,9 +93,12 @@ export function InspectorChatShell({
   return (
     <div
       ref={shellRef}
+      data-chat-session={sessionLayout}
       className={cn(
-        "lab-card-glow lab-panel relative flex min-h-0 flex-col overflow-hidden rounded-2xl",
+        "lab-card-glow lab-panel relative flex min-h-0 flex-col overflow-hidden",
+        fullscreen ? "h-full rounded-none" : "rounded-2xl",
         vivid && "chat-shell--vivid",
+        fullscreen && "chat-shell--fullscreen",
         className
       )}
     >
@@ -96,7 +106,10 @@ export function InspectorChatShell({
         <>
           <div
             data-chat-aura
-            className="pointer-events-none absolute -inset-px z-0 rounded-2xl opacity-40"
+            className={cn(
+              "pointer-events-none absolute -inset-px z-0 opacity-40",
+              fullscreen ? "rounded-none" : "rounded-2xl"
+            )}
             style={{
               background:
                 "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245,196,0,0.28), transparent 60%)",
@@ -113,7 +126,8 @@ export function InspectorChatShell({
 
       <header
         className={cn(
-          "relative z-20 flex items-center gap-3 border-b px-3.5 py-3 sm:px-4",
+          "relative z-20 flex shrink-0 items-center gap-3 border-b px-3.5 py-3 sm:px-4",
+          fullscreen && "pt-[max(0.75rem,env(safe-area-inset-top,0px))]",
           vivid
             ? "border-gt-yellow/15 bg-gradient-to-b from-[#1A1608]/95 to-[#121216]/92"
             : "border-border/70 bg-[#121216]/95 backdrop-blur-md"
@@ -191,7 +205,8 @@ export function InspectorChatShell({
       {footer && (
         <div
           className={cn(
-            "relative z-20 border-t px-3 py-2.5 sm:px-4 sm:py-3",
+            "relative z-20 shrink-0 border-t px-3 py-2.5 sm:px-4 sm:py-3",
+            fullscreen && "pb-[max(0.65rem,env(safe-area-inset-bottom,0px))]",
             vivid
               ? "border-gt-yellow/10 bg-gradient-to-t from-[#0A0A0C] to-[#121216]/95"
               : "border-border/60 bg-[#0C0C0E]/95 backdrop-blur-md"

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
-import { getServerEnv, hasSupabaseAdminEnv } from "@/lib/env.server";
+import { getDb } from "@/lib/db/client.server";
+import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
 import { createLogger } from "@/lib/observability/logger";
 
 export const runtime = "nodejs";
@@ -42,14 +42,14 @@ async function run(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  if (!hasSupabaseAdminEnv()) {
+  if (!hasDatabaseEnv()) {
     return NextResponse.json(
-      { status: "skipped", reason: "Supabase admin credentials not configured" },
+      { status: "skipped", reason: "DATABASE_URL not configured" },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
 
-  const { data, error } = await getSupabaseAdmin().rpc("run_data_hygiene", {
+  const { data, error } = await getDb().rpc("run_data_hygiene", {
     p_chat_retention_days: env.chatRetentionDays,
     p_ai_telemetry_retention_days: env.aiTelemetryRetentionDays,
     p_audit_retention_days: env.auditLogRetentionDays,

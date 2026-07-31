@@ -1,6 +1,10 @@
 export { routeInspectorQuery, canAnswerDeterministically } from "@/modules/inspector/router";
 export { runInspectorOrchestrator, callInspectorOpenAI } from "@/modules/inspector/orchestrator";
 export {
+  evaluateHandoff,
+  appendHandoffNudge,
+} from "@/modules/inspector/handoffPolicy";
+export {
   searchProductsTool,
   getProductBySlugTool,
   getRelatedTool,
@@ -16,4 +20,5 @@ export type {
   InspectorSource,
   InspectorUsageLog,
   InspectorIntent,
+  InspectorHandoffPayload,
 } from "@/modules/inspector/schemas";

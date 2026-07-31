@@ -3,18 +3,17 @@
  * La ruta primaria es `/api/inspector/chat` (orchestrator + este motor).
  */
 import { advisorScenarios } from "@/data/advisorMock";
+import type { Product, UsageProfile } from "@/data/products";
 import {
-  getProductBySlug,
-  getProductsByCategory,
-  products,
-  searchProducts,
-  type Product,
-  type UsageProfile,
-} from "@/data/products";
+  getRuntimeCategories,
+  getRuntimeProductBySlug as getProductBySlug,
+  getRuntimeProducts,
+  getRuntimeProductsByCategory as getProductsByCategory,
+  getRuntimeSearchProducts as searchProducts,
+} from "@/lib/catalog/runtime";
 import { getProductRecommendations } from "@/lib/productRelations";
 import { getCategoryName } from "@/lib/categoryUtils";
 import { formatMoney } from "@/lib/formatMoney";
-import { categories } from "@/data/categories";
 
 export interface InspectorReply {
   content: string;
@@ -129,6 +128,32 @@ export function extractBudget(text: string): number | null {
 }
 
 const CATEGORY_ALIASES: Record<ProductCategory, string[]> = {
+  reacondicionados: [
+    "reacondicionado",
+    "reacondicionados",
+    "segunda",
+    "2da",
+    "segunda mano",
+    "usado",
+    "usados",
+    "refurbished",
+    "seminuevo",
+    "seminuevos",
+    "pc usado",
+    "laptop usada",
+    "portatil usado",
+    "computador de segunda",
+    "computador usado",
+  ],
+  tablets: [
+    "tablet",
+    "tablets",
+    "tableta",
+    "tabletas",
+    "ipad",
+    "galaxy tab",
+    "tab ",
+  ],
   portatiles: [
     "portatil",
     "portatiles",
@@ -400,8 +425,10 @@ function describeLaptopFit(
 function detectCategory(text: string): ProductCategory | null {
   const t = normalize(text);
 
-  // Orden: más específico primero (webcam antes que “camara” genérica ya está en webcams)
+  // Orden: más específico primero (reacondicionados/tablets antes que portátiles genéricos)
   const order: ProductCategory[] = [
+    "reacondicionados",
+    "tablets",
     "portatiles",
     "monitores",
     "webcams",
@@ -507,7 +534,7 @@ function findProductsInText(
     "asus",
   ];
 
-  for (const p of products) {
+  for (const p of getRuntimeProducts()) {
     if (distinctive.some((d) => t.includes(d) && normalize(p.slug + " " + p.name).includes(d))) {
       hits.push(p);
     }
@@ -626,9 +653,9 @@ function rankProducts(
   const budget = opts?.budget ?? extractBudget(text);
   const limit = opts?.limit ?? 4;
 
-  let pool = products;
+  let pool = getRuntimeProducts();
   if (category) pool = getProductsByCategory(category);
-  if (pool.length === 0) pool = products;
+  if (pool.length === 0) pool = getRuntimeProducts();
 
   return [...pool]
     .map((p) => ({
@@ -817,7 +844,7 @@ function handleThanks(): InspectorReply {
 }
 
 function handleHelp(): InspectorReply {
-  const cats = categories.map((c) => c.name).join(", ");
+  const cats = getRuntimeCategories().map((c) => c.name).join(", ");
   return {
     content: [
       "Puedo ayudarte con esto:",
@@ -835,7 +862,7 @@ function handleHelp(): InspectorReply {
 }
 
 function handleCatalog(): InspectorReply {
-  const byCat = categories.map((c, i) => `${i + 1}. ${c.name}: ${c.insight}`);
+  const byCat = getRuntimeCategories().map((c, i) => `${i + 1}. ${c.name}: ${c.insight}`);
 
   return {
     content: [
@@ -850,7 +877,11 @@ function handleCatalog(): InspectorReply {
 
 function handleProductDetail(hits: Product[]): InspectorReply {
   const p = hits[0];
-  const recs = getProductRecommendations(p.slug, { pairsWith: 2, similar: 2 });
+  const recs = getProductRecommendations(p.slug, {
+    catalog: getRuntimeProducts(),
+    pairsWith: 2,
+    similar: 2,
+  });
   const pairs = recs.pairsWith.slice(0, 2).map((r) => r.product);
   const similar = recs.similar.slice(0, 2).map((r) => r.product);
 
@@ -948,7 +979,11 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
     };
   }
 
-  const recs = getProductRecommendations(base.slug, { pairsWith: 3, similar: 0 });
+  const recs = getProductRecommendations(base.slug, {
+    catalog: getRuntimeProducts(),
+    pairsWith: 3,
+    similar: 0,
+  });
   const pairs = recs.pairsWith.map((r) => r.product);
 
   if (pairs.length === 0) {
@@ -987,7 +1022,7 @@ function handleBudget(text: string): InspectorReply {
   );
 
   if (within.length === 0) {
-    const cheapest = [...(category ? getProductsByCategory(category) : products)].sort(
+    const cheapest = [...(category ? getProductsByCategory(category) : getRuntimeProducts())].sort(
       (a, b) => a.price - b.price
     )[0];
 
@@ -1022,7 +1057,7 @@ function categoryBrowseIntro(
   picked: Product[],
   usage: UsageProfile | null
 ): string {
-  const meta = categories.find((c) => c.slug === category);
+  const meta = getRuntimeCategories().find((c) => c.slug === category);
   const name = getCategoryName(category);
   const count = picked.length;
 
@@ -1033,6 +1068,10 @@ function categoryBrowseIntro(
         : usage === "office" || usage === "creator"
           ? "En portátiles miro autonomía, peso y potencia según tu uso diario, no el SKU más caro."
           : "En portátiles el criterio es: uso real primero, especificaciones después.",
+    reacondicionados:
+      "En reacondicionados (computadores de segunda en muy buen estado) priorizo estado revisado, specs reales y precio justo — sin venderlos como nuevos.",
+    tablets:
+      "En tablets miro tamaño de pantalla, uso (estudio, notas, multimedia) y si necesitás teclado o lápiz; no empujo el modelo más caro.",
     monitores:
       "En monitores pregunto qué GPU (o equipo) va a moverlos. Más hertz sin potencia es gasto adelantado.",
     webcams:
@@ -1245,12 +1284,4 @@ export function adviseAsInspector(
       return handleFallback(text, context);
     }
   }
-}
-
-export function formatChatTime(date = new Date()) {
-  return date.toLocaleTimeString("es-CO", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
 }

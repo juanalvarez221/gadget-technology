@@ -10,7 +10,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/formatMoney";
 import { useCart } from "@/hooks/useCart";
-import { getProductBySlug } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
+import type { Product } from "@/data/products";
 
 gsap.registerPlugin(useGSAP);
 
@@ -21,17 +22,18 @@ interface CartSheetProps {
 
 export function CartSheet({ open, onClose }: CartSheetProps) {
   const { cart, count, setQty, remove, clear } = useCart();
+  const catalog = useCatalogProducts();
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const rows = cart
     .map((line) => {
-      const product = getProductBySlug(line.slug);
+      const product = catalog.find((p) => p.slug === line.slug);
       if (!product) return null;
       return { line, product };
     })
     .filter(Boolean) as {
     line: { slug: string; qty: number };
-    product: NonNullable<ReturnType<typeof getProductBySlug>>;
+    product: Product;
   }[];
 
   const subtotal = rows.reduce((sum, r) => sum + r.product.price * r.line.qty, 0);

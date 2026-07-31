@@ -22,6 +22,7 @@ const payload = {
     name: p.name,
     brand: p.brand,
     category: p.category,
+    condition: p.condition,
     price: p.price,
     usageProfile: p.usageProfile,
     certainty: p.certainty,

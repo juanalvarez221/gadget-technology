@@ -11,6 +11,10 @@ describe("inspector cost / rate guards (integration)", () => {
     vi.stubEnv("AI_DAILY_BUDGET_USD", "1");
     vi.stubEnv("RATE_LIMIT_INSPECTOR_PER_MINUTE", "2");
     vi.stubEnv("RATE_LIMIT_WINDOW_MS", "60000");
+    vi.stubEnv("CATALOG_PROVIDER", "seed");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("CHAT_PERSISTENCE", "off");
+    vi.stubEnv("AI_REQUIRE_SAME_ORIGIN", "0");
   });
 
   afterEach(() => {

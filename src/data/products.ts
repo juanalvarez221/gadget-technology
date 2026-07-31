@@ -11,6 +11,9 @@ export type Certainty = "alto" | "medio" | "condicionado";
 /** Perfil de uso — campo de producción (CMS/admin), no se infiere del nombre */
 export type UsageProfile = "gaming" | "office" | "creator" | "business" | "general";
 
+/** Condición comercial del equipo */
+export type ProductCondition = "new" | "refurbished";
+
 /** Relación curada entre productos — prioritaria frente a scoring heurístico */
 export interface ProductRelationRef {
   slug: string;
@@ -21,14 +24,14 @@ export interface Product {
   slug: string;
   name: string;
   brand: string;
-  category:
-    | "portatiles"
-    | "monitores"
-    | "componentes"
-    | "webcams"
-    | "audio"
-    | "mouses"
-    | "impresion";
+  /**
+   * Slug de categoría — `string` para soportar categorías dinámicas (Postgres/CMS).
+   * Slugs conocidos del enum `product_category`: portatiles, reacondicionados,
+   * tablets, monitores, componentes, webcams, audio, mouses, impresion.
+   */
+  category: string;
+  /** new = nuevo; refurbished = 2da / reacondicionado. Default vía finalizeProductSales. */
+  condition?: ProductCondition;
   price: number; // COP
   usageProfile: UsageProfile;
   certainty: Certainty;

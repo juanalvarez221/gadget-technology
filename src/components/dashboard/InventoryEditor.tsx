@@ -5,10 +5,9 @@ import { cn } from "@/lib/cn";
 import type { InventoryRow } from "@/lib/dashboard/queries.server";
 import {
   INITIAL_INVENTORY_ACTION_STATE,
-  importInventoryCsvAction,
   setInventoryOnHandAction,
   type InventoryActionState,
-} from "@/app/dashboard/inventory/actions";
+} from "@/modules/admin/inventory/inventoryActions.server";
 
 interface InventoryEditorProps {
   rows: readonly InventoryRow[];
@@ -52,15 +51,11 @@ export function InventoryEditor({
     setInventoryOnHandAction,
     INITIAL_INVENTORY_ACTION_STATE
   );
-  const [csvState, csvAction, csvPending] = useActionState(
-    importInventoryCsvAction,
-    INITIAL_INVENTORY_ACTION_STATE
-  );
 
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
-        Sin productos para mostrar. Ejecutá el seed del catálogo contra Supabase.
+        Sin productos en esta vista.
       </p>
     );
   }
@@ -68,36 +63,6 @@ export function InventoryEditor({
   return (
     <div className="space-y-4">
       <StatusBanner state={rowState} />
-      <StatusBanner state={csvState} />
-
-      {canWrite && (
-        <details className="rounded-lg border border-border bg-background/40 p-4">
-          <summary className="cursor-pointer text-sm font-medium">
-            Importar stock por CSV (slug,on_hand)
-          </summary>
-          <p className="mt-2 text-sm text-muted">
-            Una fila por producto. Ideal para el ajuste con el equipo operativo.
-            Ejemplo: <code className="text-xs">logitech-g203,25</code>
-          </p>
-          <form action={csvAction} className="mt-3 space-y-3">
-            <textarea
-              name="csvText"
-              rows={6}
-              required
-              disabled={csvPending}
-              placeholder={"slug,on_hand\nproducto-ejemplo,12"}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <button
-              type="submit"
-              disabled={csvPending}
-              className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-60"
-            >
-              {csvPending ? "Importando…" : "Aplicar CSV"}
-            </button>
-          </form>
-        </details>
-      )}
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">

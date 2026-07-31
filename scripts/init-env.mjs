@@ -24,4 +24,4 @@ if (!existsSync(plantilla)) {
 }
 
 copyFileSync(plantilla, target);
-console.log("[env:init] Creado .env — rellena OpenAI, Supabase, etc.");
+console.log("[env:init] Creado .env — rellena OpenAI, DATABASE_URL, etc.");

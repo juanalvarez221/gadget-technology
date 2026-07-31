@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCatalogRepository } from "@/lib/catalog";
-import { getServerEnv } from "@/lib/env.server";
+import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
 import { createLogger } from "@/lib/observability/logger";
 
 export const runtime = "nodejs";
@@ -72,35 +72,38 @@ export async function GET() {
   checks.push(await checkCatalog(env.catalogProvider));
 
   checks.push({
-    name: "supabase",
-    status: env.supabaseUrl
-      ? env.supabaseServiceRoleKey
-        ? "ok"
-        : "degraded"
-      : "skipped",
-    detail: env.supabaseUrl
-      ? env.supabaseServiceRoleKey
-        ? "url + service role configured"
-        : "url configured without service role: admin reads fail closed"
+    name: "database",
+    status: hasDatabaseEnv() ? "ok" : "skipped",
+    detail: hasDatabaseEnv()
+      ? "DATABASE_URL configured"
       : "not configured; seed-only deployment",
   });
 
   checks.push({
     name: "rateLimitBackend",
     status:
-      env.upstashRedisRestUrl && env.upstashRedisRestToken ? "ok" : "degraded",
+      env.upstashRedisRestUrl && env.upstashRedisRestToken
+        ? "ok"
+        : process.env.NODE_ENV === "production"
+          ? "degraded"
+          : "degraded",
     detail:
       env.upstashRedisRestUrl && env.upstashRedisRestToken
         ? "upstash configured"
-        : "in-memory limiter: per-instance only",
+        : process.env.NODE_ENV === "production"
+          ? "in-memory limiter in production: set UPSTASH_* for multi-instance safety"
+          : "in-memory limiter: per-instance only",
   });
 
   checks.push({
     name: "aiProvider",
-    status: env.openaiApiKey ? "ok" : "degraded",
-    detail: env.openaiApiKey
-      ? "configured"
-      : "no key: deterministic engine answers every turn",
+    status: env.openaiApiKey && env.aiEnabled !== "off" ? "ok" : "degraded",
+    detail:
+      env.aiEnabled === "off"
+        ? "AI_ENABLED=off: local engine only"
+        : env.openaiApiKey
+          ? `configured (${env.aiEnabled || "auto"})`
+          : "no key: deterministic engine answers every turn",
   });
 
   checks.push({

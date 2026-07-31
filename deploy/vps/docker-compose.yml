@@ -1,17 +1,40 @@
 # Gadget Technology — stack de producción en Hostinger VPS (Brasil).
 #
 # Qué hace este archivo:
-#   Orquesta dos contenedores: la app Next.js y Caddy (TLS + proxy).
-#   Supabase, Upstash y OpenAI viven fuera del VPS (servicios gestionados).
+#   Orquesta la app Next.js, Postgres y Caddy (TLS + proxy).
+#   Datos: PostgreSQL en Docker, en red interna, sin publicar al host.
+#   Upstash y OpenAI pueden seguir como servicios externos.
 #
 # Uso (desde la raíz del repo):
 #   docker compose -f deploy/vps/docker-compose.yml --env-file .env up -d --build
 #
 # Seguridad: Next.js NO se publica en el host. Solo Caddy abre 80/443.
+#            Postgres nunca se publica al host (solo red interna Docker).
 
 name: gadget-technology
 
 services:
+  # Postgres. Solo accesible desde `app` vía la red interna `data`.
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gadget}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-gadget}
+    volumes:
+      - gadget_pg_data:/var/lib/postgresql/data
+    networks:
+      - data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gadget} -d ${POSTGRES_DB:-gadget}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   # App Next.js (standalone). Solo visible dentro de la red Docker.
   app:
     build:
@@ -20,17 +43,19 @@ services:
       args:
         # Variables públicas embebidas en el build del cliente.
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
         NEXT_PUBLIC_WOMPI_PUBLIC_KEY: ${NEXT_PUBLIC_WOMPI_PUBLIC_KEY:-}
     image: gadget-technology:latest
     restart: unless-stopped
     env_file:
       - ../../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
     expose:
       - "3000"
     networks:
       - front
+      - data
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -71,8 +96,14 @@ services:
 networks:
   front:
     driver: bridge
+  # Red interna sin salida: solo `app` habla con `postgres`, nunca el host.
+  data:
+    driver: bridge
+    internal: true
 
 volumes:
   # Certificados y estado de Caddy (persisten entre reinicios).
   caddy_data:
   caddy_config:
+  # Datos de Postgres (persisten entre reinicios/despliegues).
+  gadget_pg_data:

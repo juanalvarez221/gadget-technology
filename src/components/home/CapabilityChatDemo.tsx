@@ -9,7 +9,7 @@ import { ProductSuggestionCard } from "@/components/advisor/ProductSuggestionCar
 import { ComparisonDialog } from "@/components/compare/ComparisonDialog";
 import { Button } from "@/components/ui/button";
 import { getCapabilityDemo, type CapabilityId } from "@/data/capabilityDemos";
-import { products } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import { useChatMessageMotion } from "@/hooks/useChatMessageMotion";
 import type { AdvisorMessage } from "@/types/advisor";
 import { cn } from "@/lib/cn";
@@ -30,6 +30,7 @@ function prefersReducedMotion() {
 
 export function CapabilityChatDemo({ capability, embedded = false }: CapabilityChatDemoProps) {
   const demo = getCapabilityDemo(capability);
+  const products = useCatalogProducts();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   const [isTyping, setIsTyping] = useState(false);
@@ -118,7 +119,7 @@ export function CapabilityChatDemo({ capability, embedded = false }: CapabilityC
         vivid
         className={cn(
           embedded
-            ? "h-full min-h-0 flex-1 border border-gt-border-accent"
+            ? "h-full min-h-0 flex-1 rounded-none border-0 md:rounded-xl md:border md:border-gt-border-accent"
             : "border border-gt-border-accent"
         )}
         status={isPlaying ? "typing" : "online"}

@@ -1,9 +1,11 @@
-import { categories } from "@/data/categories";
+import { categories as seedCategories } from "@/data/categories";
+import type { Category } from "@/types/category";
 
-const categorySlugs = new Set(categories.map((c) => c.slug));
-
-export function isValidCategorySlug(slug: string): boolean {
-  return categorySlugs.has(slug);
+export function isValidCategorySlug(
+  slug: string,
+  categories: Category[] = seedCategories
+): boolean {
+  return categories.some((c) => c.slug === slug);
 }
 
 export function getCatalogHref(category?: string): string {

@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # Imagen de producción de la tienda Next.js para el VPS Hostinger.
-# La base de datos, Auth y Storage siguen en Supabase (no van en este contenedor).
+# Postgres (datos + auth) corre en un contenedor aparte (ver docker-compose.yml),
+# en red interna, y la app se conecta vía DATABASE_URL en runtime.
 
 # --- Etapa 1: instalar dependencias npm ---
 FROM node:20.19-bookworm-slim AS deps
@@ -14,14 +15,11 @@ FROM node:20.19-bookworm-slim AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Solo variables públicas en build. Los secretos entran en runtime vía .env.
+# Solo variables públicas en build. Los secretos (DATABASE_URL, etc.) entran
+# en runtime vía .env — nunca se embeben en el bundle del cliente.
 ARG NEXT_PUBLIC_SITE_URL
-ARG NEXT_PUBLIC_SUPABASE_URL
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ARG NEXT_PUBLIC_WOMPI_PUBLIC_KEY
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
-    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
     NEXT_PUBLIC_WOMPI_PUBLIC_KEY=$NEXT_PUBLIC_WOMPI_PUBLIC_KEY \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build

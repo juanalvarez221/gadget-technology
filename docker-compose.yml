@@ -1,0 +1,31 @@
+# Postgres local para desarrollo.
+# Uso: npm run db:start  →  npm run db:migrate  →  npm run db:env
+#
+# El puerto 5432 solo se publica en local. En VPS (deploy/vps) Postgres
+# vive en red interna Docker y NO se publica al host.
+
+name: gadget-technology-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gadget
+      POSTGRES_PASSWORD: gadget
+      POSTGRES_DB: gadget
+    ports:
+      - "5432:5432"
+    volumes:
+      - gadget_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gadget -d gadget"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  gadget_pg_data:

@@ -121,15 +121,13 @@ describe("isChatPersistenceEnabled", () => {
     vi.unstubAllEnvs();
   });
 
-  it("is off without Supabase credentials", () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+  it("is off without DATABASE_URL", () => {
+    vi.stubEnv("DATABASE_URL", "");
     expect(isChatPersistenceEnabled()).toBe(false);
   });
 
-  it("can be disabled explicitly even with Supabase configured", () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+  it("can be disabled explicitly even with DATABASE_URL configured", () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://gadget:gadget@127.0.0.1:5432/gadget");
     vi.stubEnv("CHAT_PERSISTENCE", "off");
     expect(isChatPersistenceEnabled()).toBe(false);
 

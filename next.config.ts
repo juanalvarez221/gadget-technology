@@ -16,13 +16,39 @@ const nextConfig: NextConfig = {
     imageSizes: [32, 48, 64, 96, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3840],
   },
   async headers() {
+    const base = buildSecurityHeaders({
+      isProduction,
+      connectSrc: connectSrcFromEnv(),
+    });
+
+    const opsHardening = [
+      { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" },
+      { key: "Pragma", value: "no-cache" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },
+    ];
+
     return [
       {
         source: "/:path*",
-        headers: buildSecurityHeaders({
-          isProduction,
-          connectSrc: connectSrcFromEnv(),
-        }),
+        headers: base,
+      },
+      {
+        source: "/auth/:path*",
+        headers: opsHardening,
+      },
+      {
+        source: "/dashboard/:path*",
+        headers: opsHardening,
+      },
+      {
+        source: "/dashboard",
+        headers: opsHardening,
+      },
+      {
+        source: "/auth/login",
+        headers: opsHardening,
       },
     ];
   },

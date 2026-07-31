@@ -2,6 +2,10 @@
 export const CATEGORY_COVER_GRADIENTS: Record<string, string> = {
   portatiles:
     "linear-gradient(145deg, rgba(245,196,0,0.18) 0%, rgba(15,15,17,0.95) 45%, rgba(8,8,9,1) 100%)",
+  reacondicionados:
+    "linear-gradient(145deg, rgba(120,160,140,0.2) 0%, rgba(18,22,20,0.94) 48%, rgba(8,8,9,1) 100%)",
+  tablets:
+    "linear-gradient(150deg, rgba(245,196,0,0.14) 0%, rgba(28,28,36,0.9) 50%, rgba(8,8,9,1) 100%)",
   monitores:
     "linear-gradient(160deg, rgba(199,201,209,0.14) 0%, rgba(22,22,26,0.92) 50%, rgba(8,8,9,1) 100%)",
   componentes:

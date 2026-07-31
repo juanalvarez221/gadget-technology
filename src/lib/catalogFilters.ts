@@ -1,4 +1,4 @@
-import { products, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
 import type { SpecFieldId } from "@/types/filterSpecs";
 
 export type CatalogScope = "all" | Product["category"];
@@ -69,6 +69,17 @@ export const SPEC_FIELDS_BY_SCOPE: Record<CatalogScope, SpecFilterField[]> = {
     { id: "screenOled", label: "Panel OLED", priority: 5, type: "boolean" },
     { id: "screenHz", label: "Refresco de pantalla", priority: 6, type: "select", unit: "Hz" },
   ],
+  reacondicionados: [
+    { id: "ramGb", label: "RAM", priority: 1, type: "select", unit: "GB" },
+    { id: "dedicatedGpu", label: "GPU dedicada", priority: 2, type: "boolean" },
+    { id: "gpuFamily", label: "Familia de gráfica", priority: 3, type: "select" },
+    { id: "screenInches", label: "Tamaño de pantalla", priority: 4, type: "select", unit: '"' },
+  ],
+  tablets: [
+    { id: "screenInches", label: "Tamaño de pantalla", priority: 1, type: "select", unit: '"' },
+    { id: "ramGb", label: "RAM", priority: 2, type: "select", unit: "GB" },
+    { id: "resolution", label: "Resolución", priority: 3, type: "select" },
+  ],
   monitores: [
     { id: "screenInches", label: "Tamaño", priority: 1, type: "select", unit: '"' },
     { id: "resolution", label: "Resolución", priority: 2, type: "select" },
@@ -110,6 +121,16 @@ export const CATEGORY_FILTER_CONFIG: Record<CatalogScope, CategoryFilterConfig> 
     scopeLabel: "Portátiles",
     filterHint: "Specs de hardware. Para asesoría por uso, consultá al Inspector.",
     specFields: SPEC_FIELDS_BY_SCOPE.portatiles,
+  },
+  reacondicionados: {
+    scopeLabel: "Reacondicionados",
+    filterHint: "Computadores de 2da en muy buen estado. Filtrá por RAM y gráfica real.",
+    specFields: SPEC_FIELDS_BY_SCOPE.reacondicionados,
+  },
+  tablets: {
+    scopeLabel: "Tablets",
+    filterHint: "Tamaño de pantalla y memoria según estudio, trabajo o multimedia.",
+    specFields: SPEC_FIELDS_BY_SCOPE.tablets,
   },
   monitores: {
     scopeLabel: "Monitores",
@@ -154,17 +175,17 @@ export function getSpecFieldsForScope(scope: string): SpecFilterField[] {
   return [...getFilterConfig(scope).specFields].sort((a, b) => a.priority - b.priority);
 }
 
-export function getProductsInScope(scope: string): Product[] {
-  if (scope === "all") return products;
-  return products.filter((p) => p.category === scope);
+export function getProductsInScope(scope: string, catalog: Product[]): Product[] {
+  if (scope === "all") return catalog;
+  return catalog.filter((p) => p.category === scope);
 }
 
-export function getBrandsForScope(scope: string): string[] {
-  return [...new Set(getProductsInScope(scope).map((p) => p.brand))].sort();
+export function getBrandsForScope(scope: string, catalog: Product[]): string[] {
+  return [...new Set(getProductsInScope(scope, catalog).map((p) => p.brand))].sort();
 }
 
-export function getBudgetCapForScope(scope: string): number {
-  const scoped = getProductsInScope(scope);
+export function getBudgetCapForScope(scope: string, catalog: Product[]): number {
+  const scoped = getProductsInScope(scope, catalog);
   const maxPrice = Math.max(...scoped.map((p) => p.price), 0);
   return Math.ceil(maxPrice / 100000) * 100000;
 }
@@ -180,9 +201,10 @@ export function formatSpecValue(field: SpecFilterField, raw: string | number | b
 
 export function getSpecOptionsForField(
   scope: string,
-  field: SpecFilterField
+  field: SpecFilterField,
+  catalog: Product[]
 ): { value: string; label: string }[] {
-  const scoped = getProductsInScope(scope);
+  const scoped = getProductsInScope(scope, catalog);
   const values = new Set<string>();
 
   for (const product of scoped) {
@@ -257,10 +279,11 @@ export function createDefaultFilters(
 
 export function sanitizeFilters(
   filters: CatalogFilterState,
-  scope: string
+  scope: string,
+  catalog: Product[]
 ): CatalogFilterState {
-  const brands = getBrandsForScope(scope);
-  const budgetCap = getBudgetCapForScope(scope);
+  const brands = getBrandsForScope(scope, catalog);
+  const budgetCap = getBudgetCapForScope(scope, catalog);
   const fields = getSpecFieldsForScope(scope);
 
   const specs: Record<string, string> = {};
@@ -273,7 +296,7 @@ export function sanitizeFilters(
       continue;
     }
 
-    const options = getSpecOptionsForField(scope, field);
+    const options = getSpecOptionsForField(scope, field, catalog);
     if (options.some((o) => o.value === value)) specs[field.id] = value;
   }
 
@@ -291,7 +314,7 @@ export function sanitizeFilters(
 
 export function filterProducts(
   filters: CatalogFilterState,
-  catalog: Product[] = products
+  catalog: Product[]
 ): Product[] {
   const scope = filters.category;
   const fields = getSpecFieldsForScope(scope);

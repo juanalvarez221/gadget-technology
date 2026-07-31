@@ -1,7 +1,7 @@
-import { categories } from "@/data/categories";
-import { products, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
+import { getRuntimeCategories, getRuntimeProducts } from "@/lib/catalog/runtime";
 import { formatMoney } from "@/lib/formatMoney";
-import { STORE_PROMISES, SITE_NAME, AGENT_NAME } from "@/lib/constants";
+import { STORE_PROMISES, STORE_LINES, SITE_NAME, AGENT_NAME } from "@/lib/constants";
 
 /** Compact one-line product for tool / prompt context (not full catalog dumps). */
 export function compactProduct(p: Product): string {
@@ -34,6 +34,7 @@ export function compactProduct(p: Product): string {
     `name=${p.name}`,
     `brand=${p.brand}`,
     `cat=${p.category}`,
+    `condicion=${p.condition === "refurbished" ? "reacondicionado" : "nuevo"}`,
     `price=${p.price} (${formatMoney(p.price)})`,
     `uso=${p.usageProfile}`,
     `certeza=${p.certainty}`,
@@ -49,25 +50,30 @@ export function compactProduct(p: Product): string {
 }
 
 /** Catálogo compacto para el system prompt del Inspector. */
-export function buildCatalogBlock(catalog: Product[] = products): string {
+export function buildCatalogBlock(catalog: Product[] = getRuntimeProducts()): string {
   return catalog.map(compactProduct).join("\n");
 }
 
 export function buildStorePoliciesBlock(): string {
   return [
     `Tienda: ${SITE_NAME}. Asesor: ${AGENT_NAME}.`,
+    `Líneas: ${STORE_LINES.newGear}; ${STORE_LINES.refurbished}; ${STORE_LINES.tablets}.`,
     `Promesas: ${STORE_PROMISES.shipping}; ${STORE_PROMISES.warranty}; ${STORE_PROMISES.payments}; ${STORE_PROMISES.support}.`,
     "Envíos nacionales Colombia. Medellín/área metro: 1–3 días hábiles. Otras ciudades: 3–8 días hábiles (según transportadora). Costo/plazo se confirman al cerrar.",
     "Pago: contraentrega (ciudades con cobertura) o tarjeta vía pasarela (Wompi/checkout). Pedidos se confirman por WhatsApp antes del despacho.",
-    "Garantía del fabricante en todos los equipos. Incidencias de empaque/falla en primeras 48h: WhatsApp de la tienda.",
+    "Garantía del fabricante en equipos nuevos. En reacondicionados (2da en muy buen estado) la cobertura se confirma en la ficha y al cerrar — no inventar plazos.",
+    "También vendemos tablets; orientar por uso (estudio, trabajo, multimedia) y presupuesto.",
+    "Incidencias de empaque/falla en primeras 48h: WhatsApp de la tienda.",
     "Cuotas: dependen del medio de pago disponible en checkout / entidad financiera; orientar sin inventar tasas.",
   ].join("\n");
 }
 
 export function buildCategoriesBlock(): string {
-  return categories.map((c) => `${c.slug}: ${c.name} — ${c.insight}`).join("\n");
+  return getRuntimeCategories()
+    .map((c) => `${c.slug}: ${c.name} — ${c.insight}`)
+    .join("\n");
 }
 
-export function validProductSlugs(catalog: Product[] = products): Set<string> {
+export function validProductSlugs(catalog: Product[] = getRuntimeProducts()): Set<string> {
   return new Set(catalog.map((p) => p.slug));
 }

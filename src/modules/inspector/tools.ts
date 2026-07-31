@@ -2,12 +2,13 @@
  * Typed READ-ONLY catalog tools for the Inspector orchestrator.
  * No writes, no payments, no side effects.
  */
-import { categories } from "@/data/categories";
+import type { Product } from "@/data/products";
 import {
-  getProductBySlug,
-  searchProducts,
-  type Product,
-} from "@/data/products";
+  getRuntimeCategories,
+  getRuntimeProductBySlug,
+  getRuntimeProducts,
+  getRuntimeSearchProducts,
+} from "@/lib/catalog/runtime";
 import {
   buildStorePoliciesBlock,
   compactProduct,
@@ -54,12 +55,12 @@ export function searchProductsTool(
 ): ToolProductSummary[] {
   const q = query.trim();
   if (!q) return [];
-  return searchProducts(q).slice(0, limit).map(toSummary);
+  return getRuntimeSearchProducts(q).slice(0, limit).map(toSummary);
 }
 
 /** Fetch a single product by slug. */
 export function getProductBySlugTool(slug: string): ToolProductSummary | null {
-  const p = getProductBySlug(slug.trim());
+  const p = getRuntimeProductBySlug(slug.trim());
   return p ? toSummary(p) : null;
 }
 
@@ -69,6 +70,7 @@ export function getRelatedTool(
   limit = 4
 ): ToolRelatedItem[] {
   const recs = getProductRecommendations(slug, {
+    catalog: getRuntimeProducts(),
     similar: Math.ceil(limit / 2),
     pairsWith: Math.ceil(limit / 2),
   });
@@ -93,7 +95,7 @@ export function getPoliciesTool(): ToolPolicies {
 
 /** Category list for orientation. */
 export function listCategoriesTool(): ToolCategoryItem[] {
-  return categories.map((c) => ({
+  return getRuntimeCategories().map((c) => ({
     slug: c.slug,
     name: c.name,
     insight: c.insight,

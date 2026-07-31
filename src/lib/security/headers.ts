@@ -101,12 +101,12 @@ export function buildSecurityHeaders(
   return headers;
 }
 
-/** Origins read from public env so the CSP does not block Supabase/Upstash. */
+/** Origins read from public env so the CSP does not block allowed hosts. */
 export function connectSrcFromEnv(
   env: Record<string, string | undefined> = process.env
 ): string[] {
   const origins = new Set<string>();
-  for (const name of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SITE_URL"]) {
+  for (const name of ["NEXT_PUBLIC_SITE_URL"]) {
     const raw = env[name]?.trim();
     if (!raw) continue;
     try {

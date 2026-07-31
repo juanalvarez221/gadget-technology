@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, ChevronDown, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { categories } from "@/data/categories";
+import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { getCatalogHref } from "@/lib/catalogRoutes";
 import { cn } from "@/lib/cn";
@@ -18,6 +18,7 @@ interface MobileNavProps {
 
 export function MobileNav({ open, onClose }: MobileNavProps) {
   const pathname = usePathname();
+  const categories = useCatalogCategories();
   const [catalogOpen, setCatalogOpen] = useState(true);
 
   if (!open) return null;

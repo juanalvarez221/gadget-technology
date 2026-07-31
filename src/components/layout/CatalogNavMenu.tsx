@@ -6,7 +6,7 @@ import { useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown, LayoutGrid, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { categories } from "@/data/categories";
+import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { getCatalogHref } from "@/lib/catalogRoutes";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,7 @@ import { ScrollFadeUnderline } from "@/components/shared/ScrollFadeUnderline";
 
 export function CatalogNavMenu() {
   const pathname = usePathname();
+  const categories = useCatalogCategories();
   const [open, setOpen] = useState(false);
   const isCatalogActive = pathname === "/catalog" || pathname.startsWith("/catalog/");
 

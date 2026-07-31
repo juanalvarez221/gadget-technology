@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Supabase reachability + schema smoke check (Phase 12).
+ * Postgres reachability + schema smoke check.
  *
- * Uses the documented PostgREST Data API over HTTP so it runs without extra
- * dependencies. BLOCKED (exit 2) when credentials are absent — that is a
- * platform task, not a code failure.
+ * Connects directly with `pg` using DATABASE_URL. BLOCKED (exit 2) when
+ * credentials are absent — that is a platform task, not a code failure.
  */
-import { createReport, fetchWithTimeout, read } from "./_lib.mjs";
+import pg from "pg";
+import { createReport, read } from "./_lib.mjs";
 
-/** Expected tables from supabase/migrations. */
+/** Expected tables from db/migrations. */
 const TABLES = [
   "categories",
   "products",
@@ -28,66 +28,57 @@ const TABLES = [
 async function main() {
   const report = createReport("verify:database");
 
-  const url = read("NEXT_PUBLIC_SUPABASE_URL") ?? read("SUPABASE_URL");
-  const serviceRoleKey = read("SUPABASE_SERVICE_ROLE_KEY");
-
-  if (!url || !serviceRoleKey) {
+  const url = read("DATABASE_URL");
+  if (!url) {
     report.blocked(
       "credentials",
-      "NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY required (start Docker + `npm run db:start`, or point at a hosted project)"
+      "DATABASE_URL required (start Docker with `npm run db:start`, then `npm run db:env`)"
     );
     return report.finish();
   }
 
-  const headers = {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
-    Accept: "application/json",
-  };
+  const client = new pg.Client({ connectionString: url });
 
   try {
-    const response = await fetchWithTimeout(`${url}/rest/v1/`, { headers });
-    if (!response.ok) {
-      report.blocked("Data API", `HTTP ${response.status}`);
-      return report.finish();
-    }
-    report.ok("Data API", "reachable");
+    await client.connect();
+    report.ok("connection", "reachable");
   } catch (error) {
     report.blocked(
-      "Data API",
+      "connection",
       error instanceof Error ? error.message : "unreachable"
     );
     return report.finish();
   }
 
-  for (const table of TABLES) {
-    try {
-      const response = await fetchWithTimeout(
-        `${url}/rest/v1/${table}?select=*&limit=1`,
-        { headers: { ...headers, Prefer: "count=exact", Range: "0-0" } }
-      );
+  try {
+    for (const table of TABLES) {
+      try {
+        const { rows } = await client.query(
+          `SELECT to_regclass($1) AS reg`,
+          [`public.${table}`]
+        );
+        if (!rows[0]?.reg) {
+          report.fail(table, "missing — run `npm run db:migrate`");
+          continue;
+        }
 
-      if (response.status === 404) {
-        report.fail(table, "missing — run `npm run db:migrate`");
-        continue;
-      }
-      if (!response.ok) {
-        report.fail(table, `HTTP ${response.status}`);
-        continue;
-      }
+        const { rows: countRows } = await client.query(
+          `SELECT count(*)::int AS total FROM public.${table}`
+        );
+        const total = countRows[0]?.total ?? 0;
+        const isSeedTable = table === "products" || table === "categories";
 
-      const range = response.headers.get("content-range") ?? "";
-      const total = range.split("/")[1] ?? "?";
-      const isSeedTable = table === "products" || table === "categories";
-
-      if (isSeedTable && total !== "?" && Number(total) === 0) {
-        report.fail(table, "table exists but is empty — run `npm run db:seed`");
-      } else {
-        report.ok(table, `rows: ${total}`);
+        if (isSeedTable && total === 0) {
+          report.fail(table, "table exists but is empty — run `npm run db:seed`");
+        } else {
+          report.ok(table, `rows: ${total}`);
+        }
+      } catch (error) {
+        report.fail(table, error instanceof Error ? error.message : "query failed");
       }
-    } catch (error) {
-      report.fail(table, error instanceof Error ? error.message : "query failed");
     }
+  } finally {
+    await client.end();
   }
 
   return report.finish();

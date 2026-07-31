@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env.server";
 import { checkCheckoutRateLimit } from "@/lib/security/rateLimit.server";
 import {
+  BODY_LIMITS,
+  assertRequestBodyWithinLimit,
+  assertSameOriginRequest,
+} from "@/lib/security/requestGuard.server";
+import {
   WOMPI_CURRENCY,
   buildWompiCheckoutUrl,
   copToCents,
@@ -51,6 +56,22 @@ const ERROR_STATUS: Record<string, number> = {
 };
 
 export async function POST(request: Request) {
+  const originGuard = assertSameOriginRequest(request);
+  if (!originGuard.ok) {
+    return NextResponse.json(
+      { error: originGuard.message },
+      { status: originGuard.status }
+    );
+  }
+
+  const size = assertRequestBodyWithinLimit(request, BODY_LIMITS.checkout);
+  if (!size.ok) {
+    return NextResponse.json(
+      { error: size.message },
+      { status: size.status }
+    );
+  }
+
   const rate = await checkCheckoutRateLimit({ ip: clientIp(request) });
   if (!rate.success) {
     return NextResponse.json(

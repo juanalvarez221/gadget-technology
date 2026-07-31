@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Syne, Inter, JetBrains_Mono } from "next/font/google";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { LazyChatbot } from "@/components/chatbot/LazyChatbot";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { SITE_NAME, SITE_TAGLINE, LAB_TAGLINE } from "@/lib/constants";
@@ -27,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["500", "600", "700"],
 });
 
-const SITE_DESCRIPTION = `${LAB_TAGLINE} Tienda de tecnología con asesoría del Inspector: te ayuda a elegir portátiles, monitores, componentes y más.`;
+const SITE_DESCRIPTION = `${LAB_TAGLINE} Tienda de tecnología con asesoría del Inspector: portátiles, tablets, equipos reacondicionados, monitores, componentes y más.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteOrigin()),
@@ -65,8 +62,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#080809",
+  /** Keep chat composer above the soft keyboard on mobile. */
+  interactiveWidget: "resizes-content",
 };
 
+/**
+ * Root shell: fonts and global providers only.
+ * Storefront chrome lives in `(store)/layout`; ops chrome in `(ops)/layout`.
+ */
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -78,14 +81,9 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${syne.variable} ${inter.variable} ${jetbrainsMono.variable} dark antialiased`}
     >
-      <body className="flex min-h-dvh flex-col bg-background text-foreground">
+      <body className="min-h-dvh bg-background text-foreground">
         <MotionProvider>
-          <Header />
-          <main className="relative z-10 flex-1 pt-[calc(4.75rem+env(safe-area-inset-top,0px))]">
-            {children}
-          </main>
-          <Footer />
-          <LazyChatbot />
+          {children}
           <ToastProvider />
         </MotionProvider>
       </body>

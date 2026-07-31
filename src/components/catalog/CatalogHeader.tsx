@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowLeft, type LucideIcon } from "lucide-react";
-import { getCategoryBySlug } from "@/lib/categoryUtils";
+import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCategoryExperience } from "@/lib/categoryExperiences";
 import { getCategoryIcon } from "@/lib/categoryIcons";
 import { cn } from "@/lib/cn";
@@ -19,8 +19,9 @@ interface CatalogHeaderProps {
 }
 
 export function CatalogHeader({ category = "all" }: CatalogHeaderProps) {
+  const categories = useCatalogCategories();
   const experience = getCategoryExperience(category);
-  const cat = category !== "all" ? getCategoryBySlug(category) : null;
+  const cat = category !== "all" ? categories.find((c) => c.slug === category) : null;
   const Icon = cat ? getCategoryIcon(cat.icon) : null;
 
   if (category === "all") {

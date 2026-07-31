@@ -1,4 +1,5 @@
 import type { Intent } from "@/lib/inspectorEngine";
+import type { HandoffReason } from "@/modules/inspector/handoffPolicy";
 
 export type InspectorChatRole = "user" | "advisor";
 
@@ -10,6 +11,8 @@ export interface InspectorChatTurn {
 export interface InspectorOrchestratorRequest {
   messages: InspectorChatTurn[];
   lastProductIds?: string[];
+  /** Consecutive weak turns already seen this session (from cookie/state). */
+  weakTurnStreak?: number;
 }
 
 export type InspectorSource = "deterministic" | "openai" | "fallback";
@@ -25,6 +28,13 @@ export interface InspectorUsageLog {
   model?: string;
 }
 
+export interface InspectorHandoffPayload {
+  channel: "whatsapp";
+  reason: HandoffReason;
+  label: string;
+  url: string;
+}
+
 export interface InspectorOrchestratorResult {
   content: string;
   productIds?: string[];
@@ -32,11 +42,18 @@ export interface InspectorOrchestratorResult {
   intent: Intent;
   warning?: string;
   usage?: InspectorUsageLog;
+  handoff?: Omit<InspectorHandoffPayload, "url">;
+  /** Updated weak-turn streak for the caller to persist. */
+  weakTurnStreak?: number;
+  confidence?: number;
 }
 
 export interface InspectorAiJson {
   content: string;
   productIds: string[];
+  escalate?: boolean;
+  confidence?: number;
+  handoffReason?: string;
 }
 
 export type { Intent as InspectorIntent };

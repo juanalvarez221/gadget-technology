@@ -42,6 +42,10 @@ function maxCheckoutRequests(): number {
   return readPositiveInt("RATE_LIMIT_CHECKOUT_PER_MINUTE", 10);
 }
 
+function maxAnalyticsRequests(): number {
+  return readPositiveInt("RATE_LIMIT_ANALYTICS_PER_MINUTE", 60);
+}
+
 function hasUpstashEnv(): boolean {
   return Boolean(
     process.env.UPSTASH_REDIS_REST_URL?.trim() &&
@@ -183,6 +187,7 @@ export async function checkInspectorRateLimit(options: {
 }
 
 let checkoutLimiter: SlidingWindowLimiter | null = null;
+let analyticsLimiter: SlidingWindowLimiter | null = null;
 
 async function getCheckoutUpstashLimiter() {
   if (checkoutLimiter) return checkoutLimiter;
@@ -200,6 +205,24 @@ async function getCheckoutUpstashLimiter() {
     analytics: false,
   });
   return checkoutLimiter;
+}
+
+async function getAnalyticsUpstashLimiter() {
+  if (analyticsLimiter) return analyticsLimiter;
+  const { Ratelimit } = await import("@upstash/ratelimit");
+  const { Redis } = await import("@upstash/redis");
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  const windowSec = Math.max(1, Math.ceil(windowMs() / 1000));
+  analyticsLimiter = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(maxAnalyticsRequests(), `${windowSec} s`),
+    prefix: "gadget:analytics",
+    analytics: false,
+  });
+  return analyticsLimiter;
 }
 
 /** Stricter limiter for order creation: money endpoints are cheap to abuse. */
@@ -232,11 +255,42 @@ export async function checkCheckoutRateLimit(options: {
   }
 }
 
+/** Separate bucket for analytics ingest — never share checkout quota. */
+export async function checkAnalyticsRateLimit(options: {
+  ip: string;
+}): Promise<RateLimitResult> {
+  const identifier = `analytics:ip:${options.ip || "unknown"}`;
+
+  if (!hasUpstashEnv()) return memoryLimit(identifier, maxAnalyticsRequests());
+
+  try {
+    const limiter = await getAnalyticsUpstashLimiter();
+    const res = await limiter.limit(identifier);
+    return {
+      success: res.success,
+      limit: res.limit,
+      remaining: res.remaining,
+      reset: res.reset,
+      retryAfterSec: res.success
+        ? 0
+        : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
+      backend: "upstash",
+    };
+  } catch (err) {
+    console.error(
+      "[rateLimit] analytics upstash failed; falling back to memory",
+      err instanceof Error ? err.message : err
+    );
+    return memoryLimit(identifier, maxAnalyticsRequests());
+  }
+}
+
 /** Test helper: clear in-memory buckets between tests. */
 export function resetMemoryRateLimitForTests() {
   memoryBuckets.clear();
   upstashLimiter = null;
   checkoutLimiter = null;
+  analyticsLimiter = null;
 }
 
 /** Test helper: apply N hits for an identifier without going through Upstash. */

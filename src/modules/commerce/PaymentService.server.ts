@@ -1,7 +1,10 @@
 import "server-only";
-import { getSupabaseAdmin } from "@/lib/db/client.server";
-import { hasSupabaseAdminEnv } from "@/lib/env.server";
-import { releaseInventory } from "@/modules/commerce/OrderService.server";
+import { getDb } from "@/lib/db/client.server";
+import { hasDatabaseEnv } from "@/lib/env.server";
+import {
+  commitInventory,
+  releaseInventory,
+} from "@/modules/commerce/OrderService.server";
 import type { Json } from "@/lib/db/database.types";
 import type { WompiEventBody } from "@/lib/wompi";
 
@@ -10,6 +13,8 @@ import type { WompiEventBody } from "@/lib/wompi";
  *
  * Idempotency comes from `payment_events.event_id` (UNIQUE): a retried event
  * hits the unique violation and returns without touching order state.
+ * Status transitions go through DB RPCs that enforce the commercial FSM and
+ * write status history. Approved payments commit reserved inventory.
  */
 
 export type PaymentDbStatus =
@@ -22,10 +27,14 @@ export type PaymentDbStatus =
 export type OrderDbStatus =
   | "draft"
   | "pending_payment"
-  | "paid"
-  | "fulfilled"
+  | "confirmed"
+  | "preparing"
+  | "shipped"
+  | "delivered"
   | "cancelled"
-  | "refunded";
+  | "refunded"
+  | "paid"
+  | "fulfilled";
 
 export type WebhookOutcome =
   | "processed"
@@ -117,7 +126,7 @@ export function mapPaymentStatus(providerStatus: string): PaymentDbStatus {
 export function mapOrderStatus(providerStatus: string): OrderDbStatus {
   switch (providerStatus.toUpperCase()) {
     case "APPROVED":
-      return "paid";
+      return "confirmed";
     case "DECLINED":
     case "VOIDED":
     case "ERROR":
@@ -133,9 +142,9 @@ export async function ensurePayment(options: {
   reference: string;
   amountCop: number;
 }): Promise<string | null> {
-  if (!hasSupabaseAdminEnv()) return null;
+  if (!hasDatabaseEnv()) return null;
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
     const { data: existing, error: selectError } = await sb
       .from("payments")
       .select("id")
@@ -177,13 +186,13 @@ export async function ensurePayment(options: {
 export async function applyWompiTransactionEvent(
   event: WompiEventBody
 ): Promise<WebhookOutcome> {
-  if (!hasSupabaseAdminEnv()) return "unavailable";
+  if (!hasDatabaseEnv()) return "unavailable";
 
   const transaction = readTransaction(event);
   if (!transaction) return "malformed";
 
   try {
-    const sb = getSupabaseAdmin();
+    const sb = getDb();
 
     const { data: order, error: orderError } = await sb
       .from("orders")
@@ -214,23 +223,35 @@ export async function applyWompiTransactionEvent(
     const paymentStatus = mapPaymentStatus(transaction.status);
     const orderStatus = mapOrderStatus(transaction.status);
 
-    const { error: paymentUpdateError } = await sb
-      .from("payments")
-      .update({
-        status: paymentStatus,
-        provider_transaction_id: transaction.id,
-      })
-      .eq("id", paymentId);
-    if (paymentUpdateError) throw paymentUpdateError;
+    const { error: paymentRpcError } = await sb.rpc("transition_payment_status", {
+      p_payment_id: paymentId,
+      p_to: paymentStatus,
+      p_reason: `wompi:${transaction.status}`,
+      p_actor: "wompi_webhook",
+      p_provider_transaction_id: transaction.id,
+    });
+    if (paymentRpcError) throw paymentRpcError;
 
-    const { error: orderUpdateError } = await sb
-      .from("orders")
-      .update({ status: orderStatus })
-      .eq("id", order.id);
-    if (orderUpdateError) throw orderUpdateError;
+    const { error: orderRpcError } = await sb.rpc("transition_order_status", {
+      p_order_id: order.id,
+      p_to: orderStatus,
+      p_reason: `wompi:${transaction.status}`,
+      p_actor: "wompi_webhook",
+    });
+    if (orderRpcError) throw orderRpcError;
 
-    if (orderStatus === "cancelled") {
+    if (orderStatus === "confirmed") {
+      await commitInventory(order.id);
+      const { notifyOrderStatusEmail } = await import(
+        "@/modules/mail/OrderMail.server"
+      );
+      void notifyOrderStatusEmail({ orderId: order.id, status: "confirmed" });
+    } else if (orderStatus === "cancelled") {
       await releaseInventory(order.id);
+      const { notifyOrderStatusEmail } = await import(
+        "@/modules/mail/OrderMail.server"
+      );
+      void notifyOrderStatusEmail({ orderId: order.id, status: "cancelled" });
     }
 
     return "processed";

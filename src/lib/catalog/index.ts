@@ -1,20 +1,20 @@
 import { getCatalogProvider } from "@/lib/env.server";
 import type { CatalogRepository } from "@/lib/catalog/CatalogRepository";
 import { SeedCatalogRepository } from "@/lib/catalog/SeedCatalogRepository";
-import { SupabaseCatalogRepository } from "@/lib/catalog/SupabaseCatalogRepository";
+import { PostgresCatalogRepository } from "@/lib/catalog/PostgresCatalogRepository";
 
 let cached: CatalogRepository | null = null;
 
 /**
- * Factory. Default provider is `seed` until Supabase parity is proven.
+ * Factory. Prefer `CATALOG_PROVIDER=postgres` in production/dev with Docker.
  * Import only from server components / route handlers / scripts.
  */
 export function getCatalogRepository(): CatalogRepository {
   if (cached) return cached;
   const provider = getCatalogProvider();
   cached =
-    provider === "supabase"
-      ? new SupabaseCatalogRepository()
+    provider === "postgres"
+      ? new PostgresCatalogRepository()
       : new SeedCatalogRepository();
   return cached;
 }
@@ -29,4 +29,4 @@ export type {
   CatalogRelation,
 } from "@/lib/catalog/CatalogRepository";
 export { SeedCatalogRepository } from "@/lib/catalog/SeedCatalogRepository";
-export { SupabaseCatalogRepository } from "@/lib/catalog/SupabaseCatalogRepository";
+export { PostgresCatalogRepository } from "@/lib/catalog/PostgresCatalogRepository";

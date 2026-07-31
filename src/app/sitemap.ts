@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { categories } from "@/data/categories";
-import { products } from "@/data/products";
+import { getCatalogSnapshot } from "@/lib/catalog/snapshot.server";
 import { LEGAL_ROUTES } from "@/lib/legalRoutes";
 import { absoluteUrl } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products, categories } = await getCatalogSnapshot();
   const lastModified = new Date();
 
   const staticEntries: MetadataRoute.Sitemap = [

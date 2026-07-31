@@ -1,6 +1,6 @@
 "use client";
 
-import { products } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import { cn } from "@/lib/cn";
 
 interface CompareProductSelectorProps {
@@ -14,6 +14,7 @@ export function CompareProductSelector({
   onChange,
   max = 3,
 }: CompareProductSelectorProps) {
+  const products = useCatalogProducts();
   const toggle = (slug: string) => {
     if (selected.includes(slug)) {
       onChange(selected.filter((s) => s !== slug));

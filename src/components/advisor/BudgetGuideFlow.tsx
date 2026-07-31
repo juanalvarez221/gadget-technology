@@ -4,7 +4,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { budgetRanges } from "@/data/advisorMock";
-import { products } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
 import { ProductSuggestionCard } from "./ProductSuggestionCard";
 import { cn } from "@/lib/cn";
 
@@ -17,6 +17,7 @@ interface BudgetGuideFlowProps {
 
 export function BudgetGuideFlow({ selectedRange, onSelect }: BudgetGuideFlowProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const products = useCatalogProducts();
   const range = budgetRanges.find((r) => r.id === selectedRange);
   const filtered = range
     ? products

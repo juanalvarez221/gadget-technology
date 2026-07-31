@@ -1,8 +1,9 @@
 /**
  * Motor de armado PC — rankea componentes del catálogo sin hardcodear SKUs en UI.
  * Compatibilidad: board↔RAM (DDR), GPU↔fuente (watts).
+ * Callers MUST pass a catalog list (no seed default) to keep the client bundle light.
  */
-import { products, type Product, type UsageProfile } from "@/data/products";
+import type { Product, UsageProfile } from "@/data/products";
 import {
   PC_BUDGET_TIERS,
   PC_BUILD_SCENARIOS,
@@ -22,11 +23,11 @@ export interface RankedPart {
   badge?: "recomendada" | "ajuste" | "tope";
 }
 
-function catalog(list: Product[] = products) {
+function catalog(list: Product[]) {
   return list.filter((p) => p.category === "componentes");
 }
 
-export function partsForSlot(slot: PcBuildSlot, list: Product[] = products): Product[] {
+export function partsForSlot(slot: PcBuildSlot, list: Product[]): Product[] {
   return catalog(list).filter((p) => p.filterSpecs.componentType === slot);
 }
 
@@ -117,11 +118,11 @@ export function rankPartsForSlot(opts: {
   budgetTier: PcBudgetTier | null;
   selection: BuildSelection;
   mode?: PcBuildMode;
-  catalog?: Product[];
+  catalog: Product[];
   limit?: number;
 }): RankedPart[] {
   const mode = opts.mode ?? "guided";
-  const list = opts.catalog ?? products;
+  const list = opts.catalog;
   const scenario = PC_BUILD_SCENARIOS.find((s) => s.id === opts.scenarioId);
   const tier = PC_BUDGET_TIERS.find((t) => t.id === opts.budgetTier);
   const cap = tier?.cap ?? 5_000_000;
@@ -183,7 +184,7 @@ export function rankPartsForSlot(opts: {
 export function suggestFullBuild(opts: {
   scenarioId: string;
   budgetTier: PcBudgetTier;
-  catalog?: Product[];
+  catalog: Product[];
 }): BuildSelection {
   const selection: BuildSelection = {};
   const order: PcBuildSlot[] = ["motherboard", "gpu", "ram", "storage", "psu"];
@@ -204,7 +205,7 @@ export function suggestFullBuild(opts: {
 
 export function getBuildProducts(
   selection: BuildSelection,
-  list: Product[] = products
+  list: Product[]
 ): Product[] {
   return PC_BUILD_SLOTS.map((s) => selection[s.id])
     .filter(Boolean)
@@ -212,13 +213,13 @@ export function getBuildProducts(
     .filter(Boolean) as Product[];
 }
 
-export function buildTotal(selection: BuildSelection, list: Product[] = products) {
+export function buildTotal(selection: BuildSelection, list: Product[]) {
   return getBuildProducts(selection, list).reduce((sum, p) => sum + p.price, 0);
 }
 
 export function buildCompatibilityNotes(
   selection: BuildSelection,
-  list: Product[] = products,
+  list: Product[],
   mode: PcBuildMode = "guided"
 ): string[] {
   const notes: string[] = [];

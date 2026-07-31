@@ -24,8 +24,10 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { CHECKOUT_COUNTRIES, getCountry } from "@/data/checkoutGeo";
-import { getProductBySlug } from "@/data/products";
+import { useCatalogProducts } from "@/components/catalog/CatalogProvider";
+import type { Product } from "@/data/products";
 import {
   EMPTY_CHECKOUT,
   type CheckoutForm,
@@ -106,9 +108,6 @@ function Field({
 const fieldClass =
   "h-12 rounded-xl border-gt-border bg-gt-surface text-sm text-foreground placeholder:text-gt-text-muted focus-visible:border-gt-yellow/40 focus-visible:ring-gt-yellow/40";
 
-const selectClass =
-  "h-12 w-full appearance-none rounded-xl border border-gt-border bg-gt-surface px-3.5 text-sm text-foreground outline-none transition focus:border-gt-yellow/50 focus:ring-2 focus:ring-gt-yellow/30 disabled:opacity-50";
-
 export function CheckoutExperience({
   wompiEnabled = false,
 }: {
@@ -117,6 +116,7 @@ export function CheckoutExperience({
 }) {
   const router = useRouter();
   const { cart, count, setQty, remove, clear } = useCart();
+  const catalog = useCatalogProducts();
   const stageRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -126,7 +126,6 @@ export function CheckoutExperience({
   const [colombia, setColombia] = useState<ColombiaDept[]>([]);
   const [geoLoading, setGeoLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [cityQuery, setCityQuery] = useState("");
   const [order, setOrder] = useState<PlacedOrder | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -136,15 +135,15 @@ export function CheckoutExperience({
     () =>
       cart
         .map((line) => {
-          const product = getProductBySlug(line.slug);
+          const product = catalog.find((p) => p.slug === line.slug);
           if (!product) return null;
           return { line, product };
         })
         .filter(Boolean) as {
         line: { slug: string; qty: number };
-        product: NonNullable<ReturnType<typeof getProductBySlug>>;
+        product: Product;
       }[],
-    [cart]
+    [cart, catalog]
   );
 
   // Display-only estimate; the authoritative subtotal is recomputed server-side.
@@ -199,11 +198,25 @@ export function CheckoutExperience({
     return region?.cities?.length ? [...region.cities] : [];
   }, [country, colombia, form.region]);
 
-  const filteredCities = useMemo(() => {
-    const q = cityQuery.trim().toLowerCase();
-    if (!q) return cities;
-    return cities.filter((c) => c.toLowerCase().includes(q));
-  }, [cities, cityQuery]);
+  const countryOptions = useMemo(
+    () =>
+      CHECKOUT_COUNTRIES.map((c) => ({
+        value: c.code,
+        label: `${c.flag} ${c.name}`,
+        hint: c.dial,
+      })),
+    []
+  );
+
+  const regionOptions = useMemo(
+    () => regions.map((r) => ({ value: r, label: r })),
+    [regions]
+  );
+
+  const cityOptions = useMemo(
+    () => cities.map((c) => ({ value: c, label: c })),
+    [cities]
+  );
 
   const patch = (partial: Partial<CheckoutForm>) => {
     setForm((prev) => ({ ...prev, ...partial }));
@@ -510,83 +523,66 @@ export function CheckoutExperience({
               {step === "delivery" && (
                 <div className="space-y-4">
                   <Field label="País" error={errors.countryCode}>
-                    <select
-                      className={selectClass}
+                    <SearchableSelect
+                      options={countryOptions}
                       value={form.countryCode}
-                      onChange={(e) => {
-                        const next = getCountry(e.target.value);
+                      placeholder="Buscá o elegí un país…"
+                      emptyMessage="No hay países con ese nombre"
+                      onChange={(code) => {
+                        const next = getCountry(code || "CO");
                         patch({
                           countryCode: next.code,
                           dial: next.dial,
                           region: "",
                           city: "",
                         });
-                        setCityQuery("");
                       }}
-                    >
-                      {CHECKOUT_COUNTRIES.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.flag} {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      aria-invalid={Boolean(errors.countryCode)}
+                    />
                   </Field>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label={country.regionLabel} error={errors.region}>
-                      <select
-                        className={selectClass}
+                      <SearchableSelect
+                        options={regionOptions}
                         value={form.region}
                         disabled={geoLoading && country.usesColombiaJson}
-                        onChange={(e) => {
-                          patch({ region: e.target.value, city: "" });
-                          setCityQuery("");
-                        }}
-                      >
-                        <option value="">
-                          {geoLoading && country.usesColombiaJson
+                        placeholder={
+                          geoLoading && country.usesColombiaJson
                             ? "Cargando…"
-                            : "Seleccionar"}
-                        </option>
-                        {regions.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
+                            : `Escribí tu ${country.regionLabel.toLowerCase()}…`
+                        }
+                        emptyMessage={`Sin ${country.regionLabel.toLowerCase()}s con ese nombre`}
+                        onChange={(region) => {
+                          patch({ region, city: "" });
+                        }}
+                        aria-invalid={Boolean(errors.region)}
+                      />
                     </Field>
 
                     <Field label={country.cityLabel} error={errors.city}>
-                      {cities.length > 0 ? (
-                        <div className="space-y-2">
-                          {cities.length > 12 && (
-                            <Input
-                              className={fieldClass}
-                              value={cityQuery}
-                              onChange={(e) => setCityQuery(e.target.value)}
-                              placeholder="Buscar ciudad…"
-                            />
-                          )}
-                          <select
-                            className={selectClass}
-                            value={form.city}
-                            onChange={(e) => patch({ city: e.target.value })}
-                          >
-                            <option value="">Seleccionar</option>
-                            {filteredCities.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                      {cities.length > 0 || (country.usesColombiaJson && form.region) ? (
+                        <SearchableSelect
+                          options={cityOptions}
+                          value={form.city}
+                          disabled={!form.region}
+                          placeholder={
+                            form.region
+                              ? `Escribí tu ${country.cityLabel.toLowerCase()}…`
+                              : `Primero elegí ${country.regionLabel.toLowerCase()}`
+                          }
+                          emptyMessage={`Sin ${country.cityLabel.toLowerCase()}s con ese nombre`}
+                          onChange={(city) => patch({ city })}
+                          aria-invalid={Boolean(errors.city)}
+                        />
                       ) : (
                         <Input
                           className={fieldClass}
                           value={form.city}
                           onChange={(e) => patch({ city: e.target.value })}
-                          placeholder="Ciudad / municipio"
+                          placeholder={country.cityLabel}
                           disabled={!form.region}
+                          aria-invalid={Boolean(errors.city)}
                         />
                       )}
                     </Field>
@@ -881,7 +877,32 @@ function CheckoutSuccessView({
   onContinue: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const catalog = useCatalogProducts();
   const country = getCountry(order.form.countryCode);
+  const paymentLabel = order.payment === "cod" ? "Contraentrega" : "Wompi";
+  const placedAt = new Date(order.createdAt);
+  const placedLabel = Number.isNaN(placedAt.getTime())
+    ? null
+    : placedAt.toLocaleString("es-CO", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+  const lineItems = useMemo(
+    () =>
+      order.items.map((item) => {
+        const product = catalog.find((p) => p.slug === item.slug);
+        return {
+          ...item,
+          image: product?.image ?? null,
+          lineTotal: item.price * item.qty,
+        };
+      }),
+    [order.items, catalog]
+  );
+
   const wa = buildWhatsAppUrl({
     type: "cart",
     items: order.items.map((i) => ({
@@ -914,8 +935,8 @@ function CheckoutSuccessView({
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.fromTo(
           root.querySelectorAll("[data-success-el]"),
-          { autoAlpha: 0, y: 18 },
-          { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.08, ease: "power3.out" }
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.06, ease: "power3.out" }
         );
       });
       return () => mm.revert();
@@ -926,59 +947,119 @@ function CheckoutSuccessView({
   return (
     <div
       ref={rootRef}
-      className="mx-auto flex min-h-[75dvh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center"
+      className="mx-auto flex min-h-[75dvh] max-w-lg flex-col justify-center px-4 py-12 sm:py-16"
     >
-      <div
-        data-success-el
-        className="flex h-16 w-16 items-center justify-center rounded-2xl border border-gt-success/40 bg-gt-success/15 text-gt-success"
-      >
-        <Check className="h-8 w-8" />
-      </div>
-      <p data-success-el className="type-kicker mt-6 text-gt-yellow">
-        Pedido registrado
-      </p>
-      <h1 data-success-el className="type-h2 mt-2 text-foreground">
-        Listo. Ya está en proceso.
-      </h1>
-      <p data-success-el className="mt-2 font-mono text-sm text-gt-yellow">
-        {order.id}
-      </p>
-      <p data-success-el className="mt-4 max-w-prose text-sm leading-relaxed text-gt-text-secondary">
-        {order.payment === "cod"
-          ? "Contraentrega confirmada. Te contactamos para coordinar entrega y pago al recibir."
-          : "Pago Wompi registrado. Revisá tu correo si pedimos verificación adicional."}
-      </p>
+      <header data-success-el className="flex items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gt-success/40 bg-gt-success/15 text-gt-success">
+          <Check className="h-6 w-6" strokeWidth={2.5} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            Pedido en proceso
+          </h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gt-text-secondary">
+            <span className="text-gt-yellow">{order.id}</span>
+            {placedLabel ? (
+              <>
+                <span className="text-gt-border" aria-hidden>
+                  ·
+                </span>
+                <span>{placedLabel}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
+      </header>
 
-      <div
+      <section
         data-success-el
-        className="mt-8 w-full rounded-2xl border border-gt-border bg-gt-surface/70 px-5 py-4 text-left"
+        className="mt-8 overflow-hidden rounded-2xl border border-gt-border bg-gt-surface/80"
+        aria-label="Detalle de la compra"
       >
-        <p className="font-mono text-[10px] uppercase tracking-wider text-gt-text-muted">
-          Entrega
-        </p>
-        <p className="mt-2 text-sm font-medium text-foreground">
-          {order.form.firstName} {order.form.lastName}
-        </p>
-        <p className="mt-1 text-sm text-gt-text-secondary">
-          {order.form.city}, {order.form.region} · {order.form.address}
-        </p>
-        <div className="mt-4 flex items-baseline justify-between border-t border-gt-border pt-3">
-          <span className="text-sm text-gt-text-secondary">Total</span>
-          <span className="font-mono text-lg font-bold text-gt-yellow">
+        <div className="border-b border-gt-border px-4 py-3 sm:px-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-gt-text-muted">
+            Productos
+          </p>
+        </div>
+
+        <ul className="divide-y divide-gt-border/70">
+          {lineItems.map((item) => (
+            <li key={item.slug} className="flex gap-3 px-4 py-3.5 sm:gap-4 sm:px-5">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-gt-border bg-gt-bg/60">
+                {item.image ? (
+                  <Image
+                    src={item.image}
+                    alt=""
+                    fill
+                    sizes="56px"
+                    className="object-contain p-1"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-gt-text-muted">
+                    <Truck className="h-4 w-4" aria-hidden />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+                <p className="mt-0.5 font-mono text-xs text-gt-text-muted">
+                  {item.qty} × {formatMoney(item.price)}
+                </p>
+              </div>
+              <p className="shrink-0 font-mono text-sm font-medium text-foreground">
+                {formatMoney(item.lineTotal)}
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="space-y-3 border-t border-gt-border px-4 py-4 sm:px-5">
+          <div className="flex items-start gap-3">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gt-yellow" aria-hidden />
+            <div className="min-w-0 text-sm">
+              <p className="font-medium text-foreground">
+                {order.form.firstName} {order.form.lastName}
+              </p>
+              <p className="mt-0.5 text-gt-text-secondary">
+                {order.form.address}
+                {order.form.address2 ? `, ${order.form.address2}` : ""}
+              </p>
+              <p className="text-gt-text-secondary">
+                {order.form.city}, {order.form.region}
+              </p>
+              <p className="mt-1 font-mono text-xs text-gt-text-muted">
+                +{order.form.dial} {order.form.phone}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {order.payment === "cod" ? (
+              <Banknote className="h-4 w-4 shrink-0 text-gt-yellow" aria-hidden />
+            ) : (
+              <CreditCard className="h-4 w-4 shrink-0 text-gt-yellow" aria-hidden />
+            )}
+            <p className="text-sm text-gt-text-secondary">{paymentLabel}</p>
+          </div>
+        </div>
+
+        <div className="flex items-baseline justify-between border-t border-gt-border bg-gt-bg/40 px-4 py-4 sm:px-5">
+          <span className="text-sm font-medium text-gt-text-secondary">Total</span>
+          <span className="font-mono text-xl font-bold tracking-tight text-gt-yellow">
             {formatMoney(order.subtotal)}
           </span>
         </div>
-      </div>
+      </section>
 
-      <div data-success-el className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
+      <div data-success-el className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button asChild className="min-h-12 flex-1">
           <a href={wa} target="_blank" rel="noopener noreferrer">
             <MessageCircle className="h-4 w-4" />
-            Enviar por WhatsApp
+            WhatsApp
           </a>
         </Button>
         <Button type="button" variant="outline" className="min-h-12 flex-1" onClick={onContinue}>
-          Seguir explorando
+          Seguir comprando
         </Button>
       </div>
     </div>
