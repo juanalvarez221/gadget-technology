@@ -1,8 +1,9 @@
+# Auditoría semanal de dependencias (no despliega).
 name: Scheduled audit
 
 on:
   schedule:
-    # Mondays 06:00 UTC (01:00 America/Bogota)
+    # Lunes 06:00 UTC (01:00 America/Bogota)
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
@@ -25,12 +26,11 @@ jobs:
       - name: Install (npm only)
         run: npm ci
 
-      # Gate: production dependencies must stay clean at high/critical.
+      # Falla el job si hay vulnerabilidades high/critical en dependencias de producción.
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
-      # Informational: the dev toolchain still carries known advisories that
-      # only an ESLint major upgrade can clear (R-05). Never fails the job.
+      # Informativo: el árbol completo (incl. dev) puede tener avisos; no falla el job.
       - name: Audit full dependency tree (informational)
         continue-on-error: true
         run: npm audit

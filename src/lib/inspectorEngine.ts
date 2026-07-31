@@ -1076,7 +1076,7 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
   }
 
   // Demo scenarios from advisorMock stay opt-in — never leak mock budgets
-  // like "<$400K" into production replies (R-21 / production-quality §7).
+  // Evita filtrar presupuestos literales (p. ej. "<$400K") en respuestas al cliente.
   if (!simpleBrowse && process.env.INSPECTOR_DEMO_SCENARIOS === "1") {
     const scenario = matchScenario(blob);
     if (scenario) {

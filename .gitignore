@@ -23,9 +23,7 @@
 # Sistema
 .DS_Store
 *.pem
-.cursor/*
-!.cursor/rules/
-!.cursor/rules/**
+.cursor/
 .codex/
 .impeccable/
 .agents/

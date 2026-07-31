@@ -21,7 +21,6 @@ const eslintConfig = defineConfig([
     "public/**",
     "scripts/**",
     "supabase/**",
-    "docs/**",
     "node_modules/**",
     "lint-report.tmp.json",
   ]),
