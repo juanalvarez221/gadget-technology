@@ -1,0 +1,3019 @@
+{
+  "exportedAt": "2026-07-29T22:13:00.421Z",
+  "productCount": 92,
+  "categories": [
+    {
+      "slug": "portatiles",
+      "name": "Portátiles",
+      "icon": "Laptop",
+      "description": "Equipos de alto rendimiento para jugar, crear o trabajar con potencia real.",
+      "insight": "Rendimiento primero; portabilidad después.",
+      "coverImage": "/categories/portatiles-black.png",
+      "coverImageHover": "/categories/portatiles-yellow.png"
+    },
+    {
+      "slug": "monitores",
+      "name": "Monitores",
+      "icon": "MonitorDot",
+      "description": "Pantallas para aprovechar GPUs dedicadas y trabajar con más espacio.",
+      "insight": "Comprá Hz si tu equipo puede moverlos.",
+      "coverImage": "/categories/monitores-black.png",
+      "coverImageHover": "/categories/monitores-yellow.png"
+    },
+    {
+      "slug": "componentes",
+      "name": "Componentes",
+      "icon": "Cpu",
+      "description": "Upgrades para PC con foco en compatibilidad y margen real.",
+      "insight": "La fuente define más de lo que parece.",
+      "coverImage": "/categories/componentes-black.png",
+      "coverImageHover": "/categories/componentes-yellow.png"
+    },
+    {
+      "slug": "webcams",
+      "name": "Webcams",
+      "icon": "Camera",
+      "description": "Cámaras para home office, streaming y reuniones con mejor imagen.",
+      "insight": "4K solo cuando el uso lo paga.",
+      "coverImage": "/categories/webcams-black.png",
+      "coverImageHover": "/categories/webcams-yellow.png"
+    },
+    {
+      "slug": "audio",
+      "name": "Audio",
+      "icon": "Headphones",
+      "description": "Diademas para gaming, clases y comunicación diaria.",
+      "insight": "Micrófono antes que luces.",
+      "coverImage": "/categories/audio-black.png",
+      "coverImageHover": "/categories/audio-yellow.png"
+    },
+    {
+      "slug": "mouses",
+      "name": "Mouses",
+      "icon": "Mouse",
+      "description": "Productividad o gaming: dos compras distintas.",
+      "insight": "No todo mouse con RGB es mejor para vos.",
+      "coverImage": "/categories/mouses-black.png",
+      "coverImageHover": "/categories/mouses-yellow.png"
+    },
+    {
+      "slug": "impresion",
+      "name": "Impresión POS",
+      "icon": "Printer",
+      "description": "Impresión térmica para comercio y puntos de venta.",
+      "insight": "Es de negocio, no doméstica.",
+      "coverImage": "/categories/impresion-black.png",
+      "coverImageHover": "/categories/impresion-yellow.png"
+    }
+  ],
+  "products": [
+    {
+      "slug": "acer-predator-helios-300",
+      "name": "Portátil ACER Predator Helios 300 PH317-54-70ED",
+      "brand": "Acer",
+      "category": "portatiles",
+      "price": 6499900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1080p/1440p exigente",
+      "verdict": "Portátil ACER Predator Helios 300 PH317-54-70ED de Acer entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 17.3\" IPS/LED · 144 Hz · Pantalla 17.3\" · GPU dedicada · RAM. Perfil técnico: gaming 1080p/1440p exigente.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "anchor",
+      "forWho": [
+        "Gamers que priorizan rendimiento",
+        "Streaming/edición liviana"
+      ],
+      "notForWho": [
+        "Estudiantes que buscan portabilidad",
+        "Home office básico"
+      ],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 17.3\" IPS/LED · 144 Hz",
+        "Pantalla 17.3\"",
+        "GPU dedicada",
+        "RAM"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 17.3,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/acer-predator-helios-300.jpg",
+      "gallery": [
+        "/products/acer-predator-helios-300-2.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "lg-ultragear-32gn650",
+          "reason": "Aprovechás el GPU con 165Hz reales. Sin este monitor, el Helios no muestra lo que puede."
+        },
+        {
+          "slug": "logitech-g332",
+          "reason": "Audio con micrófono acorde a un setup de alto rendimiento"
+        },
+        {
+          "slug": "red-dragon-centrophorus",
+          "reason": "Mouse gaming que completa el kit del Helios"
+        }
+      ],
+      "combo": {
+        "slug": "lg-ultragear-32gn650",
+        "note": "Aprovechás el GPU con 165Hz reales. Sin este monitor, el Helios no muestra lo que puede."
+      }
+    },
+    {
+      "slug": "lg-ultragear-32gn650",
+      "name": "Monitor Gaming LG UltraGear 32GN650",
+      "brand": "LG",
+      "category": "monitores",
+      "price": 1399900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1440p con GPU dedicada",
+      "verdict": "Monitor Gaming LG UltraGear 32GN650 de LG prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 32\" · Resolución: QHD 1440p · Refresco: 165 Hz · Alta tasa de refresco. Perfil técnico: gaming 1440p con GPU dedicada.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "recommended",
+      "forWho": [
+        "Gamers con GPU dedicada",
+        "Setup dual con portátil gamer"
+      ],
+      "notForWho": [
+        "PC de oficina sin GPU dedicada"
+      ],
+      "specsHighlight": [
+        "Diagonal: 32\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 165 Hz",
+        "Alta tasa de refresco"
+      ],
+      "filterSpecs": {
+        "screenInches": 32,
+        "resolution": "1440p",
+        "refreshHz": 165,
+        "screenOled": false
+      },
+      "image": "/products/lg-ultragear-32gn650.jpg",
+      "gallery": [
+        "/products/lg-ultragear-32gn650-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "acer-predator-helios-300",
+          "reason": "Portátil con GPU capaz de mover QHD a alta tasa de refresco"
+        },
+        {
+          "slug": "msi-gtx-1650",
+          "reason": "GPU de escritorio para aprovechar este panel"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "msi-gtx-1650",
+      "name": "Tarjeta de Video MSI GeForce GTX 1650",
+      "brand": "MSI",
+      "category": "componentes",
+      "price": 899900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "upgrade condicionado de PC de oficina",
+      "verdict": "Tarjeta de Video MSI GeForce GTX 1650 de MSI está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: tarjeta gráfica · Familia: NVIDIA GeForce GTX · Memoria de video: 4 GB · Requiere fuente mínima 450-550W. Perfil técnico: upgrade condicionado de PC de oficina.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [
+        "Upgrade de PC existente para juegos livianos"
+      ],
+      "notForWho": [
+        "Gaming exigente o 1440p+",
+        "Quien busca solución completa (mejor ver portátiles)"
+      ],
+      "specsHighlight": [
+        "Tipo: tarjeta gráfica",
+        "Familia: NVIDIA GeForce GTX",
+        "Memoria de video: 4 GB",
+        "Requiere fuente mínima 450-550W"
+      ],
+      "filterSpecs": {
+        "componentType": "gpu",
+        "gpuFamily": "nvidia-gtx",
+        "vramGb": 4
+      },
+      "image": "/products/msi-gtx-1650-2.jpg",
+      "gallery": [
+        "/products/msi-gtx-1650.jpg",
+        "/products/msi-gtx-1650-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "unitec-fuente-550w",
+          "reason": "550W es el piso, no el techo. Para esta GPU alcanza, pero sin margen para más upgrades."
+        },
+        {
+          "slug": "lg-ultragear-32gn650",
+          "reason": "Panel para ver el salto que da la GPU"
+        }
+      ],
+      "combo": {
+        "slug": "unitec-fuente-550w",
+        "note": "550W es el piso, no el techo. Para esta GPU alcanza, pero sin margen para más upgrades."
+      }
+    },
+    {
+      "slug": "logitech-brio-4k",
+      "name": "Cámara Web Logitech Brio 4K",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 649900,
+      "usageProfile": "creator",
+      "certainty": "condicionado",
+      "certaintyProfile": "streaming o grabación de contenido en 4K",
+      "verdict": "Cámara Web Logitech Brio 4K de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: 4K UHD · HDR: sí · HDR. Perfil técnico: streaming o grabación de contenido en 4K.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [
+        "Creadores de contenido",
+        "Streaming profesional"
+      ],
+      "notForWho": [
+        "Reuniones de trabajo estándar (ver C920s)"
+      ],
+      "specsHighlight": [
+        "Captura: 4K UHD",
+        "HDR: sí",
+        "HDR"
+      ],
+      "filterSpecs": {
+        "maxResolution": "4k",
+        "hdr": true
+      },
+      "image": "/products/logitech-brio-4k.jpg",
+      "gallery": [
+        "/products/logitech-brio-4k-2.jpg",
+        "/products/logitech-brio-4k-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "logitech-g332",
+          "reason": "Audio con micrófono para streams y grabación"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-c920s-pro",
+      "name": "Cámara WebCam Logitech C920s Pro Full HD",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 329900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "home office / videollamadas diarias",
+      "verdict": "Cámara WebCam Logitech C920s Pro Full HD de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no. Perfil técnico: home office / videollamadas diarias.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "recommended",
+      "forWho": [
+        "Home office",
+        "Videollamadas frecuentes"
+      ],
+      "notForWho": [
+        "Grabación de contenido en 4K (ver Brio)"
+      ],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/logitech-c920s-pro.jpg",
+      "gallery": [
+        "/products/logitech-c920s-pro-2.jpg",
+        "/products/logitech-c920s-pro-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "logitech-m190",
+          "reason": "Mouse de productividad para el mismo escritorio"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-g332",
+      "name": "Audífonos GAMER Logitech G332",
+      "brand": "Logitech",
+      "category": "audio",
+      "price": 189900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming de punto medio calidad-precio",
+      "verdict": "Audífonos GAMER Logitech G332 de Logitech equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: usb · Micrófono: integrado · Diadema con micrófono. Perfil técnico: gaming de punto medio calidad-precio.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "recommended",
+      "forWho": [
+        "Gaming casual a intermedio"
+      ],
+      "notForWho": [
+        "Presupuesto muy ajustado (ver Kubite K-15)"
+      ],
+      "specsHighlight": [
+        "Conexión: usb",
+        "Micrófono: integrado",
+        "Diadema con micrófono"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/logitech-g332.jpg",
+      "gallery": [
+        "/products/logitech-g332-2.jpg",
+        "/products/logitech-g332-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "red-dragon-centrophorus",
+          "reason": "Mouse del mismo perfil gaming"
+        },
+        {
+          "slug": "acer-predator-helios-300",
+          "reason": "Portátil donde suele usarse esta diadema"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "unitec-fuente-550w",
+      "name": "Fuente de Poder Real 550W Unitec",
+      "brand": "Unitec",
+      "category": "componentes",
+      "price": 259900,
+      "usageProfile": "general",
+      "certainty": "medio",
+      "certaintyProfile": "upgrades puntuales, no builds de alta gama",
+      "verdict": "Fuente de Poder Real 550W Unitec de Unitec está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: fuente de poder · Salida: 550 W. Perfil técnico: upgrades puntuales, no builds de alta gama.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [
+        "Upgrade puntual (ej. GTX 1650)"
+      ],
+      "notForWho": [
+        "Builds de gama alta o multi-GPU"
+      ],
+      "specsHighlight": [
+        "Tipo: fuente de poder",
+        "Salida: 550 W"
+      ],
+      "filterSpecs": {
+        "componentType": "psu",
+        "wattage": 550
+      },
+      "image": "/products/unitec-fuente-550w.jpg",
+      "gallery": [
+        "/products/unitec-fuente-550w-2.jpg",
+        "/products/unitec-fuente-550w-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "msi-gtx-1650",
+          "reason": "GPU que suele ir con esta fuente"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "at-impresora-termica-80mm",
+      "name": "Impresora Térmica AT 80mm USB",
+      "brand": "AT",
+      "category": "impresion",
+      "price": 459900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "punto de venta / comercio",
+      "verdict": "Impresora Térmica AT 80mm USB de AT está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB. Perfil técnico: punto de venta / comercio.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [
+        "Comercios con POS",
+        "Facturación de tiquetes"
+      ],
+      "notForWho": [
+        "Uso doméstico general"
+      ],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/at-impresora-termica-80mm.jpg",
+      "gallery": [
+        "/products/at-impresora-termica-80mm-2.jpg"
+      ],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "unitec-diadema-gamer",
+      "name": "Diadema Gamer Unitec",
+      "brand": "Unitec",
+      "category": "audio",
+      "price": 79900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "primer setup, presupuesto de entrada",
+      "verdict": "Diadema Gamer Unitec de Unitec equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: 3.5mm · Micrófono: integrado · Micrófono flexible. Perfil técnico: primer setup, presupuesto de entrada.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [
+        "Primer setup gamer"
+      ],
+      "notForWho": [
+        "Gaming competitivo exigente (ver G332)"
+      ],
+      "specsHighlight": [
+        "Conexión: 3.5mm",
+        "Micrófono: integrado",
+        "Micrófono flexible"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/unitec-diadema-gamer.jpg",
+      "gallery": [
+        "/products/unitec-diadema-gamer-2.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "red-dragon-centrophorus",
+          "reason": "Kit de entrada gaming accesible"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "red-dragon-centrophorus",
+      "name": "Mouse Centrophorus RGB SQ",
+      "brand": "Red Dragon",
+      "category": "mouses",
+      "price": 119900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming con RGB y peso ajustable",
+      "verdict": "Mouse Centrophorus RGB SQ de Red Dragon aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Iluminación: RGB · Peso: ajustable. Perfil técnico: gaming con RGB y peso ajustable.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [
+        "Gamers que quieren personalización"
+      ],
+      "notForWho": [
+        "Uso de oficina/productividad (ver M190)"
+      ],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Iluminación: RGB",
+        "Peso: ajustable"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": true,
+        "adjustableWeight": true
+      },
+      "image": "/products/red-dragon-centrophorus.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "logitech-g332",
+          "reason": "Diadema del mismo perfil gaming"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-m190",
+      "name": "Mouse Inalámbrico Logitech M190",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 69900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "productividad, no gaming",
+      "verdict": "Mouse Inalámbrico Logitech M190 de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · Inalámbrico 2.4GHz · Batería. Perfil técnico: productividad, no gaming.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "recommended",
+      "forWho": [
+        "Home office",
+        "Uso diario de productividad"
+      ],
+      "notForWho": [
+        "Gaming"
+      ],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "Inalámbrico 2.4GHz",
+        "Batería"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-m190.jpg",
+      "gallery": [
+        "/products/logitech-m190-2.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "logitech-c920s-pro",
+          "reason": "Webcam Full HD para el mismo escritorio de trabajo"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "kubite-k15",
+      "name": "Audífonos GAMER Kubite K-15",
+      "brand": "Kubite",
+      "category": "audio",
+      "price": 99900,
+      "usageProfile": "gaming",
+      "certainty": "condicionado",
+      "certaintyProfile": "alternativa económica al G332",
+      "verdict": "Audífonos GAMER Kubite K-15 de Kubite equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: 3.5mm · Micrófono: integrado · Diadema con micrófono. Perfil técnico: alternativa económica al G332.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [
+        "Presupuesto ajustado"
+      ],
+      "notForWho": [
+        "Quien prioriza durabilidad/marca reconocida (ver G332)"
+      ],
+      "specsHighlight": [
+        "Conexión: 3.5mm",
+        "Micrófono: integrado",
+        "Diadema con micrófono"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/kubite-k15.jpg",
+      "gallery": [
+        "/products/kubite-k15-2.jpg",
+        "/products/kubite-k15-3.jpg"
+      ],
+      "compatibleWith": [
+        {
+          "slug": "red-dragon-centrophorus",
+          "reason": "Mouse gaming de rango cercano"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "asus-tuf-gaming-f15",
+      "name": "Portátil ASUS TUF Gaming F15",
+      "brand": "Asus",
+      "category": "portatiles",
+      "price": 4299900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1080p portátil con mejor movilidad que el Helios",
+      "verdict": "Portátil ASUS TUF Gaming F15 de Asus entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · GPU dedicada · RAM. Perfil técnico: gaming 1080p portátil con mejor movilidad que el Helios.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "recommended",
+      "forWho": [
+        "Gaming portátil",
+        "Estudiantes que también juegan"
+      ],
+      "notForWho": [
+        "Solo ofimática liviana (pagarías de más)"
+      ],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "GPU dedicada",
+        "RAM"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/asus-tuf-gaming-f15.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "lg-27mp400",
+          "reason": "Monitor de apoyo para escritorio sin sobredimensionar"
+        },
+        {
+          "slug": "logitech-g203",
+          "reason": "Mouse gaming claro y económico para completar el setup"
+        },
+        {
+          "slug": "logitech-g332",
+          "reason": "Diadema de punto medio para sesiones largas"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "lg-27mp400",
+      "name": "Monitor LG 27MP400 27\" Full HD",
+      "brand": "LG",
+      "category": "monitores",
+      "price": 699900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "ofimática y productividad diaria",
+      "verdict": "Monitor LG 27MP400 27\" Full HD de LG prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: Full HD 1080p · Refresco: 75 Hz · Panel IPS. Perfil técnico: ofimática y productividad diaria.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "recommended",
+      "forWho": [
+        "Home office",
+        "Estudio",
+        "Segundo monitor de productividad"
+      ],
+      "notForWho": [
+        "Gaming competitivo (ver UltraGear)"
+      ],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 75 Hz",
+        "Panel IPS"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1080p",
+        "refreshHz": 75,
+        "screenOled": false
+      },
+      "image": "/products/lg-27mp400.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "logitech-c270",
+          "reason": "Webcam de entrada para el mismo escritorio"
+        },
+        {
+          "slug": "logitech-m190",
+          "reason": "Mouse de productividad para el setup de oficina"
+        },
+        {
+          "slug": "asus-tuf-gaming-f15",
+          "reason": "Portátil que se beneficia de pantalla externa FHD"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-c270",
+      "name": "Cámara Web Logitech C270 HD",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 149900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "videollamadas básicas sin pagar de más",
+      "verdict": "Cámara Web Logitech C270 HD de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: HD 720p · HDR: no. Perfil técnico: videollamadas básicas sin pagar de más.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [
+        "Uso ocasional",
+        "Presupuesto ajustado"
+      ],
+      "notForWho": [
+        "Contenido o imagen profesional (ver C920s o Brio)"
+      ],
+      "specsHighlight": [
+        "Captura: HD 720p",
+        "HDR: no"
+      ],
+      "filterSpecs": {
+        "maxResolution": "720p",
+        "hdr": false
+      },
+      "image": "/products/logitech-c270.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "logitech-h390",
+          "reason": "Audio USB para llamadas claras en el mismo escritorio"
+        },
+        {
+          "slug": "lg-27mp400",
+          "reason": "Monitor de oficina donde suele montarse la webcam"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-g203",
+      "name": "Mouse Gamer Logitech G203 Lightsync",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 129900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming de entrada con marca confiable",
+      "verdict": "Mouse Gamer Logitech G203 Lightsync de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Iluminación: RGB · Sensor óptico. Perfil técnico: gaming de entrada con marca confiable.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "recommended",
+      "forWho": [
+        "Primer mouse gamer",
+        "FPS casual"
+      ],
+      "notForWho": [
+        "Productividad pura (ver M190)"
+      ],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Iluminación: RGB",
+        "Sensor óptico"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": true,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-g203.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "asus-tuf-gaming-f15",
+          "reason": "Par natural para portátil gamer"
+        },
+        {
+          "slug": "logitech-g332",
+          "reason": "Diadema del mismo ecosistema Logitech gamer"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "logitech-h390",
+      "name": "Audífonos Logitech H390 USB",
+      "brand": "Logitech",
+      "category": "audio",
+      "price": 159900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "llamadas y home office",
+      "verdict": "Audífonos Logitech H390 USB de Logitech equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: usb · Micrófono: integrado · Micrófono con cancelación. Perfil técnico: llamadas y home office.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "recommended",
+      "forWho": [
+        "Home office",
+        "Atención al cliente",
+        "Clases virtuales"
+      ],
+      "notForWho": [
+        "Gaming competitivo (ver G332)"
+      ],
+      "specsHighlight": [
+        "Conexión: usb",
+        "Micrófono: integrado",
+        "Micrófono con cancelación"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/logitech-h390.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "logitech-c270",
+          "reason": "Webcam de entrada para el kit de videollamadas"
+        },
+        {
+          "slug": "logitech-c920s-pro",
+          "reason": "Webcam Full HD si subís el nivel de imagen"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "msi-rtx-3050",
+      "name": "Tarjeta de Video MSI GeForce RTX 3050",
+      "brand": "MSI",
+      "category": "componentes",
+      "price": 1299900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "upgrade gaming 1080p con DLSS",
+      "verdict": "Tarjeta de Video MSI GeForce RTX 3050 de MSI está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: tarjeta gráfica · Familia: NVIDIA GeForce RTX · Memoria de video: 8 GB · Ray Tracing / DLSS. Perfil técnico: upgrade gaming 1080p con DLSS.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "recommended",
+      "forWho": [
+        "Upgrade de PC gamer 1080p",
+        "Quien ya tiene monitor adecuado"
+      ],
+      "notForWho": [
+        "Builds de ultra presupuesto (ver GTX 1650)"
+      ],
+      "specsHighlight": [
+        "Tipo: tarjeta gráfica",
+        "Familia: NVIDIA GeForce RTX",
+        "Memoria de video: 8 GB",
+        "Ray Tracing / DLSS"
+      ],
+      "filterSpecs": {
+        "componentType": "gpu",
+        "gpuFamily": "nvidia-rtx",
+        "vramGb": 8
+      },
+      "image": "/products/msi-rtx-3050.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "unitec-fuente-650w",
+          "reason": "Más margen que 550W para esta GPU"
+        },
+        {
+          "slug": "lg-ultragear-32gn650",
+          "reason": "Panel para aprovechar el salto de rendimiento"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "unitec-fuente-650w",
+      "name": "Fuente de Poder Real 650W Unitec",
+      "brand": "Unitec",
+      "category": "componentes",
+      "price": 329900,
+      "usageProfile": "general",
+      "certainty": "alto",
+      "certaintyProfile": "builds de gama media con margen",
+      "verdict": "Fuente de Poder Real 650W Unitec de Unitec está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: fuente de poder · Salida: 650 W. Perfil técnico: builds de gama media con margen.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [
+        "Upgrade a GPU de gama media",
+        "PC con margen a futuro"
+      ],
+      "notForWho": [
+        "Solo ofimática sin GPU dedicada (pagarías de más)"
+      ],
+      "specsHighlight": [
+        "Tipo: fuente de poder",
+        "Salida: 650 W"
+      ],
+      "filterSpecs": {
+        "componentType": "psu",
+        "wattage": 650
+      },
+      "image": "/products/unitec-fuente-650w.jpg",
+      "gallery": [],
+      "compatibleWith": [
+        {
+          "slug": "msi-rtx-3050",
+          "reason": "GPU que se beneficia de este wattage"
+        },
+        {
+          "slug": "msi-gtx-1650",
+          "reason": "También válida con holgura, si preferís no ir justo"
+        }
+      ],
+      "combo": null
+    },
+    {
+      "slug": "lenovo-ideapad-3-15",
+      "name": "Portátil Lenovo IdeaPad 3 15ITL6",
+      "brand": "Lenovo",
+      "category": "portatiles",
+      "price": 1899900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "estudio y ofimática diaria",
+      "verdict": "Portátil Lenovo IdeaPad 3 15ITL6 de Lenovo entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 8 GB · Gráficos: integrados · Pantalla: 15.6\" IPS/LED · 60 Hz · Intel Core i5 · 15.6\" FHD. Perfil técnico: estudio y ofimática diaria.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 8 GB",
+        "Gráficos: integrados",
+        "Pantalla: 15.6\" IPS/LED · 60 Hz",
+        "Intel Core i5",
+        "15.6\" FHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 8,
+        "dedicatedGpu": false,
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/lenovo-ideapad-3-15.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hp-pavilion-15-eg",
+      "name": "Portátil HP Pavilion 15-eg2000",
+      "brand": "HP",
+      "category": "portatiles",
+      "price": 2299900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "productividad multimedia liviana",
+      "verdict": "Portátil HP Pavilion 15-eg2000 de HP entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · Gráficos: integrados · Pantalla: 15.6\" IPS/LED · 60 Hz · Intel Core i7 · 512GB SSD. Perfil técnico: productividad multimedia liviana.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "Gráficos: integrados",
+        "Pantalla: 15.6\" IPS/LED · 60 Hz",
+        "Intel Core i7",
+        "512GB SSD"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": false,
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/hp-pavilion-15-eg.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "dell-inspiron-14-5430",
+      "name": "Portátil Dell Inspiron 14 5430",
+      "brand": "Dell",
+      "category": "portatiles",
+      "price": 2599900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "oficina móvil con buen teclado",
+      "verdict": "Portátil Dell Inspiron 14 5430 de Dell entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · Gráficos: integrados · Pantalla: 14\" IPS/LED · 60 Hz · Intel Core i5 · 14\" FHD. Perfil técnico: oficina móvil con buen teclado.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "Gráficos: integrados",
+        "Pantalla: 14\" IPS/LED · 60 Hz",
+        "Intel Core i5",
+        "14\" FHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": false,
+        "screenInches": 14,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/dell-inspiron-14-5430.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "asus-vivobook-16-x1605",
+      "name": "Portátil ASUS Vivobook 16 X1605",
+      "brand": "Asus",
+      "category": "portatiles",
+      "price": 2199900,
+      "usageProfile": "office",
+      "certainty": "medio",
+      "certaintyProfile": "oficina y consumo multimedia",
+      "verdict": "Portátil ASUS Vivobook 16 X1605 de Asus entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 8 GB · Gráficos: integrados · Pantalla: 16\" IPS/LED · 60 Hz · Intel Core i5 · 16\" FHD. Perfil técnico: oficina y consumo multimedia.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 8 GB",
+        "Gráficos: integrados",
+        "Pantalla: 16\" IPS/LED · 60 Hz",
+        "Intel Core i5",
+        "16\" FHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 8,
+        "dedicatedGpu": false,
+        "screenInches": 16,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/asus-vivobook-16-x1605.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "acer-aspire-5-a515",
+      "name": "Portátil Acer Aspire 5 A515-57",
+      "brand": "Acer",
+      "category": "portatiles",
+      "price": 1999900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "estudio económico con SSD",
+      "verdict": "Portátil Acer Aspire 5 A515-57 de Acer entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 8 GB · Gráficos: integrados · Pantalla: 15.6\" IPS/LED · 60 Hz · Intel Core i5 · 512GB SSD. Perfil técnico: estudio económico con SSD.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 8 GB",
+        "Gráficos: integrados",
+        "Pantalla: 15.6\" IPS/LED · 60 Hz",
+        "Intel Core i5",
+        "512GB SSD"
+      ],
+      "filterSpecs": {
+        "ramGb": 8,
+        "dedicatedGpu": false,
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/acer-aspire-5-a515.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "msi-katana-15-b13v",
+      "name": "Portátil MSI Katana 15 B13VFK",
+      "brand": "MSI",
+      "category": "portatiles",
+      "price": 4899900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1080p alto y creación media",
+      "verdict": "Portátil MSI Katana 15 B13VFK de MSI entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 4060 · 15.6\" 144Hz. Perfil técnico: gaming 1080p alto y creación media.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 4060",
+        "15.6\" 144Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/msi-katana-15-b13v.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "lenovo-loq-15irh8",
+      "name": "Portátil Lenovo LOQ 15IRH8",
+      "brand": "Lenovo",
+      "category": "portatiles",
+      "price": 4299900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming de entrada serio",
+      "verdict": "Portátil Lenovo LOQ 15IRH8 de Lenovo entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 4050 · 15.6\" 144Hz. Perfil técnico: gaming de entrada serio.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 4050",
+        "15.6\" 144Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/lenovo-loq-15irh8.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hp-victus-15-fa1",
+      "name": "Portátil HP Victus 15-fa1000",
+      "brand": "HP",
+      "category": "portatiles",
+      "price": 3999900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "primer portátil gamer",
+      "verdict": "Portátil HP Victus 15-fa1000 de HP entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 3050 · 15.6\" FHD. Perfil técnico: primer portátil gamer.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 3050",
+        "15.6\" FHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/hp-victus-15-fa1.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "asus-rog-zephyrus-g14",
+      "name": "Portátil ASUS ROG Zephyrus G14",
+      "brand": "Asus",
+      "category": "portatiles",
+      "price": 7299900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "creación + gaming en formato compacto",
+      "verdict": "Portátil ASUS ROG Zephyrus G14 de Asus entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 32 GB · GPU: NVIDIA GeForce RTX · Pantalla: 14\" IPS/LED · 120 Hz · RTX 4060 · 14\" QHD. Perfil técnico: creación + gaming en formato compacto.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 32 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 14\" IPS/LED · 120 Hz",
+        "RTX 4060",
+        "14\" QHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 32,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 14,
+        "screenOled": false,
+        "screenHz": 120
+      },
+      "image": "/products/asus-rog-zephyrus-g14.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "dell-g15-5530",
+      "name": "Portátil Dell G15 5530",
+      "brand": "Dell",
+      "category": "portatiles",
+      "price": 4599900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1080p estable",
+      "verdict": "Portátil Dell G15 5530 de Dell entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 120 Hz · RTX 4050 · 15.6\" 120Hz. Perfil técnico: gaming 1080p estable.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 120 Hz",
+        "RTX 4050",
+        "15.6\" 120Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 120
+      },
+      "image": "/products/dell-g15-5530.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "acer-nitro-5-an515",
+      "name": "Portátil Acer Nitro 5 AN515-58",
+      "brand": "Acer",
+      "category": "portatiles",
+      "price": 3799900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "gaming económico",
+      "verdict": "Portátil Acer Nitro 5 AN515-58 de Acer entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 8 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 3050 · 15.6\" 144Hz. Perfil técnico: gaming económico.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 8 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 3050",
+        "15.6\" 144Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 8,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/acer-nitro-5-an515.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "lenovo-thinkpad-e14-gen5",
+      "name": "Portátil Lenovo ThinkPad E14 Gen 5",
+      "brand": "Lenovo",
+      "category": "portatiles",
+      "price": 2899900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "trabajo serio y teclado de referencia",
+      "verdict": "Portátil Lenovo ThinkPad E14 Gen 5 de Lenovo entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · Gráficos: integrados · Pantalla: 14\" IPS/LED · 60 Hz · Intel Core i5 · 14\" FHD. Perfil técnico: trabajo serio y teclado de referencia.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "Gráficos: integrados",
+        "Pantalla: 14\" IPS/LED · 60 Hz",
+        "Intel Core i5",
+        "14\" FHD"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": false,
+        "screenInches": 14,
+        "screenOled": false,
+        "screenHz": 60
+      },
+      "image": "/products/lenovo-thinkpad-e14-gen5.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hp-envy-x360-14",
+      "name": "Portátil HP Envy x360 14",
+      "brand": "HP",
+      "category": "portatiles",
+      "price": 3499900,
+      "usageProfile": "creator",
+      "certainty": "medio",
+      "certaintyProfile": "notas y creación liviana 2-en-1",
+      "verdict": "Portátil HP Envy x360 14 de HP entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · Gráficos: integrados · Pantalla: 14\" OLED · 60 Hz · AMD Ryzen 7. Perfil técnico: notas y creación liviana 2-en-1.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "Gráficos: integrados",
+        "Pantalla: 14\" OLED · 60 Hz",
+        "AMD Ryzen 7"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": false,
+        "screenInches": 14,
+        "screenOled": true,
+        "screenHz": 60
+      },
+      "image": "/products/hp-envy-x360-14.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "msi-cyborg-15-a12",
+      "name": "Portátil MSI Cyborg 15 A12VF",
+      "brand": "MSI",
+      "category": "portatiles",
+      "price": 4199900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "gaming liviano / esports",
+      "verdict": "Portátil MSI Cyborg 15 A12VF de MSI entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 4050 · 15.6\" 144Hz. Perfil técnico: gaming liviano / esports.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 4050",
+        "15.6\" 144Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/msi-cyborg-15-a12.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "asus-tuf-a15-fa506",
+      "name": "Portátil ASUS TUF Gaming A15 FA506",
+      "brand": "Asus",
+      "category": "portatiles",
+      "price": 4499900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming durable para largo plazo",
+      "verdict": "Portátil ASUS TUF Gaming A15 FA506 de Asus entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.\n\nEspecificación destacada: RAM: 16 GB · GPU: NVIDIA GeForce RTX · Pantalla: 15.6\" IPS/LED · 144 Hz · RTX 4050 · 15.6\" 144Hz. Perfil técnico: gaming durable para largo plazo.\n\nStock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "RAM: 16 GB",
+        "GPU: NVIDIA GeForce RTX",
+        "Pantalla: 15.6\" IPS/LED · 144 Hz",
+        "RTX 4050",
+        "15.6\" 144Hz"
+      ],
+      "filterSpecs": {
+        "ramGb": 16,
+        "dedicatedGpu": true,
+        "gpuFamily": "nvidia-rtx",
+        "screenInches": 15.6,
+        "screenOled": false,
+        "screenHz": 144
+      },
+      "image": "/products/asus-tuf-a15-fa506.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "samsung-odyssey-g5-27",
+      "name": "Monitor Samsung Odyssey G5 27\" 165Hz",
+      "brand": "Samsung",
+      "category": "monitores",
+      "price": 999900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1440p curvo",
+      "verdict": "Monitor Samsung Odyssey G5 27\" 165Hz de Samsung prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: QHD 1440p · Refresco: 165 Hz · 1000R. Perfil técnico: gaming 1440p curvo.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 165 Hz",
+        "1000R"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1440p",
+        "refreshHz": 165,
+        "screenOled": false
+      },
+      "image": "/products/samsung-odyssey-g5-27.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "lg-ultragear-27gn800",
+      "name": "Monitor LG UltraGear 27GN800",
+      "brand": "LG",
+      "category": "monitores",
+      "price": 1199900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1440p plano",
+      "verdict": "Monitor LG UltraGear 27GN800 de LG prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: QHD 1440p · Refresco: 144 Hz · IPS. Perfil técnico: gaming 1440p plano.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 144 Hz",
+        "IPS"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1440p",
+        "refreshHz": 144,
+        "screenOled": false
+      },
+      "image": "/products/lg-ultragear-27gn800.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "benq-gw2480",
+      "name": "Monitor BenQ GW2480 24\"",
+      "brand": "BenQ",
+      "category": "monitores",
+      "price": 549900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "oficina eye-care",
+      "verdict": "Monitor BenQ GW2480 24\" de BenQ prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 24\" · Resolución: Full HD 1080p · Refresco: 60 Hz · Eye-Care. Perfil técnico: oficina eye-care.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 24\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 60 Hz",
+        "Eye-Care"
+      ],
+      "filterSpecs": {
+        "screenInches": 24,
+        "resolution": "1080p",
+        "refreshHz": 60,
+        "screenOled": false
+      },
+      "image": "/products/benq-gw2480.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "dell-s2722qc",
+      "name": "Monitor Dell S2722QC 27\" 4K",
+      "brand": "Dell",
+      "category": "monitores",
+      "price": 1499900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "productividad 4K USB-C",
+      "verdict": "Monitor Dell S2722QC 27\" 4K de Dell prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: 4K UHD · Refresco: 60 Hz · USB-C. Perfil técnico: productividad 4K USB-C.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: 4K UHD",
+        "Refresco: 60 Hz",
+        "USB-C"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "4k",
+        "refreshHz": 60,
+        "screenOled": false
+      },
+      "image": "/products/dell-s2722qc.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "asus-tuf-vg27aq",
+      "name": "Monitor ASUS TUF Gaming VG27AQ",
+      "brand": "Asus",
+      "category": "monitores",
+      "price": 1299900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming 1440p 165Hz",
+      "verdict": "Monitor ASUS TUF Gaming VG27AQ de Asus prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: QHD 1440p · Refresco: 165 Hz · G-Sync Compatible. Perfil técnico: gaming 1440p 165Hz.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 165 Hz",
+        "G-Sync Compatible"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1440p",
+        "refreshHz": 165,
+        "screenOled": false
+      },
+      "image": "/products/asus-tuf-vg27aq.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "lg-24mr400",
+      "name": "Monitor LG 24MR400 24\"",
+      "brand": "LG",
+      "category": "monitores",
+      "price": 449900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "segundo monitor oficina",
+      "verdict": "Monitor LG 24MR400 24\" de LG prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 24\" · Resolución: Full HD 1080p · Refresco: 100 Hz · IPS. Perfil técnico: segundo monitor oficina.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 24\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 100 Hz",
+        "IPS"
+      ],
+      "filterSpecs": {
+        "screenInches": 24,
+        "resolution": "1080p",
+        "refreshHz": 100,
+        "screenOled": false
+      },
+      "image": "/products/lg-24mr400.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "samsung-m5-smart-27",
+      "name": "Monitor Smart Samsung M5 27\"",
+      "brand": "Samsung",
+      "category": "monitores",
+      "price": 899900,
+      "usageProfile": "general",
+      "certainty": "medio",
+      "certaintyProfile": "uso mixto TV apps + PC",
+      "verdict": "Monitor Smart Samsung M5 27\" de Samsung prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: Full HD 1080p · Refresco: 60 Hz · Smart Hub. Perfil técnico: uso mixto TV apps + PC.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 60 Hz",
+        "Smart Hub"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1080p",
+        "refreshHz": 60,
+        "screenOled": false
+      },
+      "image": "/products/samsung-m5-smart-27.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "viewsonic-vx2479",
+      "name": "Monitor ViewSonic VX2479-hd-pro",
+      "brand": "ViewSonic",
+      "category": "monitores",
+      "price": 599900,
+      "usageProfile": "office",
+      "certainty": "medio",
+      "certaintyProfile": "oficina con refresco decente",
+      "verdict": "Monitor ViewSonic VX2479-hd-pro de ViewSonic prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 24\" · Resolución: Full HD 1080p · Refresco: 100 Hz · IPS. Perfil técnico: oficina con refresco decente.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 24\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 100 Hz",
+        "IPS"
+      ],
+      "filterSpecs": {
+        "screenInches": 24,
+        "resolution": "1080p",
+        "refreshHz": 100,
+        "screenOled": false
+      },
+      "image": "/products/viewsonic-vx2479.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "msi-g274qpf",
+      "name": "Monitor MSI G274QPF 27\"",
+      "brand": "MSI",
+      "category": "monitores",
+      "price": 1349900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "gaming flat Rapid IPS",
+      "verdict": "Monitor MSI G274QPF 27\" de MSI prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: QHD 1440p · Refresco: 170 Hz · Rapid IPS. Perfil técnico: gaming flat Rapid IPS.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 170 Hz",
+        "Rapid IPS"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1440p",
+        "refreshHz": 170,
+        "screenOled": false
+      },
+      "image": "/products/msi-g274qpf.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "benq-ex2780q",
+      "name": "Monitor BenQ EX2780Q 27\"",
+      "brand": "BenQ",
+      "category": "monitores",
+      "price": 1599900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "entretenimiento HDRi",
+      "verdict": "Monitor BenQ EX2780Q 27\" de BenQ prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 27\" · Resolución: QHD 1440p · Refresco: 144 Hz · HDRi. Perfil técnico: entretenimiento HDRi.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 27\"",
+        "Resolución: QHD 1440p",
+        "Refresco: 144 Hz",
+        "HDRi"
+      ],
+      "filterSpecs": {
+        "screenInches": 27,
+        "resolution": "1440p",
+        "refreshHz": 144,
+        "screenOled": false
+      },
+      "image": "/products/benq-ex2780q.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "lg-ultragear-45gr95qe",
+      "name": "Monitor LG UltraGear 45GR95QE OLED",
+      "brand": "LG",
+      "category": "monitores",
+      "price": 6999900,
+      "usageProfile": "gaming",
+      "certainty": "condicionado",
+      "certaintyProfile": "ultrawide OLED premium",
+      "verdict": "Monitor LG UltraGear 45GR95QE OLED de LG prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 45\" · Resolución: Ultrawide · Refresco: 240 Hz · Tecnología: OLED. Perfil técnico: ultrawide OLED premium.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 45\"",
+        "Resolución: Ultrawide",
+        "Refresco: 240 Hz",
+        "Tecnología: OLED"
+      ],
+      "filterSpecs": {
+        "screenInches": 45,
+        "resolution": "ultrawide",
+        "refreshHz": 240,
+        "screenOled": true
+      },
+      "image": "/products/lg-ultragear-45gr95qe.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "dell-p2422h",
+      "name": "Monitor Dell P2422H 24\"",
+      "brand": "Dell",
+      "category": "monitores",
+      "price": 699900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "corporativo ergonómico",
+      "verdict": "Monitor Dell P2422H 24\" de Dell prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.\n\nEspecificación destacada: Diagonal: 24\" · Resolución: Full HD 1080p · Refresco: 60 Hz · altura ajustable. Perfil técnico: corporativo ergonómico.\n\nUnidad lista para enviar. Montaje simple en escritorio o brazo VESA según el modelo.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Diagonal: 24\"",
+        "Resolución: Full HD 1080p",
+        "Refresco: 60 Hz",
+        "altura ajustable"
+      ],
+      "filterSpecs": {
+        "screenInches": 24,
+        "resolution": "1080p",
+        "refreshHz": 60,
+        "screenOled": false
+      },
+      "image": "/products/dell-p2422h.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "gigabyte-rtx-4060-windforce",
+      "name": "Tarjeta Gráfica Gigabyte RTX 4060 WINDFORCE",
+      "brand": "Gigabyte",
+      "category": "componentes",
+      "price": 1899900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "1080p alto / 1440p medio",
+      "verdict": "Tarjeta Gráfica Gigabyte RTX 4060 WINDFORCE de Gigabyte está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: tarjeta gráfica · Familia: NVIDIA GeForce RTX · Memoria de video: 8 GB · DLSS 3 · Ada Lovelace. Perfil técnico: 1080p alto / 1440p medio.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: tarjeta gráfica",
+        "Familia: NVIDIA GeForce RTX",
+        "Memoria de video: 8 GB",
+        "DLSS 3",
+        "Ada Lovelace"
+      ],
+      "filterSpecs": {
+        "componentType": "gpu",
+        "gpuFamily": "nvidia-rtx",
+        "vramGb": 8
+      },
+      "image": "/products/gigabyte-rtx-4060-windforce.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "msi-rtx-4060-ti-ventus",
+      "name": "Tarjeta Gráfica MSI RTX 4060 Ti VENTUS 2X",
+      "brand": "MSI",
+      "category": "componentes",
+      "price": 2399900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "1440p gaming cómodo",
+      "verdict": "Tarjeta Gráfica MSI RTX 4060 Ti VENTUS 2X de MSI está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: tarjeta gráfica · Familia: NVIDIA GeForce RTX · Memoria de video: 8 GB · Ray Tracing · DLSS 3. Perfil técnico: 1440p gaming cómodo.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: tarjeta gráfica",
+        "Familia: NVIDIA GeForce RTX",
+        "Memoria de video: 8 GB",
+        "Ray Tracing",
+        "DLSS 3"
+      ],
+      "filterSpecs": {
+        "componentType": "gpu",
+        "gpuFamily": "nvidia-rtx",
+        "vramGb": 8
+      },
+      "image": "/products/msi-rtx-4060-ti-ventus.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "asus-dual-rtx-4070",
+      "name": "Tarjeta Gráfica ASUS Dual RTX 4070",
+      "brand": "Asus",
+      "category": "componentes",
+      "price": 3499900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "1440p alto / 4K entrada",
+      "verdict": "Tarjeta Gráfica ASUS Dual RTX 4070 de Asus está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: tarjeta gráfica · Familia: NVIDIA GeForce RTX · Memoria de video: 12 GB · DLSS 3 · Ada. Perfil técnico: 1440p alto / 4K entrada.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: tarjeta gráfica",
+        "Familia: NVIDIA GeForce RTX",
+        "Memoria de video: 12 GB",
+        "DLSS 3",
+        "Ada"
+      ],
+      "filterSpecs": {
+        "componentType": "gpu",
+        "gpuFamily": "nvidia-rtx",
+        "vramGb": 12
+      },
+      "image": "/products/asus-dual-rtx-4070.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "corsair-cv550",
+      "name": "Fuente Corsair CV550 80+ Bronze",
+      "brand": "Corsair",
+      "category": "componentes",
+      "price": 279900,
+      "usageProfile": "general",
+      "certainty": "alto",
+      "certaintyProfile": "builds de entrada confiables",
+      "verdict": "Fuente Corsair CV550 80+ Bronze de Corsair está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: fuente de poder · Salida: 550 W · 80+ Bronze. Perfil técnico: builds de entrada confiables.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: fuente de poder",
+        "Salida: 550 W",
+        "80+ Bronze"
+      ],
+      "filterSpecs": {
+        "componentType": "psu",
+        "wattage": 550
+      },
+      "image": "/products/corsair-cv550.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "corsair-rm750e",
+      "name": "Fuente Corsair RM750e 80+ Gold",
+      "brand": "Corsair",
+      "category": "componentes",
+      "price": 549900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "builds mid-high fully modular",
+      "verdict": "Fuente Corsair RM750e 80+ Gold de Corsair está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: fuente de poder · Salida: 750 W · 80+ Gold · Fully modular. Perfil técnico: builds mid-high fully modular.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: fuente de poder",
+        "Salida: 750 W",
+        "80+ Gold",
+        "Fully modular"
+      ],
+      "filterSpecs": {
+        "componentType": "psu",
+        "wattage": 750
+      },
+      "image": "/products/corsair-rm750e.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "cooler-master-mwe-650",
+      "name": "Fuente Cooler Master MWE 650 Bronze V2",
+      "brand": "Cooler Master",
+      "category": "componentes",
+      "price": 319900,
+      "usageProfile": "general",
+      "certainty": "medio",
+      "certaintyProfile": "PSU mid económica",
+      "verdict": "Fuente Cooler Master MWE 650 Bronze V2 de Cooler Master está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: fuente de poder · Salida: 650 W · 80+ Bronze. Perfil técnico: PSU mid económica.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: fuente de poder",
+        "Salida: 650 W",
+        "80+ Bronze"
+      ],
+      "filterSpecs": {
+        "componentType": "psu",
+        "wattage": 650
+      },
+      "image": "/products/cooler-master-mwe-650.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "kingston-nv2-1tb",
+      "name": "SSD NVMe Kingston NV2 1TB",
+      "brand": "Kingston",
+      "category": "componentes",
+      "price": 289900,
+      "usageProfile": "general",
+      "certainty": "alto",
+      "certaintyProfile": "upgrade de almacenamiento diario",
+      "verdict": "SSD NVMe Kingston NV2 1TB de Kingston está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: almacenamiento NVMe/SSD · 1TB NVMe · PCIe 4.0 · Lectura hasta 3500MB/s. Perfil técnico: upgrade de almacenamiento diario.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: almacenamiento NVMe/SSD",
+        "1TB NVMe",
+        "PCIe 4.0",
+        "Lectura hasta 3500MB/s"
+      ],
+      "filterSpecs": {
+        "componentType": "storage"
+      },
+      "image": "/products/kingston-nv2-1tb.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "samsung-990-pro-1tb",
+      "name": "SSD NVMe Samsung 990 PRO 1TB",
+      "brand": "Samsung",
+      "category": "componentes",
+      "price": 549900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "storage tope para creators",
+      "verdict": "SSD NVMe Samsung 990 PRO 1TB de Samsung está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: almacenamiento NVMe/SSD · 1TB · PCIe 4.0 · hasta 7450MB/s. Perfil técnico: storage tope para creators.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: almacenamiento NVMe/SSD",
+        "1TB",
+        "PCIe 4.0",
+        "hasta 7450MB/s"
+      ],
+      "filterSpecs": {
+        "componentType": "storage"
+      },
+      "image": "/products/samsung-990-pro-1tb.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "corsair-vengeance-32gb-5600",
+      "name": "Memoria RAM Corsair Vengeance 32GB (2x16) DDR5-5600",
+      "brand": "Corsair",
+      "category": "componentes",
+      "price": 499900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "kit dual channel gaming/creación",
+      "verdict": "Memoria RAM Corsair Vengeance 32GB (2x16) DDR5-5600 de Corsair está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: memoria RAM · 32GB DDR5 · 5600MT/s · Dual channel. Perfil técnico: kit dual channel gaming/creación.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: memoria RAM",
+        "32GB DDR5",
+        "5600MT/s",
+        "Dual channel"
+      ],
+      "filterSpecs": {
+        "componentType": "ram"
+      },
+      "image": "/products/corsair-vengeance-32gb-5600.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "kingston-fury-16gb-3200",
+      "name": "Memoria RAM Kingston Fury Beast 16GB (2x8) DDR4-3200",
+      "brand": "Kingston",
+      "category": "componentes",
+      "price": 249900,
+      "usageProfile": "general",
+      "certainty": "alto",
+      "certaintyProfile": "upgrade DDR4 clásico",
+      "verdict": "Memoria RAM Kingston Fury Beast 16GB (2x8) DDR4-3200 de Kingston está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: memoria RAM · 16GB DDR4 · 3200MHz. Perfil técnico: upgrade DDR4 clásico.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: memoria RAM",
+        "16GB DDR4",
+        "3200MHz"
+      ],
+      "filterSpecs": {
+        "componentType": "ram"
+      },
+      "image": "/products/kingston-fury-16gb-3200.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "msi-b650m-gaming-wifi",
+      "name": "Board MSI B650M Gaming WiFi",
+      "brand": "MSI",
+      "category": "componentes",
+      "price": 899900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "AM5 micro-ATX",
+      "verdict": "Board MSI B650M Gaming WiFi de MSI está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: placa base · AMD B650 · WiFi · mATX. Perfil técnico: AM5 micro-ATX.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: placa base",
+        "AMD B650",
+        "WiFi",
+        "mATX"
+      ],
+      "filterSpecs": {
+        "componentType": "motherboard"
+      },
+      "image": "/products/msi-b650m-gaming-wifi.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "gigabyte-b760m-ds3h",
+      "name": "Board Gigabyte B760M DS3H DDR4",
+      "brand": "Gigabyte",
+      "category": "componentes",
+      "price": 649900,
+      "usageProfile": "general",
+      "certainty": "medio",
+      "certaintyProfile": "Intel 12/13/14 gen entrada",
+      "verdict": "Board Gigabyte B760M DS3H DDR4 de Gigabyte está listo para integrar en tu build con especificación clara y margen de desempeño.\n\nEspecificación destacada: Tipo: placa base · Intel B760 · DDR4 · mATX. Perfil técnico: Intel 12/13/14 gen entrada.\n\nDisponible para retiro o envío. Documentación de conectores y potencia incluida en la ficha.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Tipo: placa base",
+        "Intel B760",
+        "DDR4",
+        "mATX"
+      ],
+      "filterSpecs": {
+        "componentType": "motherboard"
+      },
+      "image": "/products/gigabyte-b760m-ds3h.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-c922-pro",
+      "name": "Webcam Logitech C922 Pro Stream",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 449900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "streaming 1080p60",
+      "verdict": "Webcam Logitech C922 Pro Stream de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no · 1080p60 · Autofocus · Tripod-ready. Perfil técnico: streaming 1080p60.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no",
+        "1080p60",
+        "Autofocus",
+        "Tripod-ready"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/logitech-c922-pro.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-streamcam",
+      "name": "Webcam Logitech StreamCam",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 599900,
+      "usageProfile": "creator",
+      "certainty": "alto",
+      "certaintyProfile": "USB-C streaming vertical",
+      "verdict": "Webcam Logitech StreamCam de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no · 1080p60 · USB-C · Modo vertical. Perfil técnico: USB-C streaming vertical.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no",
+        "1080p60",
+        "USB-C",
+        "Modo vertical"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/logitech-streamcam.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "microsoft-lifecam-hd-3000",
+      "name": "Webcam Microsoft LifeCam HD-3000",
+      "brand": "Microsoft",
+      "category": "webcams",
+      "price": 149900,
+      "usageProfile": "office",
+      "certainty": "medio",
+      "certaintyProfile": "meetings básicas",
+      "verdict": "Webcam Microsoft LifeCam HD-3000 de Microsoft ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: HD 720p · HDR: no · USB-A. Perfil técnico: meetings básicas.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: HD 720p",
+        "HDR: no",
+        "USB-A"
+      ],
+      "filterSpecs": {
+        "maxResolution": "720p",
+        "hdr": false
+      },
+      "image": "/products/microsoft-lifecam-hd-3000.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "razer-kiyo-x",
+      "name": "Webcam Razer Kiyo X",
+      "brand": "Razer",
+      "category": "webcams",
+      "price": 399900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "streaming sin ring light",
+      "verdict": "Webcam Razer Kiyo X de Razer ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no · 1080p30 · FOV ajustable. Perfil técnico: streaming sin ring light.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no",
+        "1080p30",
+        "FOV ajustable"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/razer-kiyo-x.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-c505e",
+      "name": "Webcam Logitech C505e",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 219900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "home office económico largo cable",
+      "verdict": "Webcam Logitech C505e de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: HD 720p · HDR: no · Cable 2m. Perfil técnico: home office económico largo cable.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: HD 720p",
+        "HDR: no",
+        "Cable 2m"
+      ],
+      "filterSpecs": {
+        "maxResolution": "720p",
+        "hdr": false
+      },
+      "image": "/products/logitech-c505e.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "dell-wb3023",
+      "name": "Webcam Dell UltraSharp WB3023",
+      "brand": "Dell",
+      "category": "webcams",
+      "price": 899900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "imagen corporativa 2K",
+      "verdict": "Webcam Dell UltraSharp WB3023 de Dell ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: QHD 1440p · HDR: sí · HDR · Windows Hello. Perfil técnico: imagen corporativa 2K.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: QHD 1440p",
+        "HDR: sí",
+        "HDR",
+        "Windows Hello"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1440p",
+        "hdr": true
+      },
+      "image": "/products/dell-wb3023.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-brio-101",
+      "name": "Webcam Logitech Brio 101",
+      "brand": "Logitech",
+      "category": "webcams",
+      "price": 189900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "compacta FHD básica",
+      "verdict": "Webcam Logitech Brio 101 de Logitech ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no · Compacta · USB-A. Perfil técnico: compacta FHD básica.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no",
+        "Compacta",
+        "USB-A"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/logitech-brio-101.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hp-320-fhd",
+      "name": "Webcam HP 320 FHD",
+      "brand": "HP",
+      "category": "webcams",
+      "price": 179900,
+      "usageProfile": "office",
+      "certainty": "medio",
+      "certaintyProfile": "meets HP ecosystem",
+      "verdict": "Webcam HP 320 FHD de HP ofrece captura limpia y listo-para-conectar en reuniones, clases o streaming.\n\nEspecificación destacada: Captura: Full HD 1080p · HDR: no · Clip universal. Perfil técnico: meets HP ecosystem.\n\nPlug and play en la mayoría de laptops y PCs. En stock para entrega inmediata.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Captura: Full HD 1080p",
+        "HDR: no",
+        "Clip universal"
+      ],
+      "filterSpecs": {
+        "maxResolution": "1080p",
+        "hdr": false
+      },
+      "image": "/products/hp-320-fhd.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hyperx-cloud-stinger-2",
+      "name": "Diadema HyperX Cloud Stinger 2",
+      "brand": "HyperX",
+      "category": "audio",
+      "price": 199900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "headset gaming de entrada",
+      "verdict": "Diadema HyperX Cloud Stinger 2 de HyperX equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · Estéreo · Micrófono flip · 3.5mm. Perfil técnico: headset gaming de entrada.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "Estéreo",
+        "Micrófono flip",
+        "3.5mm"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/hyperx-cloud-stinger-2.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-g733",
+      "name": "Diadema Logitech G733 Lightspeed",
+      "brand": "Logitech",
+      "category": "audio",
+      "price": 699900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "wireless RGB gaming",
+      "verdict": "Diadema Logitech G733 Lightspeed de Logitech equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: inalámbrica · Micrófono: integrado · Lightspeed · RGB · Batería larga. Perfil técnico: wireless RGB gaming.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: inalámbrica",
+        "Micrófono: integrado",
+        "Lightspeed",
+        "RGB",
+        "Batería larga"
+      ],
+      "filterSpecs": {
+        "connection": "wireless",
+        "hasMicrophone": true
+      },
+      "image": "/products/logitech-g733.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "razer-blackshark-v2-x",
+      "name": "Diadema Razer BlackShark V2 X",
+      "brand": "Razer",
+      "category": "audio",
+      "price": 249900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "competitive audio cableado",
+      "verdict": "Diadema Razer BlackShark V2 X de Razer equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · 7.1 virtual · Micrófono cardioide · 3.5mm. Perfil técnico: competitive audio cableado.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "7.1 virtual",
+        "Micrófono cardioide",
+        "3.5mm"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/razer-blackshark-v2-x.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-zone-wired",
+      "name": "Diadema Logitech Zone Wired",
+      "brand": "Logitech",
+      "category": "audio",
+      "price": 449900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "oficina con cancelación de ruido",
+      "verdict": "Diadema Logitech Zone Wired de Logitech equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · Noise-canceling mic · Office certified. Perfil técnico: oficina con cancelación de ruido.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "Noise-canceling mic",
+        "Office certified"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/logitech-zone-wired.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hyperx-cloud-iii",
+      "name": "Diadema HyperX Cloud III",
+      "brand": "HyperX",
+      "category": "audio",
+      "price": 449900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "confort largo deadline + game",
+      "verdict": "Diadema HyperX Cloud III de HyperX equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · Memory foam · Mic detachable · USB + 3.5mm. Perfil técnico: confort largo deadline + game.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "Memory foam",
+        "Mic detachable",
+        "USB + 3.5mm"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/hyperx-cloud-iii.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "microsoft-modern-usb-headset",
+      "name": "Diadema Microsoft Modern USB Headset",
+      "brand": "Microsoft",
+      "category": "audio",
+      "price": 329900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "Teams certified",
+      "verdict": "Diadema Microsoft Modern USB Headset de Microsoft equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · USB-A · Teams certified · Boom mic. Perfil técnico: Teams certified.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "USB-A",
+        "Teams certified",
+        "Boom mic"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/microsoft-modern-usb-headset.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-h390-bulk",
+      "name": "Diadema Logitech H390 USB (oficina)",
+      "brand": "Logitech",
+      "category": "audio",
+      "price": 159900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "call center / estudio",
+      "verdict": "Diadema Logitech H390 USB (oficina) de Logitech equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: cableada · Micrófono: integrado · USB · Micrófono noise-reducing. Perfil técnico: call center / estudio.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: cableada",
+        "Micrófono: integrado",
+        "USB",
+        "Micrófono noise-reducing"
+      ],
+      "filterSpecs": {
+        "connection": "wired",
+        "hasMicrophone": true
+      },
+      "image": "/products/logitech-h390-bulk.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "razer-barracuda-x",
+      "name": "Diadema Razer Barracuda X",
+      "brand": "Razer",
+      "category": "audio",
+      "price": 549900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "multiplataforma wireless",
+      "verdict": "Diadema Razer Barracuda X de Razer equilibra claridad de voz, comodidad y control directo para sesiones largas.\n\nEspecificación destacada: Conexión: inalámbrica · Micrófono: integrado · Wireless 2.4G · Bluetooth · Multiplataforma. Perfil técnico: multiplataforma wireless.\n\nListo para trabajar o jugar desde el primer uso. Inventario disponible.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conexión: inalámbrica",
+        "Micrófono: integrado",
+        "Wireless 2.4G",
+        "Bluetooth",
+        "Multiplataforma"
+      ],
+      "filterSpecs": {
+        "connection": "wireless",
+        "hasMicrophone": true
+      },
+      "image": "/products/razer-barracuda-x.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-g502-x",
+      "name": "Mouse Logitech G502 X",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 349900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "FPS/MOBA con peso tunable",
+      "verdict": "Mouse Logitech G502 X de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Iluminación: RGB · Peso: ajustable · Sensor HERO. Perfil técnico: FPS/MOBA con peso tunable.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Iluminación: RGB",
+        "Peso: ajustable",
+        "Sensor HERO"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": true,
+        "adjustableWeight": true
+      },
+      "image": "/products/logitech-g502-x.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-g-pro-x-superlight",
+      "name": "Mouse Logitech G Pro X Superlight",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 599900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "esports ultraliviano",
+      "verdict": "Mouse Logitech G Pro X Superlight de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · LIGHTSPEED · <63g · Sin RGB. Perfil técnico: esports ultraliviano.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "LIGHTSPEED",
+        "<63g",
+        "Sin RGB"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-g-pro-x-superlight.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "razer-deathadder-v3",
+      "name": "Mouse Razer DeathAdder V3",
+      "brand": "Razer",
+      "category": "mouses",
+      "price": 449900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "ergonómico competitive",
+      "verdict": "Mouse Razer DeathAdder V3 de Razer aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Focus Pro 30K · Ergonómico · Cableado. Perfil técnico: ergonómico competitive.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Focus Pro 30K",
+        "Ergonómico",
+        "Cableado"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/razer-deathadder-v3.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-mx-master-3s",
+      "name": "Mouse Logitech MX Master 3S",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 499900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "productividad pro",
+      "verdict": "Mouse Logitech MX Master 3S de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · MagSpeed · Quiet clicks · Multi-device. Perfil técnico: productividad pro.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "MagSpeed",
+        "Quiet clicks",
+        "Multi-device"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-mx-master-3s.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-m280",
+      "name": "Mouse Logitech M280 Wireless",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 79900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "básico confiable",
+      "verdict": "Mouse Logitech M280 Wireless de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · Wireless · Batería larga. Perfil técnico: básico confiable.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "Wireless",
+        "Batería larga"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-m280.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "razer-viper-v2-pro",
+      "name": "Mouse Razer Viper V2 Pro",
+      "brand": "Razer",
+      "category": "mouses",
+      "price": 649900,
+      "usageProfile": "gaming",
+      "certainty": "condicionado",
+      "certaintyProfile": "ambidiestro pro wireless",
+      "verdict": "Mouse Razer Viper V2 Pro de Razer aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · 59g · Wireless Focus Pro · Ambidiestro. Perfil técnico: ambidiestro pro wireless.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "59g",
+        "Wireless Focus Pro",
+        "Ambidiestro"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/razer-viper-v2-pro.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "microsoft-sculpt-ergonomic-mouse",
+      "name": "Mouse Microsoft Sculpt Ergonomic",
+      "brand": "Microsoft",
+      "category": "mouses",
+      "price": 189900,
+      "usageProfile": "office",
+      "certainty": "medio",
+      "certaintyProfile": "confort muñeca oficina",
+      "verdict": "Mouse Microsoft Sculpt Ergonomic de Microsoft aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · Ergonómico · Windows thumb button. Perfil técnico: confort muñeca oficina.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "Ergonómico",
+        "Windows thumb button"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/microsoft-sculpt-ergonomic-mouse.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "hyperx-pulsefire-haste-2",
+      "name": "Mouse HyperX Pulsefire Haste 2",
+      "brand": "HyperX",
+      "category": "mouses",
+      "price": 279900,
+      "usageProfile": "gaming",
+      "certainty": "alto",
+      "certaintyProfile": "ultralight cableado",
+      "verdict": "Mouse HyperX Pulsefire Haste 2 de HyperX aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Iluminación: RGB · ~61g · Honeycomb · Cable flexible. Perfil técnico: ultralight cableado.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Iluminación: RGB",
+        "~61g",
+        "Honeycomb",
+        "Cable flexible"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": true,
+        "adjustableWeight": false
+      },
+      "image": "/products/hyperx-pulsefire-haste-2.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "logitech-signature-m650",
+      "name": "Mouse Logitech Signature M650",
+      "brand": "Logitech",
+      "category": "mouses",
+      "price": 129900,
+      "usageProfile": "office",
+      "certainty": "alto",
+      "certaintyProfile": "oficina silent click",
+      "verdict": "Mouse Logitech Signature M650 de Logitech aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: inalámbrica · Silent clicks · Logi Bolt · Thumb buttons. Perfil técnico: oficina silent click.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: inalámbrica",
+        "Silent clicks",
+        "Logi Bolt",
+        "Thumb buttons"
+      ],
+      "filterSpecs": {
+        "wireless": true,
+        "rgb": false,
+        "adjustableWeight": false
+      },
+      "image": "/products/logitech-signature-m650.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "red-dragon-m711",
+      "name": "Mouse Redragon M711 Cobra",
+      "brand": "Red Dragon",
+      "category": "mouses",
+      "price": 119900,
+      "usageProfile": "gaming",
+      "certainty": "medio",
+      "certaintyProfile": "RGB gaming presupuesto",
+      "verdict": "Mouse Redragon M711 Cobra de Red Dragon aporta precisión de sensor y ergonomía para control fino durante horas de uso.\n\nEspecificación destacada: Conectividad: cableada · Iluminación: RGB · 7 botones · Software Redragon. Perfil técnico: RGB gaming presupuesto.\n\nPrecisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Conectividad: cableada",
+        "Iluminación: RGB",
+        "7 botones",
+        "Software Redragon"
+      ],
+      "filterSpecs": {
+        "wireless": false,
+        "rgb": true,
+        "adjustableWeight": false
+      },
+      "image": "/products/red-dragon-m711.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "epson-tm-t20iii",
+      "name": "Impresora térmica Epson TM-T20III",
+      "brand": "Epson",
+      "category": "impresion",
+      "price": 899900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "POS retail confiable",
+      "verdict": "Impresora térmica Epson TM-T20III de Epson está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB · Alta durabilidad. Perfil técnico: POS retail confiable.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "recommended",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB",
+        "Alta durabilidad"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/epson-tm-t20iii.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "epson-tm-m30ii",
+      "name": "Impresora térmica Epson TM-m30II",
+      "brand": "Epson",
+      "category": "impresion",
+      "price": 1199900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "POS compacto moderno",
+      "verdict": "Impresora térmica Epson TM-m30II de Epson está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB · Compacta. Perfil técnico: POS compacto moderno.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB",
+        "Compacta"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/epson-tm-m30ii.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "star-mcp31",
+      "name": "Impresora térmica Star Micronics mC-Print3",
+      "brand": "Star",
+      "category": "impresion",
+      "price": 1099900,
+      "usageProfile": "business",
+      "certainty": "medio",
+      "certaintyProfile": "POS cloud / tablet",
+      "verdict": "Impresora térmica Star Micronics mC-Print3 de Star está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: ETHERNET · LAN/USB · CloudPOS friend. Perfil técnico: POS cloud / tablet.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: ETHERNET",
+        "LAN/USB",
+        "CloudPOS friend"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "ethernet"
+      },
+      "image": "/products/star-mcp31.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "bixolon-srp-330ii",
+      "name": "Impresora térmica Bixolon SRP-330II",
+      "brand": "Bixolon",
+      "category": "impresion",
+      "price": 799900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "tickets 80mm robusta",
+      "verdict": "Impresora térmica Bixolon SRP-330II de Bixolon está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB · Alta velocidad. Perfil técnico: tickets 80mm robusta.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB",
+        "Alta velocidad"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/bixolon-srp-330ii.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "epson-tm-t88vii",
+      "name": "Impresora térmica Epson TM-T88VII",
+      "brand": "Epson",
+      "category": "impresion",
+      "price": 1499900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "alto volumen food service",
+      "verdict": "Impresora térmica Epson TM-T88VII de Epson está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB · Alto volumen · Multi-interface. Perfil técnico: alto volumen food service.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "anchor",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB",
+        "Alto volumen",
+        "Multi-interface"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/epson-tm-t88vii.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "rongta-rp326",
+      "name": "Impresora térmica Rongta RP326",
+      "brand": "Rongta",
+      "category": "impresion",
+      "price": 449900,
+      "usageProfile": "business",
+      "certainty": "medio",
+      "certaintyProfile": "POS económico 80mm",
+      "verdict": "Impresora térmica Rongta RP326 de Rongta está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 80 mm · Interfaz: USB · Auto-cutter. Perfil técnico: POS económico 80mm.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 80 mm",
+        "Interfaz: USB",
+        "Auto-cutter"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 80,
+        "interfaceType": "usb"
+      },
+      "image": "/products/rongta-rp326.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "zebra-zd220",
+      "name": "Impresora de etiquetas Zebra ZD220",
+      "brand": "Zebra",
+      "category": "impresion",
+      "price": 1299900,
+      "usageProfile": "business",
+      "certainty": "alto",
+      "certaintyProfile": "etiquetas inventario",
+      "verdict": "Impresora de etiquetas Zebra ZD220 de Zebra está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 100 mm · Interfaz: USB · Térmica directa · 4\". Perfil técnico: etiquetas inventario.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 100 mm",
+        "Interfaz: USB",
+        "Térmica directa",
+        "4\""
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 100,
+        "interfaceType": "usb"
+      },
+      "image": "/products/zebra-zd220.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    },
+    {
+      "slug": "at-pos58-mini",
+      "name": "Impresora térmica AT POS58 Mini",
+      "brand": "AT",
+      "category": "impresion",
+      "price": 289900,
+      "usageProfile": "business",
+      "certainty": "medio",
+      "certaintyProfile": "ticket 58mm compacto",
+      "verdict": "Impresora térmica AT POS58 Mini de AT está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.\n\nEspecificación destacada: Ancho de papel: 58 mm · Interfaz: USB · Compacta. Perfil técnico: ticket 58mm compacto.\n\nEquipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "variant": "standard",
+      "forWho": [],
+      "notForWho": [],
+      "specsHighlight": [
+        "Ancho de papel: 58 mm",
+        "Interfaz: USB",
+        "Compacta"
+      ],
+      "filterSpecs": {
+        "paperWidthMm": 58,
+        "interfaceType": "usb"
+      },
+      "image": "/products/at-pos58-mini.jpg",
+      "gallery": [],
+      "compatibleWith": [],
+      "combo": null
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# Este no es el Next.js “clásico”
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+Esta versión tiene cambios incompatibles: APIs, convenciones y estructura
+pueden diferir de lo que conoces. Lee la guía en `node_modules/next/dist/docs/`
+antes de escribir código. Respeta avisos de deprecación.
 <!-- END:nextjs-agent-rules -->

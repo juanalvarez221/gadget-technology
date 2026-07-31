@@ -1,135 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Bot } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { fadeUp, staggerContainer } from "@/lib/animations";
-import { products } from "@/data/products";
-import { HeroVisual } from "./HeroVisual";
-
-const SUBTITLE = "Gadget revisó cada equipo del catálogo. Vos elegís con criterio, no con marketing.";
-
-function Typewriter() {
-  const reduceMotion = useReducedMotion();
-  const words = SUBTITLE.split(" ");
-
-  if (reduceMotion) {
-    return <>{SUBTITLE}</>;
-  }
-
-  return (
-    <motion.span
-      initial="hidden"
-      animate="visible"
-      variants={{ visible: { transition: { staggerChildren: 0.05, delayChildren: 0.4 } } }}
-    >
-      {words.map((word, i) => (
-        <motion.span
-          key={`${word}-${i}`}
-          variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
-          transition={{ duration: 0.25 }}
-        >
-          {word}{" "}
-        </motion.span>
-      ))}
-    </motion.span>
-  );
-}
+import { HeroVideoBackground } from "./HeroVideoBackground";
+import { TrustBanner } from "./TrustBanner";
 
 export function HeroSection() {
-  const catalogCount = products.length;
-
   return (
-    <section className="relative flex min-h-[calc(100vh-4.75rem)] items-center overflow-hidden">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 70% 60% at 50% -10%, rgba(245,196,0,0.07) 0%, transparent 65%)",
-        }}
-        aria-hidden
-      />
+    <section
+      id="hero-banner"
+      className="relative -mt-[calc(4.75rem+env(safe-area-inset-top,0px))] flex min-h-[100svh] flex-col overflow-x-clip md:min-h-[100dvh]"
+    >
+      <HeroVideoBackground />
 
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_0.85fr] lg:gap-10 lg:px-8 lg:py-0">
-        <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
-          <motion.div
-            variants={fadeUp}
-            className="inline-flex items-center gap-2 rounded-full border border-gt-border-accent bg-gt-yellow-glow px-3 py-1"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-gt-yellow pulse-dot" />
-            <span className="text-xs font-medium text-gt-yellow">
-              Catálogo curado · Medellín → toda Colombia
-            </span>
-          </motion.div>
-
-          <motion.h1
-            variants={fadeUp}
-            className="mt-6 font-display font-extrabold text-foreground"
-            style={{
-              fontSize: "clamp(2.4rem, 5vw, 4.2rem)",
-              lineHeight: 1.08,
-              letterSpacing: "-0.03em",
-            }}
-          >
-            No necesitás el gadget
-            <br />
-            más caro.
-            <br />
-            Necesitás <span className="text-gt-yellow">el correcto.</span>
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 min-h-0 items-center px-4 pt-[calc(4.75rem+0.5rem)] pb-[clamp(0.75rem,2dvh,1.25rem)] sm:px-6 lg:px-8">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainer}
+          className="max-w-3xl py-6 sm:py-8"
+        >
+          <motion.h1 variants={fadeUp} className="type-display text-foreground">
+            El gadget <span className="text-gt-yellow">correcto</span> lo cambia todo.
           </motion.h1>
 
-          <motion.p
+          <motion.div
             variants={fadeUp}
-            className="mt-6 max-w-[460px] text-[1.1rem] leading-relaxed text-gt-text-secondary"
+            className="mt-8 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center"
           >
-            <Typewriter />
-          </motion.p>
-
-          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center gap-4 text-sm">
-            <span className="font-mono font-bold text-gt-yellow">
-              {catalogCount} productos en catálogo
-            </span>
-            <span className="text-gt-text-muted" aria-hidden>
-              ·
-            </span>
-            <span className="text-gt-text-secondary">Asesoría por WhatsApp</span>
-            <span className="text-gt-text-muted" aria-hidden>
-              ·
-            </span>
-            <span className="text-gt-text-secondary">Envíos desde Medellín</span>
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/catalog"
-              className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-gt-yellow px-7 py-3.5 font-bold text-gt-bg transition-all duration-200 hover:scale-[1.02] hover:bg-gt-yellow-hover hover:shadow-[0_0_30px_rgba(245,196,0,0.45)]"
+              className="group inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gt-yellow px-6 py-3.5 text-sm font-bold tracking-tight text-gt-bg transition-[transform,background-color,box-shadow] duration-200 ease-out touch-manipulation hover:bg-gt-yellow-hover hover:shadow-[0_0_32px_rgba(245,196,0,0.4)] active:scale-[0.98] sm:w-auto sm:px-7 sm:py-4"
             >
-              Ver los {catalogCount} equipos
-              <ArrowRight className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-1" />
+              Ver catálogo
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="/advisor"
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-gt-border-accent px-7 py-3.5 font-semibold text-foreground transition-all duration-200 hover:border-gt-yellow hover:bg-gt-yellow-glow hover:text-gt-yellow"
+              className="group inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-gt-border-accent bg-gt-bg/40 px-6 py-3.5 text-sm font-semibold tracking-tight text-foreground backdrop-blur-sm transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out touch-manipulation hover:border-gt-yellow/50 hover:bg-gt-surface/80 hover:shadow-[0_0_24px_rgba(245,196,0,0.12)] active:scale-[0.98] sm:w-auto sm:px-7 sm:py-4"
             >
-              <Bot className="h-[18px] w-[18px] text-gt-yellow" />
-              Hablar con Gadget
+              Asesoría del Inspector
+              <MessageCircle className="h-4 w-4 text-gt-yellow transition-transform duration-200 ease-out group-hover:scale-105" />
             </Link>
           </motion.div>
-
-          <motion.p variants={fadeUp} className="mt-4 text-xs text-gt-text-muted">
-            Sin registro. Sin complicaciones. Solo la tecnología que necesitás.
-          </motion.p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-          className="mx-auto w-full max-w-[460px] lg:max-w-none"
-        >
-          <HeroVisual />
         </motion.div>
       </div>
+
+      <TrustBanner embedded />
     </section>
   );
 }

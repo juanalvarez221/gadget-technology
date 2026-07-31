@@ -7,8 +7,8 @@ interface GadgetLogoProps {
   priority?: boolean;
 }
 
-/** Alturas objetivo; ancho derivado del ratio 1:1 del asset oficial */
-const heights = { sm: 40, md: 48, lg: 56 } as const;
+/** Alturas objetivo; en header se sobreescriben con utilidades Tailwind si hace falta */
+const heights = { sm: 40, md: 52, lg: 64 } as const;
 
 export function GadgetLogo({ className, size = "md", priority = false }: GadgetLogoProps) {
   const height = heights[size];
@@ -17,11 +17,13 @@ export function GadgetLogo({ className, size = "md", priority = false }: GadgetL
     <Image
       src="/gadget-logo.png"
       alt="Gadget Technology"
-      width={500}
-      height={500}
+      width={1024}
+      height={1024}
       priority={priority}
+      loading={priority ? "eager" : undefined}
+      sizes={`${height}px`}
       className={cn("w-auto shrink-0 object-contain", className)}
-      style={{ height }}
+      style={className?.includes("h-") ? undefined : { height }}
     />
   );
 }

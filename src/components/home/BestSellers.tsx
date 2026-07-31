@@ -1,53 +1,74 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
-import { ProductCard } from "@/components/catalog/ProductCard";
-import { fadeUp, staggerContainer, VIEWPORT } from "@/lib/animations";
-import { getRecommendedByGadget } from "@/data/products";
+import { ArrowRight, TrendingUp } from "lucide-react";
+import { ProductCarousel } from "@/components/home/ProductCarousel";
+import {
+  HomeSectionBody,
+  HomeSectionHeader,
+  HomeViewportSection,
+} from "@/components/home/HomeViewportSection";
+import { fadeUp, VIEWPORT } from "@/lib/animations";
+import { getFeaturedCarouselProducts } from "@/data/products";
 
 export function BestSellers() {
-  const items = getRecommendedByGadget(4);
+  const items = useMemo(() => getFeaturedCarouselProducts(), []);
 
   return (
-    <section className="relative z-10 px-4 py-20 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-gt-yellow">
-              // SELECCIÓN GADGET
-            </p>
-            <h2 className="mt-2 font-display text-[2rem] font-bold text-foreground">
-              Recomendados por Gadget
-            </h2>
-            <p className="mt-2 max-w-xl text-gt-text-secondary">
-              Equipos que Gadget validó para usos concretos — no los más caros del catálogo.
-            </p>
-          </div>
-          <Link
-            href="/catalog"
-            className="hidden cursor-pointer items-center gap-1.5 rounded-lg border border-gt-border px-4 py-2 text-sm text-gt-text-secondary transition-all duration-200 hover:border-gt-yellow hover:text-gt-yellow sm:inline-flex"
-          >
-            Ver catálogo
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
+    <HomeViewportSection innerClassName="max-w-7xl">
+      <HomeSectionHeader>
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={VIEWPORT}
-          variants={staggerContainer}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          variants={fadeUp}
+          className="flex flex-wrap items-end justify-between gap-4 sm:gap-6"
         >
-          {items.map((product, i) => (
-            <motion.div key={product.slug} variants={fadeUp}>
-              <ProductCard product={product} index={i} />
-            </motion.div>
-          ))}
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-gt-border-accent bg-gt-yellow-glow px-3 py-1">
+              <TrendingUp className="h-3.5 w-3.5 text-gt-yellow" />
+              <span className="type-kicker text-gt-yellow">
+                Más vendidos
+              </span>
+            </div>
+            <h2
+              className="mt-3 font-display font-bold leading-tight text-foreground sm:mt-4"
+              style={{ fontSize: "clamp(1.65rem, 3.8dvh, 2.25rem)" }}
+            >
+              Si dudás, empezá por{" "}
+              <span className="text-gt-yellow">lo que más se vende</span>
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/catalog"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-gt-border px-4 py-2.5 text-sm text-gt-text-secondary transition-all duration-200 hover:border-gt-yellow hover:text-gt-yellow"
+            >
+              Ver catálogo
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </motion.div>
-      </div>
-    </section>
+      </HomeSectionHeader>
+
+      <HomeSectionBody className="pt-2">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT}
+          variants={fadeUp}
+          className="w-full"
+        >
+          <ProductCarousel
+            products={items}
+            ariaLabel="Productos más vendidos"
+            className="w-full"
+          />
+        </motion.div>
+      </HomeSectionBody>
+    </HomeViewportSection>
   );
 }

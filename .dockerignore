@@ -1,0 +1,16 @@
+# Imagen Docker: qué excluir del contexto de build (acelera y evita secretos).
+node_modules
+.next
+.git
+.env.local
+.env.production
+coverage
+playwright-report
+test-results
+*.md
+.cursor
+.agents
+.codex
+.impeccable
+agent-transcripts
+supabase/.temp

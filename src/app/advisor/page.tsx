@@ -1,21 +1,25 @@
+import type { Metadata } from "next";
 import { PageShell } from "@/components/shared/PageShell";
-import { SectionHeader } from "@/components/shared/SectionHeader";
 import { AdvisorPanel } from "@/components/advisor/AdvisorPanel";
+import { SITE_NAME } from "@/lib/constants";
 
-export const metadata = {
-  title: "Asesórate con Gadget",
-  description: "Chatea con Gadget, tu asesor tecnológico experto. Dile qué necesitas y tu presupuesto, y te dice qué comprar.",
+const DESCRIPTION = `Consultá al Inspector de ${SITE_NAME}: filtra el catálogo según tu uso y presupuesto.`;
+
+export const metadata: Metadata = {
+  title: "Asesoría del Inspector",
+  description: DESCRIPTION,
+  alternates: { canonical: "/advisor" },
+  openGraph: {
+    title: `Asesoría del Inspector | ${SITE_NAME}`,
+    description: DESCRIPTION,
+    url: "/advisor",
+  },
 };
 
 export default function AdvisorPage() {
   return (
     <PageShell>
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <SectionHeader
-          badge="Chatea con Gadget"
-          title="Asesórate con Gadget antes de comprar."
-          description="Cuéntale a Gadget qué estás buscando, cuánto quieres invertir y para qué lo necesitas. Te recomienda el equipo correcto — como un experto de confianza, no un bot genérico."
-        />
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <AdvisorPanel />
       </div>
     </PageShell>

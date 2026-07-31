@@ -2,157 +2,228 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Bot, ArrowRight, CheckCircle, Shield, Clock } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Brain,
+  Filter,
+  GitCompareArrows,
+  Headphones,
+  PackagePlus,
+} from "lucide-react";
 import { fadeUp, staggerContainer, VIEWPORT } from "@/lib/animations";
+import { InspectorAvatar } from "@/components/shared/InspectorAvatar";
+import { CapabilityDemoDialog } from "@/components/home/CapabilityDemoDialog";
+import { HomeViewportSection } from "@/components/home/HomeViewportSection";
+import { AGENT_INVITES, AGENT_NAME } from "@/lib/constants";
+import type { CapabilityId } from "@/data/capabilityDemos";
+import { cn } from "@/lib/cn";
 
-const chips = ["Gaming", "Home office", "Diseño gráfico", "Edición de video", "Estudiante"];
-
-const capabilities = [
-  "Comparar specs entre modelos similares",
-  "Filtrar por presupuesto y uso real",
-  "Identificar el mejor momento para comprar",
-  "Elegir periféricos compatibles",
+const capabilities: { label: CapabilityId; icon: typeof Brain }[] = [
+  { label: "Entender", icon: Brain },
+  { label: "Asesorar", icon: BadgeCheck },
+  { label: "Comparar", icon: GitCompareArrows },
+  { label: "Filtrar", icon: Filter },
+  { label: "Complementar", icon: PackagePlus },
+  { label: "Atender", icon: Headphones },
 ];
 
 export function GadgetAdvisor() {
-  const [active, setActive] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+  const [activeCapability, setActiveCapability] = useState<CapabilityId | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [demoKey, setDemoKey] = useState(0);
+
+  const handleCapabilityClick = (label: CapabilityId) => {
+    if (modalOpen && activeCapability === label) {
+      setDemoKey((k) => k + 1);
+      return;
+    }
+    setActiveCapability(label);
+    setDemoKey((k) => k + 1);
+    setModalOpen(true);
+  };
+
+  const handleModalChange = (open: boolean) => {
+    setModalOpen(open);
+  };
 
   return (
-    <section className="relative z-10 px-4 py-20 sm:px-6 lg:px-8">
-      <motion.div
-        initial="hidden"
-        whileInView="visible"
-        viewport={VIEWPORT}
-        variants={staggerContainer}
-        className="mx-auto max-w-7xl"
+    <>
+      <HomeViewportSection
+        id="inspector"
+        innerClassName="max-w-7xl justify-center px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
-        <div className="relative overflow-hidden rounded-[20px] border border-gt-border-accent bg-gt-surface p-8 sm:p-12 lg:p-[60px]">
-          {/* Fondo decorativo interno */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 50% 80% at 100% 50%, rgba(245,196,0,0.05) 0%, transparent 60%)",
-            }}
-            aria-hidden
-          />
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT}
+          variants={staggerContainer}
+          className="my-auto w-full"
+        >
+          <div className="lab-card-glow animated-border relative overflow-hidden rounded-2xl border border-gt-border-accent p-4 sm:rounded-[20px] sm:p-6 lg:p-10 xl:p-12">
+            <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 45% 70% at 12% 50%, rgba(245,196,0,0.07) 0%, transparent 65%)",
+              }}
+              aria-hidden
+            />
 
-          {/* Watermark lupa + radar */}
-          <svg
-            className="pointer-events-none absolute -bottom-10 -right-10 h-[280px] w-[280px] select-none text-gt-yellow opacity-[0.04]"
-            viewBox="0 0 100 100"
-            fill="none"
-            aria-hidden
-          >
-            <circle cx="44" cy="44" r="30" stroke="currentColor" strokeWidth="3" />
-            <circle cx="44" cy="44" r="20" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M44 8v72M8 44h72" stroke="currentColor" strokeWidth="1" />
-            <path d="M66 66l26 26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-          </svg>
+            <div className="relative grid gap-6 sm:gap-8 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-10 xl:gap-12">
+              <div className="flex flex-col items-center text-center md:items-start md:text-left">
+                <motion.div variants={fadeUp} className="relative">
+                  <div
+                    className={cn(
+                      "absolute -inset-3 rounded-full border border-gt-yellow/15",
+                      !reduceMotion && "inspector-fab-orbit"
+                    )}
+                    aria-hidden
+                  />
+                  <InspectorAvatar
+                    size="xl"
+                    className="relative h-[72px] w-[72px] shadow-[0_16px_48px_rgba(0,0,0,0.45)] sm:h-[88px] sm:w-[88px] lg:h-[96px] lg:w-[96px]"
+                  />
+                  <span
+                    className="absolute -bottom-1 -right-1 flex items-center gap-1.5 rounded-full border border-gt-border-accent bg-gt-surface-elevated px-2 py-0.5"
+                    aria-label="Agente disponible"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-gt-success pulse-dot" />
+                    <span className="type-kicker text-gt-text-secondary">
+                      Online
+                    </span>
+                  </span>
+                </motion.div>
 
-          <div className="relative grid gap-10 lg:grid-cols-[1.65fr_1fr]">
-            {/* Columna izquierda */}
-            <div>
-              <motion.div
-                variants={fadeUp}
-                className="inline-flex items-center gap-2 rounded-full border border-gt-border-accent bg-gt-yellow-glow px-3.5 py-1"
-              >
-                <Bot className="h-3.5 w-3.5 text-gt-yellow" />
-                <span className="font-mono text-[11px] text-gt-yellow">
-                  Gadget — Tu asesor tecnológico
-                </span>
-              </motion.div>
-
-              <motion.h2
-                variants={fadeUp}
-                className="mt-5 font-display text-[2.2rem] font-bold leading-[1.1] text-foreground"
-              >
-                Dinos para qué lo necesitas.
-                <br />
-                <span className="text-gt-yellow">Gadget filtra el ruido.</span>
-              </motion.h2>
-
-              <motion.p
-                variants={fadeUp}
-                className="mt-4 max-w-[420px] text-gt-text-secondary"
-              >
-                No un chatbot. No un formulario. Una conversación directa para que elijas con
-                criterio y sin arrepentimientos.
-              </motion.p>
-
-              {/* Input simulado */}
-              <motion.div variants={fadeUp} className="relative mt-6 max-w-xl">
-                <input
-                  type="text"
-                  readOnly
-                  placeholder="¿Para qué usarás el equipo? Ej: diseño, gaming, home office..."
-                  aria-label="Describe para qué usarás el equipo"
-                  className="h-[52px] w-full rounded-[10px] border border-gt-border bg-gt-bg pl-4 pr-[170px] text-sm text-foreground outline-none transition-colors placeholder:text-gt-text-muted focus-visible:border-gt-border-accent"
-                />
-                <Link
-                  href="/advisor"
-                  className="absolute right-1 top-1 inline-flex h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-gt-yellow px-4 font-bold text-gt-bg transition-all duration-200 hover:bg-gt-yellow-hover hover:shadow-[0_0_20px_rgba(245,196,0,0.4)]"
+                <motion.p
+                  variants={fadeUp}
+                  className="mt-4 type-kicker text-gt-yellow sm:mt-6"
                 >
-                  Preguntar a Gadget
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </motion.div>
+                  {"// Agente IA experto"}
+                </motion.p>
 
-              <motion.p variants={fadeUp} className="mt-3 text-xs text-gt-text-muted">
-                Sin registros. Sin spam. Gadget responde en minutos.
-              </motion.p>
+                <motion.h2
+                  variants={fadeUp}
+                  className="mt-2 font-display font-extrabold leading-none text-foreground"
+                  style={{
+                    fontSize: "clamp(1.75rem, 4.5dvh, 2.75rem)",
+                    letterSpacing: "-0.03em",
+                  }}
+                >
+                  {AGENT_NAME}
+                </motion.h2>
 
-              {/* Chips */}
-              <motion.div variants={fadeUp} className="mt-5 flex flex-wrap gap-2">
-                {chips.map((chip) => {
-                  const isActive = active === chip;
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => setActive(isActive ? null : chip)}
-                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs transition-all duration-150 ${
-                        isActive
-                          ? "border-gt-yellow bg-gt-yellow-glow text-gt-yellow"
-                          : "border-gt-border text-gt-text-secondary hover:border-gt-border-accent hover:bg-gt-yellow-ultra hover:text-gt-yellow"
-                      }`}
-                    >
-                      {chip}
-                    </button>
-                  );
-                })}
-              </motion.div>
-            </div>
+                <motion.p
+                  variants={fadeUp}
+                  className="type-kicker mt-2 max-w-[280px] text-gt-text-secondary sm:mt-3"
+                >
+                  Gadget Technology · Asesor inteligente
+                </motion.p>
 
-            {/* Columna derecha */}
-            <motion.div variants={fadeUp}>
-              <p className="text-sm font-medium text-gt-text-secondary">Gadget puede ayudarte a:</p>
-              <ul className="mt-4 space-y-3">
-                {capabilities.map((c) => (
-                  <li key={c} className="flex items-start gap-2.5">
-                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-gt-yellow" />
-                    <span className="text-sm text-foreground">{c}</span>
-                  </li>
-                ))}
-              </ul>
+                <motion.div
+                  variants={fadeUp}
+                  className="mt-4 flex flex-wrap justify-center gap-x-2 gap-y-1 type-kicker text-gt-text-muted sm:mt-6 sm:gap-x-3 sm:text-xs md:justify-start"
+                >
+                  <span>Sin costo</span>
+                  <span className="text-gt-border-accent" aria-hidden>
+                    ·
+                  </span>
+                  <span>Respuesta inmediata</span>
+                  <span className="text-gt-border-accent" aria-hidden>
+                    ·
+                  </span>
+                  <span>Sin registro</span>
+                </motion.div>
 
-              <div className="my-5 border-t border-gt-border" />
-
-              <div className="space-y-2.5">
-                <p className="flex items-center gap-2 text-xs text-gt-text-secondary">
-                  <Shield className="h-4 w-4 shrink-0" />
-                  Asesoría sin costo adicional
-                </p>
-                <p className="flex items-center gap-2 text-xs text-gt-text-secondary">
-                  <Clock className="h-4 w-4 shrink-0" />
-                  Respuesta en menos de 1 hora
-                </p>
+                <motion.div variants={fadeUp} className="mt-6 w-full max-w-xs sm:mt-8">
+                  <Link
+                    href="/advisor"
+                    className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gt-yellow px-5 text-sm font-bold text-gt-bg transition-[transform,background-color,box-shadow] duration-200 ease-out hover:bg-gt-yellow-hover hover:shadow-[0_0_28px_rgba(245,196,0,0.35)] active:scale-[0.98] sm:h-[52px] sm:px-6"
+                  >
+                    {AGENT_INVITES.chat}
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
+                  </Link>
+                </motion.div>
               </div>
-            </motion.div>
+
+              <div className="min-w-0">
+                <motion.p
+                  variants={fadeUp}
+                  className="mb-3 text-center type-kicker text-gt-text-muted sm:mb-4 md:text-left"
+                >
+                  Capacidades del agente
+                </motion.p>
+
+                <motion.div
+                  variants={staggerContainer}
+                  className="grid grid-cols-2 gap-2 sm:gap-2.5 md:gap-3"
+                  role="list"
+                >
+                  {capabilities.map(({ label, icon: Icon }) => {
+                    const isActive = modalOpen && activeCapability === label;
+                    return (
+                      <motion.button
+                        key={label}
+                        type="button"
+                        variants={fadeUp}
+                        aria-haspopup="dialog"
+                        aria-expanded={isActive}
+                        aria-label={`Ver ejemplo de ${label}`}
+                        onClick={() => handleCapabilityClick(label)}
+                        className={cn(
+                          "group relative min-h-[44px] cursor-pointer overflow-hidden rounded-xl border px-3 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 ease-out sm:px-4 sm:py-4 md:px-5 md:py-5",
+                          isActive
+                            ? "border-gt-yellow bg-gt-yellow-glow shadow-[0_0_24px_rgba(245,196,0,0.1)]"
+                            : "border-gt-border bg-gt-bg/60 hover:border-gt-border-accent hover:bg-gt-surface-elevated/80 hover:shadow-[0_0_24px_rgba(245,196,0,0.06)]"
+                        )}
+                      >
+                        <div
+                          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 80% 60% at 0% 0%, rgba(245,196,0,0.06), transparent 70%)",
+                          }}
+                          aria-hidden
+                        />
+                        <Icon
+                          className="relative h-4 w-4 shrink-0 text-gt-yellow transition-transform duration-200 ease-out group-hover:scale-110"
+                          strokeWidth={1.75}
+                          aria-hidden
+                        />
+                        <p
+                          className={cn(
+                            "relative mt-2 font-display text-sm font-bold tracking-tight sm:mt-3 sm:text-base md:text-lg",
+                            isActive ? "text-gt-yellow" : "text-foreground"
+                          )}
+                        >
+                          {label}
+                        </p>
+                      </motion.button>
+                    );
+                  })}
+                </motion.div>
+
+                <motion.p
+                  variants={fadeUp}
+                  className="mt-4 text-center type-kicker text-gt-text-muted sm:text-xs md:text-left"
+                >
+                  Toca una capacidad para ver la conversación
+                </motion.p>
+              </div>
+            </div>
           </div>
-        </div>
-      </motion.div>
-    </section>
+        </motion.div>
+      </HomeViewportSection>
+
+      <CapabilityDemoDialog
+        open={modalOpen}
+        onOpenChange={handleModalChange}
+        capability={activeCapability}
+        demoKey={demoKey}
+      />
+    </>
   );
 }

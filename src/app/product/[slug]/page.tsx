@@ -1,12 +1,16 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { PageShell } from "@/components/shared/PageShell";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductSummary } from "@/components/product/ProductSummary";
 import { ProductSpecs } from "@/components/product/ProductSpecs";
-import { ProductUseCases } from "@/components/product/ProductUseCases";
-import { ProductAdvisorBox } from "@/components/product/ProductAdvisorBox";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
-import { getProductBySlug, getRelatedProducts, products } from "@/data/products";
+import { getProductBySlug, products } from "@/data/products";
+import { getProductRecommendations } from "@/lib/productRelations";
+import { getProductImageAt } from "@/lib/productImages";
+import { getCategoryName } from "@/lib/categoryUtils";
+import { SITE_NAME } from "@/lib/constants";
+import { formatMoney } from "@/lib/formatMoney";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -16,13 +20,29 @@ export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({ params }: ProductPageProps) {
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = getProductBySlug(slug);
   if (!product) return { title: "Producto no encontrado" };
+
+  const specs = product.specsHighlight.slice(0, 3).join(" · ");
+  const description = specs
+    ? `${product.name} — ${specs}. ${formatMoney(product.price)} en ${SITE_NAME}.`
+    : `${product.name} en ${getCategoryName(product.category)}. ${SITE_NAME}.`;
+
+  const path = `/product/${product.slug}`;
+
   return {
     title: product.name,
-    description: product.verdict,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      title: `${product.name} | ${SITE_NAME}`,
+      description,
+      url: path,
+      images: [{ url: getProductImageAt(product), alt: product.name }],
+    },
   };
 }
 
@@ -31,22 +51,22 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const product = getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = getRelatedProducts(product.slug);
+  const recommendations = getProductRecommendations(product.slug);
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-2">
+      {/* Primera impresión: solo el producto */}
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-12">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:items-start lg:gap-12 xl:gap-16">
           <ProductGallery product={product} />
           <ProductSummary product={product} />
         </div>
-        <div className="mt-12 space-y-8">
-          <ProductUseCases product={product} />
-          <ProductSpecs product={product} />
-          <ProductAdvisorBox />
-        </div>
-        <RelatedProducts products={related} />
+
+        <ProductSpecs product={product} />
       </div>
+
+      {/* Complementarios a ancho completo, debajo de la vista principal */}
+      <RelatedProducts recommendations={recommendations} />
     </PageShell>
   );
 }

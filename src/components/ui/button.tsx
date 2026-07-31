@@ -16,10 +16,10 @@ const buttonVariants = cva(
         gadget: "bg-gadget/10 text-gadget border border-gadget/30 hover:bg-gadget/20",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-12 rounded-lg px-6 text-base",
-        icon: "h-10 w-10",
+        default: "h-11 px-4 py-2 touch-manipulation",
+        sm: "h-10 rounded-md px-3 text-xs touch-manipulation",
+        lg: "h-12 rounded-lg px-6 text-base touch-manipulation",
+        icon: "h-11 w-11 touch-manipulation",
       },
     },
     defaultVariants: {

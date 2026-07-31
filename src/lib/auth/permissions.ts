@@ -1,0 +1,177 @@
+/**
+ * Roles and permission matrix for the admin surface.
+ *
+ * Pure module: no environment access, no I/O. Safe to import from server
+ * components, server actions, proxy and tests. Role names mirror the
+ * `public.app_role` enum in supabase/migrations/20260729000001_extensions_and_enums.sql
+ * so database RLS and application checks cannot drift.
+ */
+
+export const APP_ROLES = ["admin", "catalog_manager", "support", "viewer"] as const;
+
+export type AppRole = (typeof APP_ROLES)[number];
+
+export const PERMISSIONS = [
+  "dashboard:view",
+  "catalog:read",
+  "catalog:write",
+  "inventory:read",
+  "inventory:write",
+  "orders:read",
+  "orders:write",
+  "conversations:read",
+  "conversations:write",
+  "ai:read",
+  "access:read",
+  "access:write",
+  "audit:read",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ADMIN_PERMISSIONS: readonly Permission[] = PERMISSIONS;
+
+const CATALOG_MANAGER_PERMISSIONS: readonly Permission[] = [
+  "dashboard:view",
+  "catalog:read",
+  "catalog:write",
+  "inventory:read",
+  "inventory:write",
+  "orders:read",
+  "ai:read",
+];
+
+const SUPPORT_PERMISSIONS: readonly Permission[] = [
+  "dashboard:view",
+  "catalog:read",
+  "inventory:read",
+  "orders:read",
+  "orders:write",
+  "conversations:read",
+  "conversations:write",
+];
+
+const VIEWER_PERMISSIONS: readonly Permission[] = [
+  "dashboard:view",
+  "catalog:read",
+  "inventory:read",
+  "orders:read",
+  "conversations:read",
+];
+
+export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
+  admin: ADMIN_PERMISSIONS,
+  catalog_manager: CATALOG_MANAGER_PERMISSIONS,
+  support: SUPPORT_PERMISSIONS,
+  viewer: VIEWER_PERMISSIONS,
+};
+
+export const ROLE_LABELS: Readonly<Record<AppRole, string>> = {
+  admin: "Administrador",
+  catalog_manager: "Catálogo",
+  support: "Soporte",
+  viewer: "Solo lectura",
+};
+
+/** Most privileged first — used to pick a single label for a multi-role user. */
+const ROLE_RANK: readonly AppRole[] = ["admin", "catalog_manager", "support", "viewer"];
+
+export function isAppRole(value: unknown): value is AppRole {
+  return typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
+}
+
+export function isPermission(value: unknown): value is Permission {
+  return typeof value === "string" && (PERMISSIONS as readonly string[]).includes(value);
+}
+
+/** Keeps only recognized roles. Unknown strings from the database are dropped. */
+export function parseRoles(values: readonly unknown[]): AppRole[] {
+  const seen = new Set<AppRole>();
+  for (const value of values) {
+    if (isAppRole(value)) seen.add(value);
+  }
+  return ROLE_RANK.filter((role) => seen.has(role));
+}
+
+export function permissionsForRoles(roles: readonly AppRole[]): Permission[] {
+  const granted = new Set<Permission>();
+  for (const role of roles) {
+    for (const permission of ROLE_PERMISSIONS[role] ?? []) {
+      granted.add(permission);
+    }
+  }
+  return PERMISSIONS.filter((permission) => granted.has(permission));
+}
+
+export function can(roles: readonly AppRole[], permission: Permission): boolean {
+  return roles.some((role) => (ROLE_PERMISSIONS[role] ?? []).includes(permission));
+}
+
+export function canEvery(
+  roles: readonly AppRole[],
+  permissions: readonly Permission[]
+): boolean {
+  return permissions.every((permission) => can(roles, permission));
+}
+
+export function canSome(
+  roles: readonly AppRole[],
+  permissions: readonly Permission[]
+): boolean {
+  return permissions.some((permission) => can(roles, permission));
+}
+
+export function highestRole(roles: readonly AppRole[]): AppRole | null {
+  return ROLE_RANK.find((role) => roles.includes(role)) ?? null;
+}
+
+export function roleLabel(roles: readonly AppRole[]): string {
+  const role = highestRole(roles);
+  return role ? ROLE_LABELS[role] : "Sin acceso";
+}
+
+/**
+ * Route → required permission. Longest prefix wins so nested segments inherit
+ * their section's requirement without needing an entry each.
+ */
+const ROUTE_PERMISSIONS: ReadonlyArray<readonly [string, Permission]> = [
+  ["/dashboard/access", "access:read"],
+  ["/dashboard/catalog", "catalog:read"],
+  ["/dashboard/inventory", "inventory:read"],
+  ["/dashboard/orders", "orders:read"],
+  ["/dashboard/conversations", "conversations:read"],
+  ["/dashboard", "dashboard:view"],
+];
+
+export function requiredPermissionForPath(pathname: string): Permission | null {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
+  for (const [prefix, permission] of ROUTE_PERMISSIONS) {
+    if (normalized === prefix || normalized.startsWith(`${prefix}/`)) {
+      return permission;
+    }
+  }
+  return null;
+}
+
+export interface DashboardNavItem {
+  href: string;
+  label: string;
+  permission: Permission;
+}
+
+export const DASHBOARD_NAV: readonly DashboardNavItem[] = [
+  { href: "/dashboard", label: "Resumen", permission: "dashboard:view" },
+  { href: "/dashboard/catalog", label: "Catálogo", permission: "catalog:read" },
+  { href: "/dashboard/inventory", label: "Inventario", permission: "inventory:read" },
+  { href: "/dashboard/orders", label: "Pedidos", permission: "orders:read" },
+  {
+    href: "/dashboard/conversations",
+    label: "Conversaciones",
+    permission: "conversations:read",
+  },
+  { href: "/dashboard/access", label: "Accesos", permission: "access:read" },
+];
+
+export function visibleNavFor(roles: readonly AppRole[]): DashboardNavItem[] {
+  return DASHBOARD_NAV.filter((item) => can(roles, item.permission));
+}

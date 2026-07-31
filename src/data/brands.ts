@@ -1,5 +1,6 @@
 export const brands = [
   "Acer",
+  "Asus",
   "LG",
   "MSI",
   "Logitech",
@@ -7,6 +8,24 @@ export const brands = [
   "AT",
   "Red Dragon",
   "Kubite",
+  "Lenovo",
+  "HP",
+  "Dell",
+  "Samsung",
+  "Gigabyte",
+  "Corsair",
+  "Razer",
+  "HyperX",
+  "BenQ",
+  "ViewSonic",
+  "Cooler Master",
+  "Kingston",
+  "Microsoft",
+  "Epson",
+  "Star",
+  "Bixolon",
+  "Rongta",
+  "Zebra",
 ] as const;
 
 export type Brand = (typeof brands)[number];

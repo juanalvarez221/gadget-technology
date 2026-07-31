@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, ShoppingCart } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { cva } from "class-variance-authority";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/types/product";
 import { getCategoryName } from "@/lib/categoryUtils";
 import { formatMoney } from "@/lib/formatMoney";
 import { cn } from "@/lib/cn";
+import type { GridPattern } from "@/lib/categoryExperiences";
+import { ProductImage } from "@/components/shared/ProductImage";
+import { useCart } from "@/hooks/useCart";
+import { notifyAddedToCart } from "@/lib/cartToast";
 
 const cardVariants = cva(
-  "group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-gt-surface transition-all duration-200 hover:-translate-y-[3px] hover:border-gt-border-accent",
+  "group relative flex overflow-hidden rounded-xl border bg-gt-surface transition-all duration-200 hover:border-gt-border-accent",
   {
     variants: {
       variant: {
@@ -18,86 +22,148 @@ const cardVariants = cva(
         recommended: "border-gt-border-accent bg-gt-surface-elevated",
         anchor: "border-gt-border-accent",
       },
+      layout: {
+        standard: "flex-col hover:-translate-y-[3px]",
+        wide: "flex-col sm:flex-row hover:-translate-y-[2px]",
+        featured: "flex-col lg:min-h-[420px] hover:-translate-y-[3px]",
+        dense: "flex-col hover:-translate-y-[2px]",
+        stack: "flex-col sm:flex-row sm:items-stretch",
+      },
     },
-    defaultVariants: { variant: "standard" },
+    defaultVariants: { variant: "standard", layout: "standard" },
   }
 );
-
-const variantBadge: Record<Product["variant"], string | null> = {
-  standard: null,
-  recommended: "Gadget lo recomienda",
-  anchor: "Referencia de gama alta",
-};
 
 interface ProductCardProps {
   product: Product;
   onQuickView?: (product: Product) => void;
   className?: string;
   index?: number;
+  hideCategoryBadge?: boolean;
+  layout?: GridPattern;
 }
 
-export function ProductCard({ product, onQuickView, className, index = 0 }: ProductCardProps) {
-  const badge = variantBadge[product.variant];
+export function ProductCard({
+  product,
+  onQuickView,
+  className,
+  index = 0,
+  hideCategoryBadge = false,
+  layout = "standard",
+}: ProductCardProps) {
+  const { add } = useCart();
+  const reduceMotion = useReducedMotion();
+  const isHorizontal = layout === "wide" || layout === "stack";
+  const isFeatured = layout === "featured";
+  const isDense = layout === "dense";
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ delay: Math.min(index * 0.06, 0.24), duration: 0.4 }}
-      className={cn(cardVariants({ variant: product.variant }), className)}
+      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={reduceMotion ? undefined : { once: true, margin: "-30px" }}
+      transition={
+        reduceMotion
+          ? undefined
+          : { delay: Math.min(index * 0.04, 0.16), duration: 0.35 }
+      }
+      className={cn(cardVariants({ variant: product.variant, layout }), className)}
     >
-      <Link href={`/product/${product.slug}`} className="relative block">
-        <div className="relative flex aspect-square items-center justify-center overflow-hidden border-b border-gt-border bg-gt-metal-dark p-5">
-          <div className="absolute inset-0 blueprint-grid opacity-15" aria-hidden />
-          <span className="relative font-mono text-sm font-semibold uppercase tracking-[0.2em] text-gt-text-secondary/70 transition-transform duration-300 group-hover:scale-105">
-            {product.brand}
-          </span>
+      <Link
+        href={`/product/${product.slug}`}
+        className={cn(
+          "relative block",
+          isHorizontal && "sm:w-[42%] sm:shrink-0",
+          isFeatured && "lg:flex-1"
+        )}
+      >
+        <div
+          className={cn(
+            "relative overflow-hidden border-gt-border",
+            isHorizontal ? "aspect-[16/11] border-b sm:aspect-auto sm:h-full sm:min-h-[200px] sm:border-b-0 sm:border-r" : "aspect-square border-b",
+            isFeatured && "aspect-[5/4] lg:aspect-auto lg:min-h-[220px]",
+            isDense && "aspect-[5/4]"
+          )}
+        >
+          <ProductImage
+            product={product}
+            className="absolute inset-0"
+            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
+            imgClassName={cn(
+              "transition-transform duration-300 group-hover:scale-[1.03]",
+              isDense ? "p-3" : "p-4 sm:p-5"
+            )}
+          />
 
-          <span className="absolute left-2.5 top-2.5 rounded border border-gt-border bg-gt-bg/85 px-2 py-1 text-[11px] text-gt-text-secondary">
-            {getCategoryName(product.category)}
-          </span>
-
-          {badge && (
-            <span className="absolute right-2.5 top-2.5 max-w-[55%] rounded border border-gt-border-accent bg-gt-yellow-glow px-2 py-1 text-right font-mono text-[10px] font-bold leading-tight text-gt-yellow">
-              {badge}
+          {!hideCategoryBadge && (
+            <span className="absolute left-2.5 top-2.5 z-10 rounded border border-gt-border bg-gt-bg/90 px-2 py-1 text-xs text-gt-text-secondary backdrop-blur-sm">
+              {getCategoryName(product.category)}
             </span>
           )}
-
-          <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded border border-[rgba(34,197,94,0.25)] bg-[rgba(34,197,94,0.1)] px-2 py-1 font-mono text-[10px] text-gt-success">
-            <CheckCircle2 className="h-3 w-3" />
-            VERIFICADO
-          </span>
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div
+        className={cn(
+          "flex flex-1 flex-col",
+          isDense ? "p-3.5" : "p-4",
+          isHorizontal && "sm:justify-center sm:p-5",
+          isFeatured && "lg:p-6"
+        )}
+      >
         <Link href={`/product/${product.slug}`}>
-          <h3 className="line-clamp-2 text-sm font-semibold leading-[1.3] text-foreground transition-colors group-hover:text-gt-yellow">
+          <h3
+            className={cn(
+              "font-semibold leading-[1.3] text-foreground transition-colors group-hover:text-gt-yellow",
+              isFeatured ? "line-clamp-3 text-base lg:text-lg" : "line-clamp-2 text-sm",
+              isDense && "text-sm"
+            )}
+          >
             {product.name}
           </h3>
         </Link>
 
-        <p className="mt-1.5 line-clamp-1 font-mono text-[11px] text-gt-text-secondary">
-          {product.specsHighlight.join(" · ")}
-        </p>
+        <div
+          className={cn(
+            "mt-2 flex flex-wrap gap-1.5",
+            isHorizontal && "sm:mt-3"
+          )}
+        >
+          {product.specsHighlight.slice(0, isDense ? 2 : 3).map((spec) => (
+            <span
+              key={spec}
+              className="type-caption rounded border border-gt-border bg-gt-bg/40 px-2 py-0.5 font-mono text-gt-text-secondary"
+            >
+              {spec}
+            </span>
+          ))}
+        </div>
 
-        <div className="mt-auto pt-4">
-          <span className="font-mono text-[1.3rem] font-bold text-gt-yellow">
+        <div className={cn("mt-auto", isFeatured || isHorizontal ? "pt-5" : "pt-4")}>
+          <span
+            className={cn(
+              "font-mono font-bold text-gt-yellow",
+              isFeatured ? "text-2xl" : "text-xl",
+              isDense && "text-lg"
+            )}
+          >
             {formatMoney(product.price)}
           </span>
-          <p className="mt-1 text-xs text-gt-text-secondary">{product.certaintyProfile}</p>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className={cn("mt-3 grid gap-2", isHorizontal || isFeatured ? "sm:grid-cols-2" : "grid-cols-2")}>
             <Link
               href={`/product/${product.slug}`}
-              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-gt-border text-xs font-medium text-gt-text-secondary transition-all duration-200 hover:border-gt-yellow hover:text-gt-yellow"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gt-border text-xs font-medium text-gt-text-secondary transition-all duration-200 touch-manipulation hover:border-gt-yellow hover:text-gt-yellow sm:h-10"
             >
               Ver producto
             </Link>
             <button
               type="button"
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gt-yellow text-xs font-bold text-gt-bg transition-all duration-200 hover:bg-gt-yellow-hover"
+              onClick={() => {
+                add(product.slug);
+                notifyAddedToCart(product.name);
+              }}
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gt-yellow text-xs font-bold text-gt-bg transition-all duration-200 touch-manipulation hover:bg-gt-yellow-hover sm:h-10"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
               Añadir
@@ -107,7 +173,7 @@ export function ProductCard({ product, onQuickView, className, index = 0 }: Prod
           {onQuickView && (
             <button
               type="button"
-              className="mt-2.5 w-full cursor-pointer text-center text-[11px] text-gt-text-secondary underline-offset-2 transition hover:text-gt-yellow hover:underline"
+              className="mt-1 inline-flex min-h-10 w-full cursor-pointer items-center justify-center text-center text-xs text-gt-text-secondary underline-offset-2 transition touch-manipulation hover:text-gt-yellow hover:underline"
               onClick={() => onQuickView(product)}
             >
               Vista rápida

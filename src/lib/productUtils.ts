@@ -3,7 +3,11 @@ export {
   getProductBySlug,
   getProductsByCategory,
   getRecommendedByGadget,
-  getRelatedProducts,
   searchProducts,
   products,
 } from "@/data/products";
+
+export {
+  getRelatedProducts,
+  getProductRecommendations,
+} from "@/lib/productRelations";

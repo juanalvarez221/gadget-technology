@@ -1,0 +1,61 @@
+name: PR
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # No paid provider in CI. Empty keys keep the deterministic paths active.
+      CI: "true"
+      NODE_ENV: test
+      CATALOG_PROVIDER: seed
+      PAYMENTS_PROVIDER: whatsapp
+      CHAT_PERSISTENCE: "off"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install (npm only)
+        run: npm ci
+
+      - name: Lockfile hygiene
+        run: node scripts/check-lockfiles.mjs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: Security tests
+        run: npm run test:security
+
+      - name: AI evals (offline, no paid provider)
+        run: npm run test:ai-evals
+
+      - name: Build
+        run: npm run build

@@ -39,7 +39,7 @@ export function HeroVisual() {
 
         {/* Header del panel */}
         <div className="flex items-center justify-between border-b border-[rgba(245,196,0,0.1)] bg-gt-yellow-glow px-4 py-2.5">
-          <span className="font-mono text-[11px] tracking-wide text-gt-yellow">
+          <span className="font-mono text-xs tracking-wide text-gt-yellow">
             GADGET // ANÁLISIS v2.1
           </span>
           <div className="flex items-center gap-1.5">
@@ -96,7 +96,7 @@ export function HeroVisual() {
             >
               <b.icon className="h-3.5 w-3.5 text-gt-yellow" />
               <span
-                className={`font-mono text-[11px] ${
+                className={`font-mono text-xs ${
                   b.accent ? "font-bold text-gt-yellow" : "text-gt-text-primary"
                 }`}
               >

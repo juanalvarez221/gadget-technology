@@ -1,8 +1,8 @@
 export const SITE_NAME = "Gadget Technology";
 
-/** Gadget: asesor experto de la tienda (persona de marca) */
-export const AGENT_NAME = "Gadget";
-export const AGENT_ROLE = "Tu asesor tecnológico experto";
+/** El Inspector: asesor experto de la tienda (persona de marca) */
+export const AGENT_NAME = "El Inspector";
+export const AGENT_ROLE = "Asesor tecnológico de Gadget Technology";
 
 export const SITE_TAGLINE = "Tecnología con asesoría experta.";
 export const LAB_NAME = "Gadget Technology";
@@ -10,19 +10,13 @@ export const LAB_TAGLINE = "Compra el equipo correcto, no el más caro.";
 
 /** Invitaciones para hablar con el asesor (úsalas de forma intercambiable) */
 export const AGENT_INVITES = {
-  short: "Asesórate con Gadget",
-  chat: "Chatea con Gadget",
-  ask: "Pregúntale a Gadget",
+  short: "Asesoría del Inspector",
+  chat: "Hablar con el Inspector",
+  ask: "Consultar al Inspector",
+  advise: "Dejarse asesorar por el Inspector",
 } as const;
 
-export const NAV_LINKS = [
-  { href: "/catalog", label: "Catálogo" },
-  { href: "/compare", label: "Comparar" },
-  { href: "/advisor", label: "Orientación", highlight: true },
-  { href: "#", label: "Soluciones" },
-] as const;
-
-export const AGENT_CTA = "Hablar con Gadget";
+export const AGENT_CTA = "Hablar con el Inspector";
 
 export const SEARCH_PLACEHOLDER = "Buscar portátil, monitor, accesorio…";
 
@@ -33,5 +27,5 @@ export const STORE_PROMISES = {
   shipping: "Envíos a todo el país",
   warranty: "Garantía en todos los productos",
   payments: "Pagos seguros",
-  support: "Asesoría experta con Gadget",
+  support: "Asesoría experta con el Inspector",
 } as const;

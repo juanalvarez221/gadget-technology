@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/types/product";
 import { PriceTag } from "@/components/shared/PriceTag";
+import { ProductImage } from "@/components/shared/ProductImage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -8,12 +9,6 @@ interface ProductSuggestionCardProps {
   product: Product;
   compact?: boolean;
 }
-
-const certaintyLabel: Record<Product["certainty"], string> = {
-  alto: "Certeza alta",
-  medio: "Certeza media",
-  condicionado: "Certeza condicionada",
-};
 
 export function ProductSuggestionCard({ product, compact }: ProductSuggestionCardProps) {
   return (
@@ -25,26 +20,39 @@ export function ProductSuggestionCard({ product, compact }: ProductSuggestionCar
     >
       <div
         className={cn(
-          "flex items-center justify-center border-b border-border/40 blueprint-grid",
-          compact ? "h-14" : "h-20"
+          "relative border-b border-border/40",
+          compact ? "h-20" : "h-28"
         )}
       >
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-          {product.brand}
-        </span>
+        <ProductImage
+          product={product}
+          className="absolute inset-0"
+          sizes="200px"
+          imgClassName="p-2"
+        />
       </div>
       <div className={cn("p-3", !compact && "p-4")}>
         <p className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</p>
         <PriceTag price={product.price} size="sm" className="mt-2" />
         {!compact && (
           <>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-gt-yellow">
-              {certaintyLabel[product.certainty]}
+            {product.specsHighlight.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1">
+                {product.specsHighlight.slice(0, 3).map((spec) => (
+                  <li
+                    key={spec}
+                    className="type-caption rounded border border-gt-border px-1.5 py-0.5 font-mono text-gt-text-secondary"
+                  >
+                    {spec}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted">
+              {product.verdict.split(/\n+/)[0]}
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-muted">{product.verdict}</p>
           </>
         )}
-        <p className="mt-2 text-[11px] text-gt-text-secondary">{product.certaintyProfile}</p>
         <Button size="sm" variant="secondary" className="mt-3 w-full" asChild>
           <Link href={`/product/${product.slug}`}>Ver en catálogo</Link>
         </Button>

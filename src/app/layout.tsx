@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Syne, Inter, JetBrains_Mono } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
+import { LazyChatbot } from "@/components/chatbot/LazyChatbot";
 import { MotionProvider } from "@/components/providers/MotionProvider";
+import { ToastProvider } from "@/components/providers/ToastProvider";
 import { SITE_NAME, SITE_TAGLINE, LAB_TAGLINE } from "@/lib/constants";
+import { getSiteOrigin } from "@/lib/seo";
 import "./globals.css";
 
 const syne = Syne({
@@ -25,12 +27,44 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["500", "600", "700"],
 });
 
+const SITE_DESCRIPTION = `${LAB_TAGLINE} Tienda de tecnología con asesoría del Inspector: te ayuda a elegir portátiles, monitores, componentes y más.`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteOrigin()),
   title: {
     default: `${SITE_NAME} — ${SITE_TAGLINE}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: `${LAB_TAGLINE} Tienda de tecnología con asesoría experta: Gadget te ayuda a elegir portátiles, monitores, componentes y más.`,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "es_CO",
+    url: "/",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/gadget-logo.png", alt: SITE_NAME }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: ["/gadget-logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#080809",
 };
 
 export default function RootLayout({
@@ -42,14 +76,17 @@ export default function RootLayout({
     <html
       lang="es"
       data-scroll-behavior="smooth"
-      className={`${syne.variable} ${inter.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
+      className={`${syne.variable} ${inter.variable} ${jetbrainsMono.variable} dark antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <body className="flex min-h-dvh flex-col bg-background text-foreground">
         <MotionProvider>
           <Header />
-          <main className="relative z-10 flex-1">{children}</main>
+          <main className="relative z-10 flex-1 pt-[calc(4.75rem+env(safe-area-inset-top,0px))]">
+            {children}
+          </main>
           <Footer />
-          <ChatbotWidget />
+          <LazyChatbot />
+          <ToastProvider />
         </MotionProvider>
       </body>
     </html>

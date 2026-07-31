@@ -1,120 +1,164 @@
+"use client";
+
+import { useRef } from "react";
 import Link from "next/link";
-import { GitCompareArrows, MessageCircle, Package, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import type { Product } from "@/types/product";
-import { getProductBySlug } from "@/data/products";
-import { GadgetCertainty } from "@/components/shared/GadgetCertainty";
-import { PriceTag } from "@/components/shared/PriceTag";
-import { Button } from "@/components/ui/button";
+import { getCategoryName } from "@/lib/categoryUtils";
+import { getCatalogHref } from "@/lib/catalogRoutes";
 import { formatMoney } from "@/lib/formatMoney";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { cn } from "@/lib/cn";
+import { useCart } from "@/hooks/useCart";
+import { notifyAddedToCart } from "@/lib/cartToast";
+
+gsap.registerPlugin(useGSAP);
 
 interface ProductSummaryProps {
   product: Product;
 }
 
 export function ProductSummary({ product }: ProductSummaryProps) {
-  const comboProduct = product.combo ? getProductBySlug(product.combo.slug) : undefined;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { add } = useCart();
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      if (!root) return;
+
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          reduceMotion: "(prefers-reduced-motion: reduce)",
+          motionOk: "(prefers-reduced-motion: no-preference)",
+        },
+        (context) => {
+          const nodes = root.querySelectorAll<HTMLElement>("[data-pdp-el]");
+          if (context.conditions?.reduceMotion) {
+            gsap.set(nodes, { clearProps: "all", autoAlpha: 1 });
+            return;
+          }
+
+          gsap.fromTo(
+            nodes,
+            { autoAlpha: 0, y: 18 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.55,
+              stagger: 0.06,
+              ease: "power3.out",
+              delay: 0.12,
+            }
+          );
+        }
+      );
+
+      return () => mm.revert();
+    },
+    { scope: rootRef, dependencies: [product.slug] }
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="lab-card rounded-2xl p-6 lg:p-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-gt-text-secondary">
+    <>
+      <div ref={rootRef} className="flex flex-col lg:sticky lg:top-28">
+        <nav
+          data-pdp-el
+          aria-label="Ruta"
+          className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-gt-text-secondary"
+        >
+          <Link
+            href="/catalog"
+            className="inline-flex min-h-9 items-center transition-colors hover:text-gt-yellow"
+          >
+            Catálogo
+          </Link>
+          <span className="text-gt-text-muted" aria-hidden>
+            /
+          </span>
+          <Link
+            href={getCatalogHref(product.category)}
+            className="inline-flex min-h-9 items-center transition-colors hover:text-gt-yellow"
+          >
+            {getCategoryName(product.category)}
+          </Link>
+        </nav>
+
+        <p
+          data-pdp-el
+          className="type-kicker text-gt-text-muted"
+        >
           {product.brand}
+          <span className="mx-2 text-gt-text-muted/40">·</span>
+          {getCategoryName(product.category)}
         </p>
-        <h1 className="mt-2 text-2xl font-bold leading-tight md:text-3xl">{product.name}</h1>
 
-        <div className="mt-4">
-          <GadgetCertainty certainty={product.certainty} profile={product.certaintyProfile} />
-        </div>
+        <h1
+          data-pdp-el
+          className="mt-2 font-display text-[clamp(1.65rem,4vw,2.35rem)] font-extrabold leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
+        >
+          {product.name}
+        </h1>
 
-        <PriceTag price={product.price} size="lg" className="mt-5" />
-
-        <p className="mt-4 text-sm leading-relaxed text-muted">{product.verdict}</p>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild>
-            <a
-              href={buildWhatsAppUrl({
-                type: "pdp",
-                productName: product.name,
-                price: product.price,
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Consultar por WhatsApp
-            </a>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href={`/compare?products=${product.slug}`}>
-              <GitCompareArrows className="h-4 w-4" />
-              Comparar con otro producto
-            </Link>
-          </Button>
-          <Button variant="secondary">
-            <ShoppingBag className="h-4 w-4" />
-            Agregar a mi selección
-          </Button>
-        </div>
-      </div>
-
-      <div className="lab-panel rounded-xl p-6">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-gt-yellow">
-          Veredicto de Gadget
+        <p
+          data-pdp-el
+          className="mt-5 font-mono text-[clamp(1.65rem,3vw,2rem)] font-bold tracking-tight text-gt-yellow"
+        >
+          {formatMoney(product.price)}
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-foreground">{product.verdict}</p>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="glass-card rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-available">Para quién sí</h2>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            {product.forWho.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="text-gt-success">·</span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="glass-card rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-gt-yellow">Para quién no</h2>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            {product.notForWho.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="text-gt-text-muted">·</span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+        <p data-pdp-el className="mt-2 type-kicker text-gt-success">
+          En stock · listo para envío
+        </p>
 
-      {product.combo && comboProduct && (
-        <div className="rounded-xl border border-gt-border-accent bg-gt-yellow-ultra p-5">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-gt-yellow">
-            Gadget arma el combo
-          </p>
-          <div className="mt-3 flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-gt-border bg-gt-metal-dark">
-              <Package className="h-5 w-5 text-gt-yellow" />
-            </div>
-            <div>
-              <Link
-                href={`/product/${comboProduct.slug}`}
-                className="font-medium text-foreground transition hover:text-gt-yellow"
+        {product.specsHighlight.length > 0 && (
+          <ul data-pdp-el className="mt-6 flex flex-wrap gap-2">
+            {product.specsHighlight.map((spec) => (
+              <li
+                key={spec}
+                className="rounded-md border border-gt-border bg-gt-surface/70 px-2.5 py-1.5 font-mono text-xs text-gt-text-secondary"
               >
-                {comboProduct.name}
-              </Link>
-              <p className="mt-1 text-sm text-muted">{product.combo.note}</p>
-              <p className="mt-2 font-mono text-sm text-gt-yellow">
-                {formatMoney(comboProduct.price)}
-              </p>
-            </div>
-          </div>
+                {spec}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div data-pdp-el className="mt-6 max-w-prose space-y-3">
+          {product.verdict.split(/\n+/).map((paragraph) => (
+            <p
+              key={paragraph.slice(0, 48)}
+              className="text-sm leading-relaxed text-gt-text-secondary sm:text-base"
+            >
+              {paragraph}
+            </p>
+          ))}
         </div>
-      )}
-    </div>
+
+        <div data-pdp-el className="mt-8 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              add(product.slug);
+              notifyAddedToCart(product.name);
+            }}
+            className={cn(
+              "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-gt-yellow px-6 text-sm font-bold tracking-tight text-gt-bg",
+              "transition-[transform,background-color,box-shadow] duration-200 ease-out touch-manipulation",
+              "hover:bg-gt-yellow-hover hover:shadow-[0_0_28px_rgba(245,196,0,0.35)] active:scale-[0.98]",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg"
+            )}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            Agregar al carrito
+          </button>
+          <p className="text-center type-kicker text-gt-text-muted">
+            Se suma a tu selección · cierre por WhatsApp
+          </p>
+        </div>
+      </div>
+    </>
   );
 }

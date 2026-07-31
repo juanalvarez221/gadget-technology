@@ -2,40 +2,63 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Search, ShoppingCart, Menu, MessageSquare } from "lucide-react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useSmartHeader } from "@/hooks/useSmartHeader";
+import { ShoppingCart, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GadgetLogo } from "@/components/shared/GadgetLogo";
 import { CartSheet } from "@/components/cart/CartSheet";
-import { NAV_LINKS, AGENT_CTA } from "@/lib/constants";
 import { cn } from "@/lib/cn";
+import { useCart } from "@/hooks/useCart";
 import { MobileNav } from "./MobileNav";
+import { CatalogNavMenu } from "./CatalogNavMenu";
+import { HeaderSearch } from "./HeaderSearch";
+import { ScrollFadeUnderline } from "@/components/shared/ScrollFadeUnderline";
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const { count } = useCart();
   const pathname = usePathname();
+  const isHome = pathname === "/";
+  const reduceMotion = useReducedMotion();
+  const { visible, scrolled, inHero } = useSmartHeader(isHome);
+  const heroOverlay = isHome && inHero && !scrolled;
+  const heroFloating = isHome && inHero && scrolled;
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const headerMotion = reduceMotion
+    ? { animate: { y: visible ? 0 : "-100%" }, transition: { duration: 0 } }
+    : {
+        variants: {
+          visible: { y: 0, transition: { duration: 0.34, ease: [0.23, 1, 0.32, 1] as const } },
+          hidden: { y: "-100%", transition: { duration: 0.26, ease: [0.4, 0, 0.2, 1] as const } },
+        },
+        animate: visible ? "visible" : "hidden",
+      };
 
   return (
     <>
-      <header
+      <motion.header
+        initial={false}
+        {...headerMotion}
+        aria-hidden={!visible}
+        inert={!visible ? true : undefined}
         className={cn(
-          "sticky top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 ease-out",
-          scrolled
-            ? "border-b border-[rgba(245,196,0,0.12)] bg-gt-bg/85 backdrop-blur-xl"
-            : "border-b border-transparent bg-transparent"
+          "fixed inset-x-0 top-0 z-50 will-change-transform transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out pt-[env(safe-area-inset-top,0px)]",
+          !visible && "pointer-events-none",
+          heroOverlay &&
+            "border-b border-transparent bg-transparent shadow-none backdrop-blur-none",
+          heroFloating &&
+            "border-b border-white/[0.06] bg-gt-bg/25 shadow-[0_8px_32px_rgba(0,0,0,0.18)] backdrop-blur-md",
+          !heroOverlay &&
+            !heroFloating &&
+            (scrolled || !isHome
+              ? "border-b border-[rgba(245,196,0,0.1)] bg-gt-bg/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+              : "border-b border-gt-border/40 bg-gt-bg/90 backdrop-blur-md")
         )}
       >
-        <div className="mx-auto flex h-[4.75rem] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[4.75rem] max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-6 lg:px-8">
           <Link
             href="/"
             className="group flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gt-yellow"
@@ -43,89 +66,54 @@ export function Header() {
             <GadgetLogo
               size="lg"
               priority
-              className="transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-90 group-active:scale-[0.97]"
+              className="h-11 w-auto sm:h-14 lg:h-16 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-90 group-active:scale-[0.97]"
             />
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-1 lg:flex">
-            {NAV_LINKS.map((link) => {
-              const active =
-                link.href !== "#" &&
-                (pathname === link.href || pathname.startsWith(link.href + "/"));
-
-              if ("highlight" in link && link.highlight) {
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className="ml-1 cursor-pointer rounded-full border border-gt-border-accent px-3.5 py-1.5 text-sm font-medium text-gt-yellow transition-[background-color,border-color] duration-200 ease-out hover:bg-gt-yellow-glow active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gt-yellow"
-                  >
-                    {link.label}
-                  </Link>
-                );
-              }
-
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className={cn(
-                    "relative cursor-pointer px-3.5 py-2 text-sm transition-colors duration-200",
-                    active
-                      ? "font-medium text-foreground"
-                      : "text-gt-text-secondary hover:text-foreground"
-                  )}
-                >
-                  {link.label}
-                  {active && (
-                    <motion.span
-                      layoutId="nav-indicator"
-                      className="absolute inset-x-3 -bottom-[1.55rem] h-0.5 rounded-full bg-gt-yellow"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
+          <nav className="hidden items-center gap-0.5 lg:flex">
+            <Link
+              href="/"
+              className={cn(
+                "relative cursor-pointer px-3.5 py-2 text-sm transition-colors duration-200",
+                isHome
+                  ? "font-medium text-foreground"
+                  : "text-gt-text-secondary hover:text-foreground"
+              )}
+            >
+              Inicio
+              {isHome && (
+                <ScrollFadeUnderline className="absolute inset-x-3 -bottom-[1.55rem] h-0.5 rounded-full bg-gt-yellow" />
+              )}
+            </Link>
+            <CatalogNavMenu />
           </nav>
 
+          <div className="hidden min-w-0 flex-1 justify-center md:flex lg:max-w-md">
+            <HeaderSearch className="max-w-sm" />
+          </div>
+
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+            <HeaderSearch variant="icon" className="md:hidden" />
+
             <Button
               variant="ghost"
               size="icon"
-              className="hidden cursor-pointer text-gt-text-secondary hover:text-foreground sm:inline-flex"
-              aria-label="Buscar"
-              disabled
-            >
-              <Search className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative cursor-pointer text-gt-text-secondary hover:text-foreground"
+              className="relative h-11 w-11 cursor-pointer rounded-xl text-gt-text-secondary hover:bg-gt-surface-elevated hover:text-foreground"
               aria-label="Carrito"
               onClick={() => setCartOpen(true)}
             >
               <ShoppingCart className="h-5 w-5" />
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gt-yellow font-mono text-[9px] font-bold text-gt-bg">
-                0
-              </span>
-            </Button>
-
-            <Button
-              className="ml-1 hidden border-0 bg-gt-yellow font-bold text-gt-bg hover:bg-gt-yellow-hover hover:shadow-[0_0_20px_rgba(245,196,0,0.4)] sm:inline-flex"
-              asChild
-            >
-              <Link href="/advisor">
-                <MessageSquare className="h-4 w-4" />
-                {AGENT_CTA}
-              </Link>
+              {count > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gt-yellow px-0.5 font-mono text-xs font-bold leading-none text-gt-bg">
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
             </Button>
 
             <Button
               variant="ghost"
               size="icon"
-              className="cursor-pointer lg:hidden"
+              className="h-11 w-11 cursor-pointer rounded-xl text-gt-text-secondary hover:bg-gt-surface-elevated hover:text-foreground lg:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label="Menú"
             >
@@ -135,7 +123,7 @@ export function Header() {
         </div>
 
         <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} />
-      </header>
+      </motion.header>
 
       <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} />
     </>

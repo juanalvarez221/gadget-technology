@@ -1,0 +1,78 @@
+# Gadget Technology — stack de producción en Hostinger VPS (Brasil).
+#
+# Qué hace este archivo:
+#   Orquesta dos contenedores: la app Next.js y Caddy (TLS + proxy).
+#   Supabase, Upstash y OpenAI viven fuera del VPS (servicios gestionados).
+#
+# Uso (desde la raíz del repo):
+#   docker compose -f deploy/vps/docker-compose.yml --env-file .env up -d --build
+#
+# Seguridad: Next.js NO se publica en el host. Solo Caddy abre 80/443.
+
+name: gadget-technology
+
+services:
+  # App Next.js (standalone). Solo visible dentro de la red Docker.
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile
+      args:
+        # Variables públicas embebidas en el build del cliente.
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_WOMPI_PUBLIC_KEY: ${NEXT_PUBLIC_WOMPI_PUBLIC_KEY:-}
+    image: gadget-technology:latest
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    expose:
+      - "3000"
+    networks:
+      - front
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # Caddy: HTTPS automático (Let's Encrypt) y proxy hacia la app.
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    networks:
+      - front
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  front:
+    driver: bridge
+
+volumes:
+  # Certificados y estado de Caddy (persisten entre reinicios).
+  caddy_data:
+  caddy_config:

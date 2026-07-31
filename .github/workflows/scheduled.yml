@@ -1,0 +1,36 @@
+name: Scheduled audit
+
+on:
+  schedule:
+    # Mondays 06:00 UTC (01:00 America/Bogota)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install (npm only)
+        run: npm ci
+
+      # Gate: production dependencies must stay clean at high/critical.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      # Informational: the dev toolchain still carries known advisories that
+      # only an ESLint major upgrade can clear (R-05). Never fails the job.
+      - name: Audit full dependency tree (informational)
+        continue-on-error: true
+        run: npm audit

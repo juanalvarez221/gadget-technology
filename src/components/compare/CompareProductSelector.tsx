@@ -1,6 +1,5 @@
 "use client";
 
-import type { Product } from "@/types/product";
 import { products } from "@/data/products";
 import { cn } from "@/lib/cn";
 

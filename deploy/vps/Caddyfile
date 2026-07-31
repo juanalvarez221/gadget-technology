@@ -1,0 +1,23 @@
+# Configuración de Caddy: TLS automático y proxy hacia la app Next.js.
+# {$SITE_ADDRESS} lo inyecta docker compose desde la variable SITE_ADDRESS del .env
+# Primer arranque sin DNS: SITE_ADDRESS=:80
+
+{$SITE_ADDRESS} {
+	encode gzip zstd
+	reverse_proxy app:3000
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# El HTML no se cachea en el borde; Next.js controla Cache-Control de assets.
+	@html {
+		header Content-Type *text/html*
+	}
+	header @html Cache-Control "no-store"
+}

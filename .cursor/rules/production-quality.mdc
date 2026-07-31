@@ -1,0 +1,27 @@
+---
+description: Reglas de calidad de producción para Gadget Technology / El Inspector
+alwaysApply: true
+---
+
+# Reglas de calidad de producción
+
+Preferir cambios reversibles y verificables. No inventar APIs ni saltarse comprobaciones.
+
+1. **No tocar lo ajeno.** Solo archivos necesarios para la tarea activa. Sin refactors laterales.
+2. **Sin APIs inventadas.** Usar solo APIs documentadas de Next.js, React, Supabase, Upstash, OpenAI, Wompi y lo que ya esté en `package.json`.
+3. **Sin dependencias beta.** No añadir paquetes beta, canary, RC o 0.x sin aprobación explícita. Preferir majors estables.
+4. **Un solo gestor: npm.** Nunca crear `yarn.lock`, `pnpm-lock.yaml` ni `bun.lock*`. Verificar con `node scripts/check-lockfiles.mjs`.
+5. **Sin `any` injustificado.** Preferir DTOs tipados. Si hace falta `any`, un comentario de una línea con el motivo.
+6. **Sin TODOs ni mocks en runtime de producción.** Stubs solo detrás de feature flags o `NODE_ENV === "development"`.
+7. **Sin secretos en el cliente.** Nunca service-role, OpenAI, Wompi integrity/events ni URLs de DB en `NEXT_PUBLIC_*`.
+8. **Validar entradas y salidas.** Toda Server Action, route handler y webhook valida body/params con esquema tipado (Zod).
+9. **Lógica de negocio fuera de la UI.** Dominio en `src/lib/*` o módulos de aplicación. La UI renderiza; los handlers orquestan.
+10. **Lint, typecheck, tests y build antes de marcar PASS.**
+11. **Feature flags para despliegue progresivo.** Pagos, IA, catálogo y admin detrás de variables de entorno con rollback claro.
+12. **Migraciones no destructivas.** SQL aditivo. No borrar columnas/tablas con datos vivos sin migración reversible.
+13. **Sin servicios de pago reales en tests automáticos.** Mock de OpenAI, Wompi y Redis por defecto.
+14. **Logs redactados.** Nunca payloads de pago, tokens, claves, PII cruda ni transcripts completos.
+15. **AuthZ en servidor.** Cerca de los datos. RLS obligatorio en Supabase. Checks solo en cliente no bastan.
+16. **Estado honesto.** PASS solo con evidencia re-ejecutada. Trabajo de plataforma incompleto = BLOCKED, nunca PASS.
+17. **Un solo archivo de entorno: `.env`.** No usar `.env.local` ni `.env.production`. Docker y scripts leen `.env`.
+18. **Producción en Hostinger VPS (Brasil)** con `deploy/vps` (Docker + Caddy). Datos en Supabase alojado; no Postgres en el VPS.

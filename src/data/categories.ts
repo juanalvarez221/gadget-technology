@@ -1,5 +1,6 @@
 import type { Category } from "@/types/category";
 
+/** Portadas del mosaico: guarda cada imagen en public/categories/{slug}.webp y añade coverImage */
 export const categories: Category[] = [
   {
     id: "portatiles",
@@ -8,6 +9,8 @@ export const categories: Category[] = [
     icon: "Laptop",
     description: "Equipos de alto rendimiento para jugar, crear o trabajar con potencia real.",
     insight: "Rendimiento primero; portabilidad después.",
+    coverImage: "/categories/portatiles-black.png",
+    coverImageHover: "/categories/portatiles-yellow.png",
   },
   {
     id: "monitores",
@@ -16,6 +19,8 @@ export const categories: Category[] = [
     icon: "MonitorDot",
     description: "Pantallas para aprovechar GPUs dedicadas y trabajar con más espacio.",
     insight: "Comprá Hz si tu equipo puede moverlos.",
+    coverImage: "/categories/monitores-black.png",
+    coverImageHover: "/categories/monitores-yellow.png",
   },
   {
     id: "componentes",
@@ -24,6 +29,8 @@ export const categories: Category[] = [
     icon: "Cpu",
     description: "Upgrades para PC con foco en compatibilidad y margen real.",
     insight: "La fuente define más de lo que parece.",
+    coverImage: "/categories/componentes-black.png",
+    coverImageHover: "/categories/componentes-yellow.png",
   },
   {
     id: "webcams",
@@ -32,6 +39,8 @@ export const categories: Category[] = [
     icon: "Camera",
     description: "Cámaras para home office, streaming y reuniones con mejor imagen.",
     insight: "4K solo cuando el uso lo paga.",
+    coverImage: "/categories/webcams-black.png",
+    coverImageHover: "/categories/webcams-yellow.png",
   },
   {
     id: "audio",
@@ -40,6 +49,8 @@ export const categories: Category[] = [
     icon: "Headphones",
     description: "Diademas para gaming, clases y comunicación diaria.",
     insight: "Micrófono antes que luces.",
+    coverImage: "/categories/audio-black.png",
+    coverImageHover: "/categories/audio-yellow.png",
   },
   {
     id: "mouses",
@@ -48,6 +59,8 @@ export const categories: Category[] = [
     icon: "Mouse",
     description: "Productividad o gaming: dos compras distintas.",
     insight: "No todo mouse con RGB es mejor para vos.",
+    coverImage: "/categories/mouses-black.png",
+    coverImageHover: "/categories/mouses-yellow.png",
   },
   {
     id: "impresion",
@@ -56,5 +69,7 @@ export const categories: Category[] = [
     icon: "Printer",
     description: "Impresión térmica para comercio y puntos de venta.",
     insight: "Es de negocio, no doméstica.",
+    coverImage: "/categories/impresion-black.png",
+    coverImageHover: "/categories/impresion-yellow.png",
   },
 ];
