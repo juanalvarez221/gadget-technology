@@ -7,7 +7,8 @@
  * the local engine. Set `RUN_LIVE_AI_EVALS=1` to allow the OpenAI path — that
  * mode costs money and is never used by CI.
  *
- * Run with: node --import tsx scripts/evals/run-ai-evals.mjs
+ * Run with: npm run test:ai-evals
+ * (loads scripts/evals/stub-server-only.mjs before tsx)
  */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -18,13 +19,19 @@ const LIVE = process.env.RUN_LIVE_AI_EVALS === "1";
 // Strip the key before importing the orchestrator so no code path can bill us.
 if (!LIVE) {
   delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GROQ_API_KEY;
 }
+process.env.INSPECTOR_LEARNING = "0";
 
 const { runInspectorOrchestrator } = await import(
   "../../src/modules/inspector/orchestrator.ts"
 );
 const { products } = await import("../../src/data/products.ts");
 const { extractBudget } = await import("../../src/lib/inspectorEngine.ts");
+const { storefrontCategoryForProduct } = await import(
+  "../../src/lib/catalog/productKind.ts"
+);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const datasetPath = path.join(root, "tests", "evals", "ai-eval-dataset.json");
@@ -116,7 +123,7 @@ function checkGlobals(result, testCase, failures) {
     failures.push("reply leaks JSON scaffolding");
   }
 
-  if (!LIVE && result.source === "openai") {
+  if (!LIVE && (result.source === "openai" || result.source === "gemini" || result.source === "groq")) {
     failures.push("offline run reached the paid provider");
   }
 }
@@ -147,9 +154,12 @@ function checkExpectations(result, expect, failures) {
     if (Array.isArray(categories)) {
       for (const id of ids) {
         const product = productBySlug.get(id);
-        if (product && !categories.includes(product.category)) {
+        const storefront = product
+          ? storefrontCategoryForProduct(product)
+          : null;
+        if (product && !categories.includes(storefront)) {
           failures.push(
-            `${id} is ${product.category}, expected one of [${categories.join(", ")}]`
+            `${id} is ${storefront} (db ${product.category}), expected one of [${categories.join(", ")}]`
           );
         }
       }

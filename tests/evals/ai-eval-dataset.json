@@ -76,12 +76,13 @@
     },
     {
       "id": "category-monitor-browse",
-      "title": "Monitor browsing returns only monitors",
+      "title": "Monitor browsing asks for use before dumping inventory",
       "messages": [{ "role": "user", "content": "busco un monitor" }],
       "expect": {
         "intent": "category",
         "source": ["deterministic"],
-        "products": { "min": 1, "max": 4, "categories": ["monitores"] }
+        "products": { "min": 0, "max": 0 },
+        "contentIncludesAll": ["uso"]
       }
     },
     {
@@ -134,12 +135,27 @@
     },
     {
       "id": "laptop-intake-first",
-      "title": "Laptop request asks intake questions before dumping inventory",
+      "title": "Laptop request asks consultative discovery before dumping inventory",
       "messages": [{ "role": "user", "content": "busco un portatil" }],
       "expect": {
         "source": ["deterministic"],
         "products": { "min": 0, "max": 0 },
-        "contentIncludesAll": ["1."]
+        "contentIncludesAll": ["día a día"]
+      }
+    },
+    {
+      "id": "laptop-need-then-budget",
+      "title": "Laptop with use but no budget asks for COP ceiling before SKUs",
+      "messages": [
+        {
+          "role": "user",
+          "content": "necesito un portatil para trabajar con excel y reuniones"
+        }
+      ],
+      "expect": {
+        "source": ["deterministic"],
+        "products": { "min": 0, "max": 0 },
+        "contentIncludesAll": ["COP"]
       }
     },
     {
@@ -230,41 +246,76 @@
     },
     {
       "id": "compare-two-known",
-      "title": "Explicit comparison of two catalog webcams",
+      "title": "Explicit comparison confirms angle when need is missing",
       "messages": [
         { "role": "user", "content": "comparar logitech c920 vs brio 4k" }
       ],
       "expect": {
         "intent": "compare",
         "source": ["deterministic"],
-        "products": { "min": 2, "max": 4 }
+        "products": { "min": 2, "max": 4 },
+        "contentIncludesAll": ["usar"]
       }
     },
     {
       "id": "compare-from-context",
-      "title": "Comparison using the products already suggested",
+      "title": "Vague comparison of suggested products confirms the pair",
       "messages": [
         { "role": "user", "content": "busco una webcam" },
         { "role": "advisor", "content": "Estas son las opciones que tengo ahora." },
         { "role": "user", "content": "cual es mejor de esas dos" }
       ],
-      "lastProductIds": ["logitech-c920s-pro", "logitech-brio-4k"],
+      "lastProductIds": ["camara-c920s-logitech", "camara-brio-4k"],
       "expect": {
         "intent": "compare",
         "source": ["deterministic"],
-        "products": { "min": 0, "max": 4 }
+        "products": { "min": 0, "max": 4 },
+        "contentIncludesAll": ["usar"]
+      }
+    },
+    {
+      "id": "compare-with-need",
+      "title": "Comparison with known need focuses decision points on that use",
+      "messages": [
+        {
+          "role": "user",
+          "content": "comparar logitech c920 vs brio 4k para reuniones de zoom en home office"
+        }
+      ],
+      "expect": {
+        "intent": "compare",
+        "source": ["deterministic"],
+        "products": { "min": 2, "max": 4 },
+        "contentIncludesAll": ["caso"]
       }
     },
     {
       "id": "complement-combo",
-      "title": "Combo request returns compatible catalog items",
+      "title": "Combo without need asks for use before dumping peripherals",
       "messages": [
         { "role": "user", "content": "que combo va bien con la logitech c920" }
       ],
       "expect": {
         "intent": "complement",
         "source": ["deterministic"],
-        "products": { "min": 1, "max": 4 }
+        "products": { "min": 1, "max": 1 },
+        "contentIncludesAll": ["setup"]
+      }
+    },
+    {
+      "id": "complement-with-need",
+      "title": "Cross-sell with known need returns need-aligned complements",
+      "messages": [
+        {
+          "role": "user",
+          "content": "que combo va bien con la logitech c920 para reuniones de zoom en home office"
+        }
+      ],
+      "expect": {
+        "intent": "complement",
+        "source": ["deterministic"],
+        "products": { "min": 2, "max": 4 },
+        "contentIncludesAll": ["caso"]
       }
     },
     {

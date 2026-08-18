@@ -1,15 +1,19 @@
 import type { Product } from "@/data/products";
 import { getRuntimeCategories, getRuntimeProducts } from "@/lib/catalog/runtime";
+import { storefrontCategoryForProduct, visualTypeOf } from "@/lib/catalog/productKind";
 import { formatMoney } from "@/lib/formatMoney";
 import { STORE_PROMISES, STORE_LINES, SITE_NAME, AGENT_NAME } from "@/lib/constants";
+import { canSellProduct } from "@/lib/inventoryAvailability";
+import { formatBusinessStorefrontLine } from "@/lib/seo/business";
 
 /** Compact one-line product for tool / prompt context (not full catalog dumps). */
 export function compactProduct(p: Product): string {
+  const visual = visualTypeOf(p);
   const specs = [
     p.filterSpecs.ramGb ? `RAM ${p.filterSpecs.ramGb}GB` : null,
     p.filterSpecs.dedicatedGpu
       ? `GPU dedicada${p.filterSpecs.gpuFamily ? ` (${p.filterSpecs.gpuFamily})` : ""}`
-      : p.category === "portatiles"
+      : visual === "laptop" || visual === "aio"
         ? "iGPU"
         : null,
     p.filterSpecs.screenInches ? `${p.filterSpecs.screenInches}"` : null,
@@ -34,8 +38,11 @@ export function compactProduct(p: Product): string {
     `name=${p.name}`,
     `brand=${p.brand}`,
     `cat=${p.category}`,
+    `vitrina=${storefrontCategoryForProduct(p)}`,
+    `tipo=${visual}`,
     `condicion=${p.condition === "refurbished" ? "reacondicionado" : "nuevo"}`,
     `price=${p.price} (${formatMoney(p.price)})`,
+    `estado=${canSellProduct(p) ? "disponible" : "agotado"}`,
     `uso=${p.usageProfile}`,
     `certeza=${p.certainty}`,
     `perfil=${p.certaintyProfile}`,
@@ -61,9 +68,10 @@ export function buildStorePoliciesBlock(): string {
     `Promesas: ${STORE_PROMISES.shipping}; ${STORE_PROMISES.warranty}; ${STORE_PROMISES.payments}; ${STORE_PROMISES.support}.`,
     "Envíos nacionales Colombia. Medellín/área metro: 1–3 días hábiles. Otras ciudades: 3–8 días hábiles (según transportadora). Costo/plazo se confirman al cerrar.",
     "Pago: contraentrega (ciudades con cobertura) o tarjeta vía pasarela (Wompi/checkout). Pedidos se confirman por WhatsApp antes del despacho.",
-    "Garantía del fabricante en equipos nuevos. En reacondicionados (2da en muy buen estado) la cobertura se confirma en la ficha y al cerrar — no inventar plazos.",
+    "Garantía del fabricante en equipos nuevos. En equipos reacondicionados (2da en muy buen estado, condition=refurbished) la cobertura se confirma en la ficha y al cerrar — no inventar plazos.",
     "También vendemos tablets; orientar por uso (estudio, trabajo, multimedia) y presupuesto.",
-    "Incidencias de empaque/falla en primeras 48h: WhatsApp de la tienda.",
+    `Punto físico: ${formatBusinessStorefrontLine()}`,
+    "WhatsApp: si piden canal humano, pasá el enlace wa.me con el contexto de la necesidad (uso + presupuesto + productos vistos). No inventes otro número.",
     "Cuotas: dependen del medio de pago disponible en checkout / entidad financiera; orientar sin inventar tasas.",
   ].join("\n");
 }

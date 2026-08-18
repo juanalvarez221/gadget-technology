@@ -11,9 +11,20 @@ import {
   getRuntimeProductsByCategory as getProductsByCategory,
   getRuntimeSearchProducts as searchProducts,
 } from "@/lib/catalog/runtime";
+import { extractBudget, extractBudgetRange } from "@/lib/inspectorBudget";
 import { getProductRecommendations } from "@/lib/productRelations";
 import { getCategoryName } from "@/lib/categoryUtils";
+import { isCompleteLaptop, storefrontCategoryForProduct } from "@/lib/catalog/productKind";
 import { formatMoney } from "@/lib/formatMoney";
+import { canSellProduct } from "@/lib/inventoryAvailability";
+import {
+  detectStoreContactKind,
+  storefrontReply,
+  buildInspectorWhatsAppUrl,
+} from "@/modules/inspector/contact";
+
+export { extractBudget, extractBudgetRange } from "@/lib/inspectorBudget";
+export type { BudgetRange } from "@/lib/inspectorBudget";
 
 export interface InspectorReply {
   content: string;
@@ -40,6 +51,8 @@ export type Intent =
   | "product"
   | "category"
   | "setup"
+  | "contact"
+  | "store"
   | "fallback";
 
 type SoftwareSignal =
@@ -102,48 +115,36 @@ function fuzzyIncludes(haystack: string, candidates: string[], maxDist = 1): boo
   return false;
 }
 
-/** Extrae presupuesto aproximado en COP desde lenguaje natural. */
-export function extractBudget(text: string): number | null {
-  const t = normalize(text);
+const REFURBISHED_ALIASES = [
+  "reacondicionado",
+  "reacondicionados",
+  "segunda",
+  "2da",
+  "segunda mano",
+  "usado",
+  "usados",
+  "refurbished",
+  "seminuevo",
+  "seminuevos",
+  "pc usado",
+  "laptop usada",
+  "portatil usado",
+  "computador de segunda",
+  "computador usado",
+];
 
-  const millionMatch = t.match(/(\d+(?:[.,]\d+)?)\s*(millones|millon|mills?|m)\b/);
-  if (millionMatch) {
-    const n = Number(millionMatch[1].replace(",", "."));
-    if (!Number.isNaN(n)) return Math.round(n * 1_000_000);
-  }
-
-  const milMatch = t.match(/(\d+(?:[.,]\d+)?)\s*(mil|k)\b/);
-  if (milMatch) {
-    const n = Number(milMatch[1].replace(",", "."));
-    if (!Number.isNaN(n)) return Math.round(n * 1_000);
-  }
-
-  const currencyMatch = t.match(/\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d{4,})/);
-  if (currencyMatch) {
-    const n = Number(currencyMatch[1].replace(/[.\s]/g, ""));
-    if (!Number.isNaN(n) && n >= 50_000) return n;
-  }
-
-  return null;
-}
-
-const CATEGORY_ALIASES: Record<ProductCategory, string[]> = {
-  reacondicionados: [
-    "reacondicionado",
-    "reacondicionados",
-    "segunda",
-    "2da",
-    "segunda mano",
-    "usado",
-    "usados",
-    "refurbished",
-    "seminuevo",
-    "seminuevos",
-    "pc usado",
-    "laptop usada",
-    "portatil usado",
-    "computador de segunda",
-    "computador usado",
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  accesorios: [
+    "bateria de",
+    "bateria para",
+    "baterias",
+    "cargador de",
+    "cargador para",
+    "repuesto",
+    "repuestos",
+    "funda",
+    "maletin",
+    "morral",
   ],
   tablets: [
     "tablet",
@@ -229,6 +230,22 @@ function detectUsage(text: string): UsageProfile | null {
   if (fuzzyIncludes(t, ["gaming", "gamer", "jugar", "juego", "fps", "esports"])) return "gaming";
   if (
     fuzzyIncludes(t, [
+      "negocio",
+      "comercio",
+      "tienda",
+      "facturacion",
+      "local",
+      "mostrador",
+      "punto de venta",
+      "caja registr",
+      "sexshop",
+      "sex shop",
+    ])
+  )
+    return "business";
+  if (includesAny(t, [" pos ", "pos "]) || t.endsWith(" pos") || t.startsWith("pos ")) return "business";
+  if (
+    fuzzyIncludes(t, [
       "oficina",
       "office",
       "trabajo",
@@ -275,8 +292,6 @@ function detectUsage(text: string): UsageProfile | null {
     ])
   )
     return "creator";
-  if (fuzzyIncludes(t, ["negocio", "comercio", "tienda", "facturacion", "local"])) return "business";
-  if (includesAny(t, [" pos ", "pos "]) || t.endsWith(" pos") || t.startsWith("pos ")) return "business";
   if (fuzzyIncludes(t, ["programar", "desarroll", "codigo", "visual studio", "vscode"])) return "office";
   return null;
 }
@@ -286,9 +301,9 @@ function detectSoftwareSignals(text: string): SoftwareSignal[] {
   const t = normalize(text);
   const signals: SoftwareSignal[] = [];
 
-  if (includesAny(t, ["excel", "word", "powerpoint", "office", "google docs", "sheets", "teams", "outlook"]))
+  if (includesAny(t, ["excel", "word", "powerpoint", "office", "google docs", "sheets", "teams", "outlook", "siigo", "aleta"]))
     signals.push("office_suite");
-  if (includesAny(t, ["chrome", "navegador", "muchas pestanas", "muchas pestañas", "zoom", "meet", "whatsapp web"]))
+  if (includesAny(t, ["chrome", "navegador", "muchas pestanas", "muchas pestañas", "zoom", "meet", "whatsapp web", "whatsapp business"]))
     signals.push("browser_heavy");
   if (
     includesAny(t, [
@@ -351,10 +366,16 @@ function hasLaptopPreferenceSignal(text: string): boolean {
   ]);
 }
 
-function needsLaptopIntake(text: string, ctx?: InspectorContext): boolean {
+function needsConsultativeIntake(text: string, ctx?: InspectorContext): boolean {
   const blob = conversationText(text, ctx);
   const category = detectCategory(blob) ?? detectCategory(text);
-  if (category !== "portatiles") return false;
+  if (
+    category !== "portatiles" &&
+    category !== "tablets" &&
+    category !== "monitores"
+  ) {
+    return false;
+  }
 
   // Ya hay preferencia de uso/software en este mensaje o en el hilo
   if (hasLaptopPreferenceSignal(blob)) return false;
@@ -368,6 +389,8 @@ function needsLaptopIntake(text: string, ctx?: InspectorContext): boolean {
       "ver todo",
       "todo el catalogo",
       "listame todos",
+      "pasame opciones",
+      "mostrame opciones",
     ])
   )
     return false;
@@ -375,16 +398,44 @@ function needsLaptopIntake(text: string, ctx?: InspectorContext): boolean {
   return true;
 }
 
-function laptopIntakeReply(): InspectorReply {
+function consultativeIntakeReply(category: ProductCategory | null): InspectorReply {
+  const label =
+    category === "tablets"
+      ? "tablet"
+      : category === "monitores"
+        ? "monitor"
+        : "portátil";
+
   return {
     content: [
-      "Perfecto: portátil. Antes de mostrarte opciones del catálogo necesito tu perfil de uso. Así filtro de verdad y no te tiro toda la lista.",
-      "Contame esto (puede ser en un solo mensaje):",
-      "1. ¿Para qué lo vas a usar principalmente?\n   Oficina / estudio, diseño o edición, gaming, negocio u otro.",
-      "2. ¿Hay programas o tareas que uses mucho?\n   Ej.: Excel y Chrome, Illustrator y Figma, Premiere, AutoCAD, Fortnite, programación…",
-      "3. (Opcional) Presupuesto aproximado en COP y si lo movés todos los días o queda en un puesto fijo.",
-      "Con eso te dejo 3 o 4 opciones concretas, con el porqué de cada una.",
-    ].join("\n\n"),
+      `Dale — ${label} es una compra donde el uso importa más que la marca.`,
+      "",
+      "Para no tirarte modelos de más, contame un poco el caso:",
+      "¿Qué querés resolver con él en el día a día? (estudio, trabajo, diseño, juegos, multimedia…)",
+      "Y si hay algo que hoy te limite del equipo que usás, también ayuda.",
+      "",
+      "Con eso te acoto opciones reales y después afinamos por presupuesto en COP.",
+    ].join("\n"),
+  };
+}
+
+function softBudgetAskReply(category: ProductCategory | null): InspectorReply {
+  const label =
+    category === "tablets"
+      ? "tablet"
+      : category === "monitores"
+        ? "monitor"
+        : category === "portatiles"
+          ? "portátil"
+          : "equipo";
+
+  return {
+    content: [
+      `Perfecto, con el uso ya puedo filtrar ${label}s en serio.`,
+      "",
+      "Para no mostrarte cosas fuera de rango: ¿tenés un tope aproximado en COP? Aunque sea redondo (por ejemplo 1.5, 2 o 3 millones).",
+      "Si preferís, también sirve un rango (“entre X y Y”).",
+    ].join("\n"),
   };
 }
 
@@ -417,6 +468,15 @@ function describeLaptopFit(
   if (usage === "office" && !p.filterSpecs.dedicatedGpu) {
     why = `${why} Para ofimática y meetings no pagás de más por GPU dedicada.`;
   }
+  if (usage === "business") {
+    const ramBit =
+      p.filterSpecs.ramGb && p.filterSpecs.ramGb >= 16
+        ? "16 GB o más de RAM para caja, WhatsApp y pestañas a la vez"
+        : p.filterSpecs.ramGb
+          ? `${p.filterSpecs.ramGb} GB de RAM: sirve si el software de caja es liviano`
+          : "confirmá RAM en ficha";
+    why = `Para un local comercial lo elijo por ${ramBit}, no por RGB. En mostrador importa que aguante el día (facturación, inventario, WhatsApp) sin pagar GPU dedicada.`;
+  }
 
   const shortWhy = why.length > 180 ? `${why.slice(0, 177)}…` : why;
   return `${p.name}\n${formatMoney(p.price)} · ${tech}\n${shortWhy}`;
@@ -425,9 +485,23 @@ function describeLaptopFit(
 function detectCategory(text: string): ProductCategory | null {
   const t = normalize(text);
 
-  // Orden: más específico primero (reacondicionados/tablets antes que portátiles genéricos)
+  // Recambio explícito (batería/cargador) no es categoría portátiles.
+  if (
+    includesAny(t, [
+      "bateria de",
+      "bateria para",
+      "baterias",
+      "cargador de portatil",
+      "cargador para portatil",
+    ]) &&
+    !includesAny(t, ["buena bateria", "autonomia", "horas de bateria", "bateria que dure"])
+  ) {
+    return "accesorios";
+  }
+
+  // Orden: más específico primero (tablets / recambios antes que portátiles genéricos)
   const order: ProductCategory[] = [
-    "reacondicionados",
+    "accesorios",
     "tablets",
     "portatiles",
     "monitores",
@@ -440,6 +514,7 @@ function detectCategory(text: string): ProductCategory | null {
 
   for (const cat of order) {
     const aliases = CATEGORY_ALIASES[cat];
+    if (!aliases) continue;
     if (fuzzyIncludes(t, aliases, 1)) return cat;
     // Typos de 2 letras en palabras largas (ej. “protatil”)
     if (fuzzyIncludes(t, aliases.filter((a) => a.length >= 6), 2)) return cat;
@@ -450,7 +525,14 @@ function detectCategory(text: string): ProductCategory | null {
     return "componentes";
   }
 
+  // 2da / usado sin categoría explícita → suele ser portátil
+  if (fuzzyIncludes(t, REFURBISHED_ALIASES, 1)) return "portatiles";
+
   return null;
+}
+
+function wantsRefurbished(text: string): boolean {
+  return fuzzyIncludes(normalize(text), REFURBISHED_ALIASES, 1);
 }
 
 function isShoppingQuery(text: string): boolean {
@@ -472,6 +554,11 @@ function detectIntent(text: string): Intent {
   if (short && includesAny(t, ["hola", "buenas", "buen dia", "buenos dias", "hey", "que tal"]))
     return "greet";
   if (includesAny(t, ["gracias", "thank", "listo gracias", "ok gracias"])) return "thanks";
+
+  const storeKind = detectStoreContactKind(text);
+  if (storeKind === "whatsapp") return "contact";
+  if (storeKind === "store") return "store";
+  if (storeKind === "channels") return "contact";
   if (
     includesAny(t, ["que puedes", "que sabes", "ayuda", "como funciona", "que haces", "asesorame"]) &&
     !category
@@ -573,6 +660,7 @@ function scoreProduct(
     category: ProductCategory | null;
     usage: UsageProfile | null;
     budget: number | null;
+    budgetMin?: number | null;
     signals?: SoftwareSignal[];
   }
 ): number {
@@ -580,7 +668,9 @@ function scoreProduct(
   const signals = opts.signals ?? [];
   let score = 0;
 
-  if (opts.category && product.category === opts.category) score += 46;
+  if (opts.category === "portatiles" && !isCompleteLaptop(product)) return -999;
+  if (opts.category && storefrontCategoryForProduct(product) === opts.category) score += 46;
+  else if (opts.category && product.category === opts.category) score += 20;
   if (opts.usage && product.usageProfile === opts.usage) score += 34;
   if (product.variant === "recommended") score += 10;
   if (product.variant === "anchor" && opts.usage === "gaming") score += 12;
@@ -624,13 +714,25 @@ function scoreProduct(
     if (gpu && opts.usage === "office") score -= 6;
   }
 
+  if (opts.usage === "business") {
+    if (!gpu) score += 10;
+    if (ram >= 16) score += 14;
+    else if (ram > 0 && ram < 8) score -= 16;
+  }
+
   if (opts.budget != null) {
+    const min = opts.budgetMin ?? null;
+    if (min != null && product.price < min * 0.9) score -= 36;
+    if (min != null && product.price >= min && product.price <= opts.budget) score += 22;
     if (product.price <= opts.budget) score += 28;
     else if (product.price <= opts.budget * 1.12) score += 10;
     else score -= 40;
 
     if (product.price <= opts.budget) {
-      score += Math.round((product.price / opts.budget) * 8);
+      const floor = min ?? Math.round(opts.budget * 0.45);
+      const span = Math.max(opts.budget - floor, 1);
+      const inBand = Math.min(Math.max(product.price, floor), opts.budget);
+      score += Math.round(((inBand - floor) / span) * 8);
     }
   }
 
@@ -650,19 +752,36 @@ function rankProducts(
   const category = opts?.category ?? detectCategory(text);
   const signals = opts?.signals ?? detectSoftwareSignals(text);
   const usage = opts?.usage ?? resolveUsage(text);
-  const budget = opts?.budget ?? extractBudget(text);
+  const range = extractBudgetRange(text);
+  const budget = opts?.budget ?? range?.max ?? null;
+  const budgetMin = range?.min ?? null;
   const limit = opts?.limit ?? 4;
 
   let pool = getRuntimeProducts();
   if (category) pool = getProductsByCategory(category);
-  if (pool.length === 0) pool = getRuntimeProducts();
+  if (category === "portatiles") pool = pool.filter(isCompleteLaptop);
+  if (wantsRefurbished(text)) {
+    const refurbished = pool.filter((p) => p.condition === "refurbished");
+    if (refurbished.length > 0) pool = refurbished;
+  }
+  if (pool.length === 0) pool = getRuntimeProducts().filter((p) =>
+    category === "portatiles" ? isCompleteLaptop(p) : true
+  );
 
   return [...pool]
     .map((p) => ({
       p,
-      s: scoreProduct(p, { text: normalize(text), category, usage, budget, signals }),
+      s: scoreProduct(p, {
+        text: normalize(text),
+        category,
+        usage,
+        budget,
+        budgetMin,
+        signals,
+      }),
     }))
     .filter((x) => x.s > 8)
+    .filter((x) => canSellProduct(x.p))
     .sort((a, b) => b.s - a.s || a.p.price - b.p.price)
     .slice(0, limit)
     .map((x) => x.p);
@@ -700,6 +819,16 @@ function describeProductLine(p: Product): string {
   const specs = p.specsHighlight.slice(0, 2).join(", ");
   const specBit = specs ? ` Specs: ${specs}.` : "";
   return `${p.name}\n${formatMoney(p.price)}.${specBit}`;
+}
+
+function outOfStockReply(p: Product): InspectorReply {
+  return {
+    content: [
+      `${p.name} está agotado.`,
+      "No hay reposición inmediata en catálogo; no te prometo fecha de llegada.",
+      "Si querés, te oriento con una alternativa disponible o te paso con el equipo.",
+    ].join(" "),
+  };
 }
 
 function replyWithProducts(
@@ -741,7 +870,8 @@ function replyWithProducts(
 function profileSummaryLabel(
   usage: UsageProfile | null,
   signals: SoftwareSignal[],
-  budget: number | null
+  budget: number | null,
+  budgetMin: number | null = null
 ): string {
   const usoLabel: Record<UsageProfile, string> = {
     gaming: "gaming",
@@ -764,7 +894,11 @@ function profileSummaryLabel(
   const parts = [
     usage ? usoLabel[usage] : null,
     soft.length ? `software: ${soft.slice(0, 3).join(", ")}` : null,
-    budget != null ? `tope ~${formatMoney(budget)}` : null,
+    budget != null && budgetMin != null
+      ? `rango ${formatMoney(budgetMin)}–${formatMoney(budget)}`
+      : budget != null
+        ? `tope ~${formatMoney(budget)}`
+        : null,
   ].filter(Boolean);
 
   return parts.join(" · ") || "preferencias que me compartiste";
@@ -773,17 +907,25 @@ function profileSummaryLabel(
 function handleLaptopAdvisory(blob: string): InspectorReply {
   const signals = detectSoftwareSignals(blob);
   const usage = resolveUsage(blob);
-  const budget = extractBudget(blob);
+  const range = extractBudgetRange(blob);
+  const budget = range?.max ?? null;
+  const budgetMin = range?.min ?? null;
 
-  let pool = getProductsByCategory("portatiles");
+  let pool = getProductsByCategory("portatiles").filter(isCompleteLaptop);
   if (usage) {
     const filtered = pool.filter((p) => p.usageProfile === usage);
     // Solo endurecer el filtro si hay masa crítica; si no, ranking por score
     if (filtered.length >= 3) pool = filtered;
   }
   if (budget != null) {
-    const under = pool.filter((p) => p.price <= budget * 1.08);
-    if (under.length >= 2) pool = under;
+    const ceiling = budget * 1.08;
+    const floor = budgetMin != null ? budgetMin * 0.9 : 0;
+    const inBand = pool.filter((p) => p.price >= floor && p.price <= ceiling);
+    if (inBand.length >= 2) pool = inBand;
+    else {
+      const under = pool.filter((p) => p.price <= ceiling);
+      if (under.length >= 2) pool = under;
+    }
   }
 
   const ranked = [...pool]
@@ -794,9 +936,11 @@ function handleLaptopAdvisory(blob: string): InspectorReply {
         category: "portatiles",
         usage,
         budget,
+        budgetMin,
         signals,
       }),
     }))
+    .filter((x) => x.s > 8)
     .sort((a, b) => b.s - a.s || a.p.price - b.p.price)
     .map((x) => x.p);
 
@@ -809,37 +953,62 @@ function handleLaptopAdvisory(blob: string): InspectorReply {
     };
   }
 
-  const profile = profileSummaryLabel(usage, signals, budget);
+  const profile = profileSummaryLabel(usage, signals, budget, budgetMin);
+  const diagnosis =
+    usage === "business"
+      ? "Lo leí como equipo de mostrador: caja, WhatsApp, inventario y un día largo encendido. No hace falta GPU dedicada; sí hace falta RAM y un chasis que no se quede corto a mitad de jornada."
+      : usage === "creator" || signals.includes("video_edit") || signals.includes("3d_cad")
+        ? "Prioricé RAM suficiente y, cuando aplica, GPU dedicada para que el equipo no se quede corto en 12–18 meses."
+        : usage === "gaming"
+          ? "Prioricé GPU dedicada y pantallas que acompañen el juego. Evité “look gamer” sin potencia real."
+          : usage === "office"
+            ? "Para tu día a día (documentos, navegador, reuniones) priorizo holgura de RAM y no pagar gráfica dedicada."
+            : "Ordené por certeza de uso y relación precio/especificaciones, sin mezclar recambios (batería/cargador) con equipos.";
+
   const intro = [
-    `Con tu perfil (${profile}) filtré el catálogo y me quedo con ${picked.length} opciones. No te listo todo el inventario: solo lo que mejor calza.`,
-    usage === "creator" || signals.includes("video_edit") || signals.includes("3d_cad")
-      ? "Prioricé RAM suficiente y, cuando aplica, GPU dedicada para que el equipo no se quede corto en 12–18 meses."
-      : usage === "gaming"
-        ? "Prioricé GPU dedicada y pantallas que acompañen el juego. Evité “look gamer” sin potencia real."
-        : usage === "office" || usage === "business"
-          ? "Prioricé equilibrio de precio, confort diario y evitar pagar GPU dedicada si no la necesitás."
-          : "Ordené por certeza de uso y relación precio/especificaciones.",
+    `Con lo que me contaste (${profile}) me quedo con ${picked.length} portátiles — equipos completos, no accesorios.`,
+    diagnosis,
   ].join("\n\n");
 
   return replyWithProducts(
     intro,
     picked,
-    "Si querés, comparamos dos de estas en detalle o ajustamos por presupuesto / peso / pantallas.",
+    usage === "business"
+      ? "Si querés, afinamos por si el local es más caja/WhatsApp o también diseño de contenido, o te paso el WhatsApp del equipo con este contexto."
+      : "Si querés, comparamos dos de estas en detalle o ajustamos por presupuesto / peso / pantallas.",
     { usage, signals, detailed: true }
   );
 }
 
+function handleContactOrStore(text: string, ctx?: InspectorContext): InspectorReply {
+  const kind = detectStoreContactKind(text) ?? "channels";
+  const userTexts = [...(ctx?.recentUserTexts ?? []), text];
+  const names = (ctx?.lastProductIds ?? [])
+    .map((id) => getProductBySlug(id)?.name)
+    .filter((n): n is string => Boolean(n));
+  const url = buildInspectorWhatsAppUrl({
+    userTexts,
+    productNames: names,
+    reasonLabel:
+      kind === "store" ? "Consulta por el local físico" : "Consulta por WhatsApp desde el Inspector",
+  });
+  return { content: storefrontReply(kind, url) };
+}
+
 function handleGreet(): InspectorReply {
   return {
-    content:
-      "Hola. Soy el Inspector de Gadget Technology.\n\nTe oriento con el catálogo de la tienda según tu uso, presupuesto y compatibilidad. Sin presión de venta.\n\n¿Qué equipo buscás y para qué lo necesitás?",
+    content: [
+      "Hola. Soy el Inspector, asesor técnico de Gadget Technology.",
+      "Antes de mostrarte equipos, me gusta entender qué querés lograr con ellos — así filtro por uso real y presupuesto en COP, sin presión de venta.",
+      "Contame un poco: ¿qué te trae por acá y cómo sería usarlo en tu día a día?",
+    ].join("\n\n"),
   };
 }
 
 function handleThanks(): InspectorReply {
   return {
     content:
-      "Cuando quieras seguimos. Si ya tenés una opción en mente, pedime comparar o el nombre del producto y lo revisamos con criterio.",
+      "Listo. Si querés, en el próximo mensaje comparamos opciones o afinamos por uso y presupuesto en COP.",
   };
 }
 
@@ -847,16 +1016,16 @@ function handleHelp(): InspectorReply {
   const cats = getRuntimeCategories().map((c) => c.name).join(", ");
   return {
     content: [
-      "Puedo ayudarte con esto:",
+      "Te ayudo a comprar con criterio técnico, no a empujar lo más caro.",
       "",
-      "1. Elegir por uso (gaming, oficina, creación, negocio)",
-      "2. Filtrar por presupuesto en COP",
-      "3. Comparar opciones del catálogo",
-      "4. Armar combos compatibles",
+      "1. Filtrar por uso real (oficina, diseño, gaming, negocio)",
+      "2. Acotar por presupuesto en COP",
+      "3. Comparar 2–3 opciones del catálogo con trade-offs claros",
+      "4. Armar complementos compatibles",
       "",
-      `Categorías disponibles: ${cats}.`,
+      `Categorías: ${cats}.`,
       "",
-      "Ejemplo: «webcam para home office hasta 400 mil» o «GPU para mejorar mi PC».",
+      "Ejemplo útil: «portátil para Excel y Zoom hasta 2.5 millones» o «monitor 27\" para edición».",
     ].join("\n"),
   };
 }
@@ -877,6 +1046,9 @@ function handleCatalog(): InspectorReply {
 
 function handleProductDetail(hits: Product[]): InspectorReply {
   const p = hits[0];
+  if (!canSellProduct(p)) {
+    return outOfStockReply(p);
+  }
   const recs = getProductRecommendations(p.slug, {
     catalog: getRuntimeProducts(),
     pairsWith: 2,
@@ -896,7 +1068,10 @@ function handleProductDetail(hits: Product[]): InspectorReply {
   }
 
   const extras = [...pairs, ...similar].filter(
-    (x, i, arr) => arr.findIndex((y) => y.slug === x.slug) === i && x.slug !== p.slug
+    (x, i, arr) =>
+      arr.findIndex((y) => y.slug === x.slug) === i &&
+      x.slug !== p.slug &&
+      canSellProduct(x)
   );
 
   if (extras.length) {
@@ -912,96 +1087,412 @@ function handleProductDetail(hits: Product[]): InspectorReply {
   };
 }
 
+function isExplicitComparePhrase(text: string): boolean {
+  const t = normalize(text);
+  return includesAny(t, [
+    "comparar",
+    "comparacion",
+    "compará",
+    "compara ",
+    " vs ",
+    "versus",
+    "diferencia entre",
+    "diferencias entre",
+    "en que se diferencian",
+    "en qué se diferencian",
+  ]);
+}
+
+function isVagueComparePhrase(text: string): boolean {
+  const t = normalize(text);
+  if (isExplicitComparePhrase(t)) return false;
+  return includesAny(t, [
+    "cual es mejor",
+    "cuál es mejor",
+    "que es mejor",
+    "qué es mejor",
+    "cual me conviene",
+    "cuál me conviene",
+    "diferencia",
+    "diferencias",
+    "y el otro",
+    "o el otro",
+  ]);
+}
+
+/** Criterios de decisión anclados al uso (no ficha de marketing). */
+function compareDecisionPoints(
+  a: Product,
+  b: Product,
+  usage: UsageProfile | null,
+  signals: SoftwareSignal[]
+): string[] {
+  const points: string[] = [];
+  const cat = a.category === b.category ? a.category : null;
+
+  const ramA = a.filterSpecs.ramGb;
+  const ramB = b.filterSpecs.ramGb;
+  const gpuA = Boolean(a.filterSpecs.dedicatedGpu);
+  const gpuB = Boolean(b.filterSpecs.dedicatedGpu);
+  const hzA = a.filterSpecs.refreshHz ?? a.filterSpecs.screenHz;
+  const hzB = b.filterSpecs.refreshHz ?? b.filterSpecs.screenHz;
+  const priceDelta = Math.abs(a.price - b.price);
+
+  if (usage === "gaming" || signals.includes("gaming_titles") || signals.includes("streaming")) {
+    if (gpuA !== gpuB) {
+      points.push(
+        `GPU: ${gpuA ? a.name.split(" ").slice(0, 3).join(" ") : b.name.split(" ").slice(0, 3).join(" ")} trae gráfica dedicada; el otro no. En gaming eso suele decidir más que el marketing RGB.`
+      );
+    }
+    if (hzA && hzB && hzA !== hzB) {
+      points.push(`Refresco: ${hzA} Hz vs ${hzB} Hz — importa si tu juego/setup realmente los aprovecha.`);
+    }
+    points.push(
+      `Presupuesto gaming: la diferencia es ${formatMoney(priceDelta)}. Pagá de más solo si ese salto se nota en tu uso.`
+    );
+  } else if (
+    usage === "creator" ||
+    signals.includes("design_2d") ||
+    signals.includes("video_edit") ||
+    signals.includes("3d_cad")
+  ) {
+    if (ramA && ramB && ramA !== ramB) {
+      points.push(`RAM: ${ramA} GB vs ${ramB} GB — en edición/diseño la memoria evita trabarse antes que “más marca”.`);
+    }
+    if (gpuA !== gpuB) {
+      points.push(
+        `Aceleración: ${gpuA || gpuB ? "uno trae GPU dedicada (mejor para video/3D)" : "ambos sin GPU dedicada"}.`
+      );
+    }
+    const oledA = a.filterSpecs.screenOled;
+    const oledB = b.filterSpecs.screenOled;
+    if (oledA !== oledB) {
+      points.push(`Pantalla: ${oledA || oledB ? "uno es OLED (mejor contraste para foto/video)" : "ambos paneles similares"}.`);
+    }
+  } else if (usage === "office" || usage === "business" || signals.includes("office_suite") || signals.includes("browser_heavy")) {
+    points.push(
+      `Uso diario (Office/reuniones): priorizá comodidad, mic/cámara según el equipo, y no pagar GPU que no vas a usar.`
+    );
+    if (ramA && ramB && ramA !== ramB) {
+      points.push(`Multitarea: ${ramA} GB vs ${ramB} GB de RAM — con muchas pestañas y Zoom, más RAM se nota.`);
+    }
+  } else if (cat === "webcams") {
+    const resA = a.filterSpecs.maxResolution;
+    const resB = b.filterSpecs.maxResolution;
+    if (resA || resB) {
+      points.push(
+        `Imagen: ${resA ?? "—"} vs ${resB ?? "—"}. 4K solo vale si tu conexión, luz y software lo aprovechan; en reuniones a menudo gana estabilidad 1080p.`
+      );
+    }
+    if (a.filterSpecs.hdr !== b.filterSpecs.hdr) {
+      points.push(`HDR: ${a.filterSpecs.hdr ? a.name.split(" ")[0] : b.name.split(" ")[0]} lo trae — útil con luz irregular, no magia en cuartos oscuros.`);
+    }
+  } else if (cat === "monitores") {
+    if (hzA && hzB && hzA !== hzB) {
+      points.push(`Hz: ${hzA} vs ${hzB}. Sin GPU que los mueva, el refresco alto sobra.`);
+    }
+    const resA = a.filterSpecs.resolution;
+    const resB = b.filterSpecs.resolution;
+    if (resA && resB && resA !== resB) {
+      points.push(`Resolución: ${resA} vs ${resB} — más píxeles piden GPU/escalado a cambio.`);
+    }
+  } else if (cat === "mouses" || cat === "audio") {
+    const wirelessA = a.filterSpecs.wireless ?? a.filterSpecs.connection === "wireless";
+    const wirelessB = b.filterSpecs.wireless ?? b.filterSpecs.connection === "wireless";
+    if (wirelessA !== wirelessB) {
+      points.push(`Conectividad: uno es inalámbrico y el otro no — decide según escritorio fijo vs movilidad.`);
+    }
+  }
+
+  // Siempre un punto de precio + perfil
+  points.push(
+    `Precio: ${formatMoney(a.price)} vs ${formatMoney(b.price)} (Δ ${formatMoney(priceDelta)}).`
+  );
+  points.push(
+    `Perfil de catálogo: “${a.certaintyProfile}” vs “${b.certaintyProfile}”.`
+  );
+
+  return points.slice(0, 5);
+}
+
+function pickCompareWinner(
+  a: Product,
+  b: Product,
+  usage: UsageProfile | null
+): { winner: Product; runner: Product; why: string } {
+  const cheaper = a.price <= b.price ? a : b;
+  const pricier = a.price > b.price ? a : b;
+
+  if (usage === "gaming") {
+    const gpuWinner = a.filterSpecs.dedicatedGpu && !b.filterSpecs.dedicatedGpu
+      ? a
+      : b.filterSpecs.dedicatedGpu && !a.filterSpecs.dedicatedGpu
+        ? b
+        : null;
+    if (gpuWinner) {
+      const other = gpuWinner.slug === a.slug ? b : a;
+      return {
+        winner: gpuWinner,
+        runner: other,
+        why: "para gaming priorizo GPU dedicada real sobre el resto del marketing",
+      };
+    }
+  }
+
+  if (usage === "office" || usage === "business") {
+    return {
+      winner: cheaper,
+      runner: pricier,
+      why: "para oficina/reuniones suele ganar no pagar de más por potencia que no usás",
+    };
+  }
+
+  if (usage === "creator") {
+    const ramA = a.filterSpecs.ramGb ?? 0;
+    const ramB = b.filterSpecs.ramGb ?? 0;
+    if (ramA !== ramB) {
+      const winner = ramA > ramB ? a : b;
+      const runner = winner.slug === a.slug ? b : a;
+      return {
+        winner,
+        runner,
+        why: "para creación priorizo holgura de RAM (y GPU si el trabajo lo pide)",
+      };
+    }
+  }
+
+  if (pricier.certainty === "alto" && cheaper.certainty !== "alto") {
+    return {
+      winner: pricier,
+      runner: cheaper,
+      why: "si el uso lo justifica, la opción con más certeza de catálogo; si el presupuesto manda, la otra",
+    };
+  }
+
+  return {
+    winner: cheaper,
+    runner: pricier,
+    why: "con la info actual, la lectura responsable es no pagar de más sin un salto claro de uso",
+  };
+}
+
 function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
-  let picks = findProductsInText(text);
-  if (picks.length < 2 && ctx?.lastProductIds?.length) {
-    picks = [
-      ...picks,
-      ...ctx.lastProductIds
-        .map((id) => getProductBySlug(id))
-        .filter((p): p is Product => !!p),
-    ];
+  const blob = conversationText(text, ctx);
+  const usage = resolveUsage(blob);
+  const signals = detectSoftwareSignals(blob);
+  const needKnown =
+    Boolean(usage) || signals.length > 0 || hasLaptopPreferenceSignal(blob);
+
+  const namedInMessage = findProductsInText(text);
+  let picks = [...namedInMessage];
+  const fromContext =
+    picks.length < 2 && ctx?.lastProductIds?.length
+      ? ctx.lastProductIds
+          .map((id) => getProductBySlug(id))
+          .filter((p): p is Product => !!p)
+      : [];
+
+  if (picks.length < 2 && fromContext.length > 0) {
+    picks = [...picks, ...fromContext];
   }
 
   picks = picks.filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i);
+  picks = picks.filter((p) => canSellProduct(p));
 
+  if (
+    isVagueComparePhrase(text) &&
+    namedInMessage.length === 0 &&
+    fromContext.length === 0
+  ) {
+    return {
+      content: [
+        "¿Cuál es mejor depende del par que quieras contrastar.",
+        "Nombrá dos productos del catálogo, o decime “la primera y la segunda” si ya te sugerí opciones en este hilo.",
+      ].join(" "),
+    };
+  }
+
+  let inferredFromRank = false;
   if (picks.length < 2) {
-    const ranked = rankProducts(text, { limit: 2 });
-    if (ranked.length >= 2) picks = ranked;
+    const ranked = rankProducts(blob, { limit: 2 });
+    if (ranked.length >= 2) {
+      picks = ranked;
+      inferredFromRank = true;
+    }
   }
 
   if (picks.length < 2) {
     return {
-      content:
-        "Para comparar necesito al menos dos referencias. Nombrá productos (por ejemplo C920s y Brio) o pedime primero opciones de una categoría.",
+      content: [
+        "Puedo comparar, pero necesito estar seguro del par.",
+        "Nombrá dos productos (ej. C920s y Brio) o decime “la primera y la segunda” de las que te sugerí.",
+        "Si preferís, primero contame el uso y te dejo dos finalistas para contrastar.",
+      ].join("\n\n"),
     };
   }
 
   const [a, b] = picks;
-  const cheaper = a.price <= b.price ? a : b;
-  const pricier = a.price > b.price ? a : b;
-  const sameCat = a.category === b.category;
-  const cheaperLabel = cheaper.name.split(" ").slice(0, 4).join(" ");
-  const pricierLabel = pricier.name.split(" ").slice(0, 3).join(" ");
 
-  const intro = sameCat
-    ? `Comparo ${a.name} y ${b.name} (${getCategoryName(a.category)}).`
-    : `${a.name} y ${b.name} son categorías distintas (${getCategoryName(a.category)} y ${getCategoryName(b.category)}). Igual te dejo el contraste.`;
+  // Par inferido sin que el usuario lo haya pedido con claridad → confirmar
+  if (inferredFromRank && !isExplicitComparePhrase(text)) {
+    return {
+      content: [
+        `Antes de contrastar a ciegas: ¿querés que compare ${a.name} y ${b.name}, o tenías otros dos en mente?`,
+        "Si confirmás el par, te marco solo los puntos que cambian la decisión — no una ficha genérica.",
+      ].join("\n\n"),
+      productIds: [a.slug, b.slug],
+    };
+  }
 
-  const verdict =
-    pricier.certainty === "alto" && cheaper.certainty !== "alto"
-      ? `Si el uso lo justifica, ${pricierLabel} aporta más certeza. Si el presupuesto manda, ${cheaperLabel} es la lectura responsable.`
-      : `Elegí según prioridad: si manda el presupuesto, ${cheaperLabel}; si manda el uso diario, priorizá el perfil que mejor calce.`;
+  // Par claro pero sin necesidad → confirmar ángulo
+  if (!needKnown) {
+    const sameCat = a.category === b.category;
+    return {
+      content: [
+        sameCat
+          ? `Sí — puedo comparar ${a.name} y ${b.name}.`
+          : `Sí — puedo contrastar ${a.name} y ${b.name} (categorías distintas: ${getCategoryName(a.category)} y ${getCategoryName(b.category)}).`,
+        `Precio: ${formatMoney(a.price)} vs ${formatMoney(b.price)} (Δ ${formatMoney(Math.abs(a.price - b.price))}).`,
+        "Para no darte un “cuál es mejor” genérico: ¿para qué lo vas a usar vos? (reuniones, estudio, gaming, edición…)",
+        "Con eso te dejo los puntos que sí mueven la aguja en tu caso y una recomendación condicional.",
+      ].join("\n\n"),
+      productIds: [a.slug, b.slug],
+    };
+  }
+
+  const needLabel =
+    usage === "gaming"
+      ? "gaming"
+      : usage === "creator"
+        ? "creación / edición"
+        : usage === "business"
+          ? "negocio"
+          : usage === "office"
+            ? "oficina / estudio"
+            : signals.includes("design_2d") || signals.includes("video_edit")
+              ? "diseño / video"
+              : "tu uso";
+
+  const points = compareDecisionPoints(a, b, usage, signals);
+  const { winner, runner, why } = pickCompareWinner(a, b, usage);
+
+  const vagueNote =
+    isVagueComparePhrase(text) && fromContext.length >= 2
+      ? `Asumo que querés contrastar las dos opciones del hilo (${a.name.split(" ").slice(0, 3).join(" ")} vs ${b.name.split(" ").slice(0, 3).join(" ")}). Si no era ese par, corregime.\n\n`
+      : "";
 
   return {
     content: [
-      intro,
-      `${a.name}\n${formatMoney(a.price)}. ${a.certaintyProfile}.\n${a.verdict}`,
-      `${b.name}\n${formatMoney(b.price)}. ${b.certaintyProfile}.\n${b.verdict}`,
-      `Diferencia de precio: ${formatMoney(Math.abs(a.price - b.price))}. Opción más accesible: ${cheaperLabel}.`,
-      verdict,
-    ].join("\n\n"),
+      `${vagueNote}Para tu caso (${needLabel}), lo que decide entre ${a.name} y ${b.name}:`,
+      "",
+      ...points.map((p, i) => `${i + 1}. ${p}`),
+      "",
+      `Veredicto para tu necesidad: me quedo con ${winner.name} porque ${why}.`,
+      `Elegí ${runner.name} solo si priorizás otro criterio (presupuesto, marca o una spec concreta que te importe más).`,
+    ].join("\n"),
     productIds: [a.slug, b.slug],
   };
 }
 
+function needLabelForCrossSell(
+  usage: UsageProfile | null,
+  signals: SoftwareSignal[]
+): string {
+  if (usage === "gaming" || signals.includes("gaming_titles") || signals.includes("streaming")) {
+    return "gaming / stream";
+  }
+  if (
+    usage === "creator" ||
+    signals.includes("design_2d") ||
+    signals.includes("video_edit") ||
+    signals.includes("3d_cad")
+  ) {
+    return "creación / edición";
+  }
+  if (usage === "business") return "negocio / mostrador";
+  if (usage === "office" || signals.includes("office_suite") || signals.includes("browser_heavy")) {
+    return "oficina / reuniones";
+  }
+  return "tu uso";
+}
+
 function handleComplement(text: string, ctx?: InspectorContext): InspectorReply {
+  const blob = conversationText(text, ctx);
+  const usage = resolveUsage(blob);
+  const signals = detectSoftwareSignals(blob);
+  const needKnown =
+    Boolean(usage) || signals.length > 0 || hasLaptopPreferenceSignal(blob);
+
   const mentioned = findProductsInText(text);
   const base =
     mentioned[0] ??
-    (ctx?.lastProductIds?.[0] ? getProductBySlug(ctx.lastProductIds[0]) : undefined) ??
-    rankProducts(text, { limit: 1 })[0];
+    (ctx?.lastProductIds?.[0] ? getProductBySlug(ctx.lastProductIds[0]) : undefined);
 
   if (!base) {
     return {
-      content:
-        "Indicame el equipo base (o pedime primero una recomendación) y te armo complementos compatibles del catálogo.",
+      content: [
+        "Puedo armarte venta cruzada con criterio — no un combo genérico.",
+        "Indicame el equipo base (o elegí antes una recomendación) y contame para qué lo usás.",
+        "Con eso te sugiero solo lo que suma a tu caso.",
+      ].join("\n\n"),
     };
   }
 
-  const recs = getProductRecommendations(base.slug, {
-    catalog: getRuntimeProducts(),
-    pairsWith: 3,
-    similar: 0,
-  });
-  const pairs = recs.pairsWith.map((r) => r.product);
-
-  if (pairs.length === 0) {
+  // Sin necesidad clara: confirmar el ángulo antes de empujar periféricos
+  if (!needKnown) {
     return {
-      content: `${base.name} no tiene pares curados fuertes en el catálogo actual. Podés ampliar por categoría afín o pedir otra opción ancla.`,
+      content: [
+        `Sí — puedo complementar ${base.name}.`,
+        "Antes de tirarte un kit genérico: ¿el setup es más para reuniones/oficina, gaming, estudio o creación?",
+        "Con ese ángulo te dejo 1–2 piezas que de verdad suman a tu necesidad (no RGB de relleno).",
+      ].join("\n\n"),
       productIds: [base.slug],
     };
   }
 
+  const usageHint: UsageProfile =
+    usage ??
+    (signals.includes("gaming_titles") || signals.includes("streaming")
+      ? "gaming"
+      : signals.includes("design_2d") ||
+          signals.includes("video_edit") ||
+          signals.includes("3d_cad")
+        ? "creator"
+        : "office");
+
+  const recs = getProductRecommendations(base.slug, {
+    catalog: getRuntimeProducts(),
+    pairsWith: 2,
+    similar: 0,
+    usageHint,
+  });
+  const pairs = recs.pairsWith.filter((r) => canSellProduct(r.product));
+
+  if (pairs.length === 0) {
+    return {
+      content: [
+        `Para ${needLabelForCrossSell(usageHint, signals)} con ${base.name}, no tengo un complemento fuerte en el catálogo actual.`,
+        "Podemos mirar otra categoría afín o afinar qué te falta en el setup (imagen, audio, pantalla, control).",
+      ].join("\n\n"),
+      productIds: [base.slug],
+    };
+  }
+
+  const label = needLabelForCrossSell(usageHint, signals);
   const lines = [
-    `Para complementar ${base.name}:`,
+    `Para tu caso (${label}), esto suma de verdad junto a ${base.name} — no es relleno:`,
     "",
-    ...recs.pairsWith.slice(0, 3).map((r) => `${describeProductLine(r.product)}\n${r.reason}`),
+    ...pairs.map(
+      (r, i) =>
+        `${i + 1}. ${describeProductLine(r.product)}\n${r.reason}`
+    ),
+    "",
+    "Si el presupuesto está justo, priorizá la pieza que tapa el hueco más grande de tu día a día.",
   ];
 
   return {
-    content: lines.join("\n\n"),
-    productIds: [base.slug, ...pairs.slice(0, 3).map((p) => p.slug)],
+    content: lines.join("\n"),
+    productIds: [base.slug, ...pairs.map((r) => r.product.slug)],
   };
 }
 
@@ -1055,21 +1546,23 @@ function handleBudget(text: string): InspectorReply {
 function categoryBrowseIntro(
   category: ProductCategory,
   picked: Product[],
-  usage: UsageProfile | null
+  usage: UsageProfile | null,
+  text = ""
 ): string {
   const meta = getRuntimeCategories().find((c) => c.slug === category);
   const name = getCategoryName(category);
   const count = picked.length;
+  const refurbished = wantsRefurbished(text) || picked.every((p) => p.condition === "refurbished");
 
-  const openers: Record<ProductCategory, string> = {
+  const openers: Record<string, string> = {
     portatiles:
       usage === "gaming"
         ? "Para portátil gamer priorizo GPU dedicada y pantalla que aguante el juego, no solo la marca."
-        : usage === "office" || usage === "creator"
+        : usage === "business"
+          ? "Para un local o mostrador miro RAM, fiabilidad y que no pagues gráfica dedicada: caja, WhatsApp e inventario pesan más que el marketing."
+          : usage === "office" || usage === "creator"
           ? "En portátiles miro autonomía, peso y potencia según tu uso diario, no el SKU más caro."
-          : "En portátiles el criterio es: uso real primero, especificaciones después.",
-    reacondicionados:
-      "En reacondicionados (computadores de segunda en muy buen estado) priorizo estado revisado, specs reales y precio justo — sin venderlos como nuevos.",
+          : "En portátiles el criterio es: uso real primero, especificaciones después. Nunca te voy a mostrar una batería o un cargador como si fueran el equipo.",
     tablets:
       "En tablets miro tamaño de pantalla, uso (estudio, notas, multimedia) y si necesitás teclado o lápiz; no empujo el modelo más caro.",
     monitores:
@@ -1086,8 +1579,13 @@ function categoryBrowseIntro(
       "Impresión POS o térmica es para mostrador, no multifunción de casa. Confirmemos el uso del local.",
   };
 
+  const conditionLine = refurbished
+    ? "Priorizo equipos reacondicionados (2da en muy buen estado): revisados, specs reales y precio justo — sin venderlos como nuevos."
+    : null;
+
   const lines = [
-    `Buscás ${name.toLowerCase()}. ${openers[category]}`,
+    `Buscás ${name.toLowerCase()}. ${openers[category] ?? "Filtro por uso y presupuesto con lo que hay en stock."}`,
+    conditionLine,
     meta?.insight ? `Criterio de categoría: ${meta.insight}` : null,
     count === 1
       ? "En el catálogo actual hay una opción clara:"
@@ -1105,9 +1603,35 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
   const shopping = isShoppingQuery(text) || isShoppingQuery(blob);
   const simpleBrowse = Boolean(category && shopping && !budget && !hasLaptopPreferenceSignal(blob));
 
-  // Portátiles: intake obligatorio antes de tirar el inventario
-  if ((category === "portatiles" || detectCategory(text) === "portatiles") && needsLaptopIntake(text, ctx)) {
-    return laptopIntakeReply();
+  // Alta consideración: discovery consultivo antes de tirar inventario
+  if (
+    (category === "portatiles" ||
+      category === "tablets" ||
+      category === "monitores" ||
+      detectCategory(text) === "portatiles" ||
+      detectCategory(text) === "tablets" ||
+      detectCategory(text) === "monitores") &&
+    needsConsultativeIntake(text, ctx)
+  ) {
+    return consultativeIntakeReply(category ?? detectCategory(text));
+  }
+
+  const resolvedCat = category ?? detectCategory(text);
+  if (
+    (resolvedCat === "portatiles" ||
+      resolvedCat === "tablets" ||
+      resolvedCat === "monitores") &&
+    hasLaptopPreferenceSignal(blob) &&
+    extractBudget(blob) == null &&
+    !includesAny(normalize(blob), [
+      "mostrar todos",
+      "mostrame todos",
+      "todas las opciones",
+      "pasame opciones",
+      "mostrame opciones",
+    ])
+  ) {
+    return softBudgetAskReply(resolvedCat);
   }
 
   if (category === "portatiles" && hasLaptopPreferenceSignal(blob)) {
@@ -1140,6 +1664,7 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
 
   if (category) {
     let pool = getProductsByCategory(category);
+    if (category === "portatiles") pool = pool.filter(isCompleteLaptop);
     if (usage) {
       const usageFiltered = pool.filter((p) => p.usageProfile === usage);
       if (usageFiltered.length > 0) pool = usageFiltered;
@@ -1171,7 +1696,7 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
       ? "Si querés, afinamos por presupuesto o comparamos dos opciones."
       : "Para afinar: ¿gaming, oficina, creación o negocio? También podés darme un tope en COP.";
 
-    return replyWithProducts(categoryBrowseIntro(category, picked, usage), picked, closing);
+    return replyWithProducts(categoryBrowseIntro(category, picked, usage, blob), picked, closing);
   }
 
   // Continuación: respondió uso/software sin repetir “portátil”
@@ -1240,11 +1765,27 @@ export function adviseAsInspector(
   const intent = detectIntent(text);
   const productHits = findProductsInText(text, { allowBroadSearch: !detectCategory(text) });
 
+  if (
+    intent !== "greet" &&
+    intent !== "thanks" &&
+    intent !== "help" &&
+    intent !== "contact" &&
+    intent !== "store"
+  ) {
+    const named = findProductsInText(text, { allowBroadSearch: false });
+    if (named.length > 0 && named.every((p) => !canSellProduct(p))) {
+      return outOfStockReply(named[0]!);
+    }
+  }
+
   switch (intent) {
     case "greet":
       return handleGreet();
     case "thanks":
       return handleThanks();
+    case "contact":
+    case "store":
+      return handleContactOrStore(text, context);
     case "help":
       return handleHelp();
     case "catalog":
@@ -1257,10 +1798,29 @@ export function adviseAsInspector(
       const blob = conversationText(text, context);
       if (
         detectCategory(blob) === "portatiles" ||
-        includesAny(normalize(blob), ["portatil", "laptop", "notebook", "computador"])
+        detectCategory(blob) === "tablets" ||
+        detectCategory(blob) === "monitores" ||
+        includesAny(normalize(blob), [
+          "portatil",
+          "laptop",
+          "notebook",
+          "computador",
+          "tablet",
+          "ipad",
+          "monitor",
+        ])
       ) {
-        if (needsLaptopIntake(text, context)) return laptopIntakeReply();
-        return handleLaptopAdvisory(blob);
+        if (needsConsultativeIntake(text, context)) {
+          return consultativeIntakeReply(
+            detectCategory(blob) ?? detectCategory(text)
+          );
+        }
+        if (
+          detectCategory(blob) === "portatiles" ||
+          includesAny(normalize(blob), ["portatil", "laptop", "notebook", "computador"])
+        ) {
+          return handleLaptopAdvisory(blob);
+        }
       }
       return handleBudget(text);
     }

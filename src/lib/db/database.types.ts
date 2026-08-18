@@ -7,31 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       ai_usage_events: {
@@ -332,6 +307,111 @@ export type Database = {
           },
         ]
       }
+      inspector_knowledge_gaps: {
+        Row: {
+          category_slug: string | null
+          created_at: string
+          hit_count: number
+          id: string
+          last_user_snippet: string | null
+          status: string
+          topic_key: string
+          updated_at: string
+        }
+        Insert: {
+          category_slug?: string | null
+          created_at?: string
+          hit_count?: number
+          id?: string
+          last_user_snippet?: string | null
+          status?: string
+          topic_key: string
+          updated_at?: string
+        }
+        Update: {
+          category_slug?: string | null
+          created_at?: string
+          hit_count?: number
+          id?: string
+          last_user_snippet?: string | null
+          status?: string
+          topic_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inspector_knowledge_notes: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          topic_key: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          created_at?: string
+          id?: string
+          topic_key: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          topic_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inspector_weak_turns: {
+        Row: {
+          created_at: string
+          dropped_slugs: string[]
+          failure_kind: string
+          id: string
+          intent: string | null
+          meta: Json
+          product_slugs: string[]
+          reply_snippet: string | null
+          session_hash: string | null
+          source: string | null
+          user_snippet: string | null
+          weak_turn_streak: number
+        }
+        Insert: {
+          created_at?: string
+          dropped_slugs?: string[]
+          failure_kind: string
+          id?: string
+          intent?: string | null
+          meta?: Json
+          product_slugs?: string[]
+          reply_snippet?: string | null
+          session_hash?: string | null
+          source?: string | null
+          user_snippet?: string | null
+          weak_turn_streak?: number
+        }
+        Update: {
+          created_at?: string
+          dropped_slugs?: string[]
+          failure_kind?: string
+          id?: string
+          intent?: string | null
+          meta?: Json
+          product_slugs?: string[]
+          reply_snippet?: string | null
+          session_hash?: string | null
+          source?: string | null
+          user_snippet?: string | null
+          weak_turn_streak?: number
+        }
+        Relationships: []
+      }
       etl_watermarks: {
         Row: {
           cursor_at: string
@@ -377,18 +457,24 @@ export type Database = {
       inventory_levels: {
         Row: {
           on_hand: number
+          eleventa_on_hand: number
+          eleventa_synced_at: string | null
           product_id: string
           reserved: number
           updated_at: string
         }
         Insert: {
           on_hand?: number
+          eleventa_on_hand?: number
+          eleventa_synced_at?: string | null
           product_id: string
           reserved?: number
           updated_at?: string
         }
         Update: {
           on_hand?: number
+          eleventa_on_hand?: number
+          eleventa_synced_at?: string | null
           product_id?: string
           reserved?: number
           updated_at?: string
@@ -398,6 +484,60 @@ export type Database = {
             foreignKeyName: "inventory_levels_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_web_pending: {
+        Row: {
+          id: string
+          order_id: string
+          order_item_id: string | null
+          product_id: string
+          quantity: number
+          status: Database["public"]["Enums"]["inventory_web_pending_status"]
+          created_at: string
+          matched_at: string | null
+          matched_eleventa_on_hand: number | null
+          notes: string | null
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          order_item_id?: string | null
+          product_id: string
+          quantity: number
+          status?: Database["public"]["Enums"]["inventory_web_pending_status"]
+          created_at?: string
+          matched_at?: string | null
+          matched_eleventa_on_hand?: number | null
+          notes?: string | null
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          order_item_id?: string | null
+          product_id?: string
+          quantity?: number
+          status?: Database["public"]["Enums"]["inventory_web_pending_status"]
+          created_at?: string
+          matched_at?: string | null
+          matched_eleventa_on_hand?: number | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_web_pending_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_web_pending_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -548,7 +688,9 @@ export type Database = {
           currency: string
           customer_email: string | null
           customer_phone: string | null
+          customer_document: string | null
           delivered_at: string | null
+
           fulfilled_at: string | null
           id: string
           paid_at: string | null
@@ -570,6 +712,7 @@ export type Database = {
           currency?: string
           customer_email?: string | null
           customer_phone?: string | null
+          customer_document?: string | null
           delivered_at?: string | null
           fulfilled_at?: string | null
           id?: string
@@ -592,6 +735,7 @@ export type Database = {
           currency?: string
           customer_email?: string | null
           customer_phone?: string | null
+          customer_document?: string | null
           delivered_at?: string | null
           fulfilled_at?: string | null
           id?: string
@@ -1024,7 +1168,7 @@ export type Database = {
       products: {
         Row: {
           brand: string
-          category: Database["public"]["Enums"]["product_category"]
+          category: string
           certainty: Database["public"]["Enums"]["product_certainty"]
           certainty_profile: string
           condition: Database["public"]["Enums"]["product_condition"]
@@ -1038,6 +1182,7 @@ export type Database = {
           slug: string
           specs_highlight: string[]
           status: Database["public"]["Enums"]["product_status"]
+          supplier_orderable: boolean
           updated_at: string
           usage_profile: Database["public"]["Enums"]["usage_profile"]
           variant: Database["public"]["Enums"]["product_variant"]
@@ -1045,7 +1190,7 @@ export type Database = {
         }
         Insert: {
           brand: string
-          category: Database["public"]["Enums"]["product_category"]
+          category: string
           certainty?: Database["public"]["Enums"]["product_certainty"]
           certainty_profile?: string
           condition?: Database["public"]["Enums"]["product_condition"]
@@ -1059,6 +1204,7 @@ export type Database = {
           slug: string
           specs_highlight?: string[]
           status?: Database["public"]["Enums"]["product_status"]
+          supplier_orderable?: boolean
           updated_at?: string
           usage_profile?: Database["public"]["Enums"]["usage_profile"]
           variant?: Database["public"]["Enums"]["product_variant"]
@@ -1066,7 +1212,7 @@ export type Database = {
         }
         Update: {
           brand?: string
-          category?: Database["public"]["Enums"]["product_category"]
+          category?: string
           certainty?: Database["public"]["Enums"]["product_certainty"]
           certainty_profile?: string
           condition?: Database["public"]["Enums"]["product_condition"]
@@ -1080,6 +1226,7 @@ export type Database = {
           slug?: string
           specs_highlight?: string[]
           status?: Database["public"]["Enums"]["product_status"]
+          supplier_orderable?: boolean
           updated_at?: string
           usage_profile?: Database["public"]["Enums"]["usage_profile"]
           variant?: Database["public"]["Enums"]["product_variant"]
@@ -1239,6 +1386,10 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: number
       }
+      commit_inventory_reservations_hold_only: {
+        Args: { p_order_id: string }
+        Returns: number
+      }
       current_price: { Args: { p_product_id: string }; Returns: number }
       has_app_role: {
         Args: { roles: Database["public"]["Enums"]["app_role"][] }
@@ -1270,6 +1421,14 @@ export type Database = {
         Returns: number
       }
       purge_expired_idempotency_keys: { Args: never; Returns: number }
+      inventory_sellable_qty: {
+        Args: { p_product_id: string }
+        Returns: number
+      }
+      inventory_open_pending_qty: {
+        Args: { p_product_id: string }
+        Returns: number
+      }
       release_expired_inventory_reservations: { Args: never; Returns: number }
       release_inventory_reservations: {
         Args: { p_order_id: string }
@@ -1348,6 +1507,8 @@ export type Database = {
       product_variant: "standard" | "recommended" | "anchor"
       relation_kind: "compatible" | "combo" | "similar"
       usage_profile: "gaming" | "office" | "creator" | "business" | "general"
+      inventory_web_pending_status: "open" | "matched" | "cancelled"
+      supplier_need_status: "open" | "ordered" | "received" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1355,25 +1516,23 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = Database[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof Database
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
@@ -1391,16 +1550,16 @@ export type Tables<
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof Database
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
@@ -1416,16 +1575,16 @@ export type TablesInsert<
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof Database
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
@@ -1441,16 +1600,16 @@ export type TablesUpdate<
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof Database
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  ? Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
@@ -1458,24 +1617,21 @@ export type Enums<
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof Database
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  ? Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       analytics_event_kind: [
@@ -1520,6 +1676,8 @@ export const Constants = {
       product_variant: ["standard", "recommended", "anchor"],
       relation_kind: ["compatible", "combo", "similar"],
       usage_profile: ["gaming", "office", "creator", "business", "general"],
+      inventory_web_pending_status: ["open", "matched", "cancelled"],
+      supplier_need_status: ["open", "ordered", "received", "cancelled"],
     },
   },
 } as const

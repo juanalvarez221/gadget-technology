@@ -48,15 +48,17 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Supabase local (legacy; stack canónico es db/ + Docker Postgres)
-supabase/.branches
-supabase/.temp
-/supabase/.branches
-/supabase/.temp
-
 # Artefactos locales / basura de agentes
 *.log
 .tmp/
 .temp/
 .turbo/
+
+# Packshots subidos desde el admin (runtime)
+/public/products/uploads/*
+!/public/products/uploads/.gitkeep
+
+# Aprendizaje del Inspector (auditoría local; Postgres es la fuente en prod)
+/data/inspector-weak-turns.jsonl
+/data/inspector-eval-reports/
 

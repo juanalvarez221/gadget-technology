@@ -50,6 +50,17 @@ describe("handoffPolicy", () => {
     expect(d.reason).toBe("repeated_miss");
   });
 
+  it("ignores model escalate when the reply already has catalog products", () => {
+    const d = evaluateHandoff({
+      userText: "Busco un mouse gamer",
+      replyContent: "Estas opciones...",
+      source: "groq",
+      productIds: ["logitech-g203"],
+      modelEscalate: true,
+    });
+    expect(d.escalate).toBe(false);
+  });
+
   it("does not escalate a normal product reply", () => {
     const d = evaluateHandoff({
       userText: "Busco un mouse gamer",

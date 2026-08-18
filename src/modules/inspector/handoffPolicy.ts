@@ -21,7 +21,7 @@ export interface HandoffDecision {
 }
 
 const HUMAN_PATTERNS =
-  /\b(wa\.me|humano|asesor\s+real|persona\s+real|hablar\s+con\s+alguien|atenci[oó]n\s+humana|llamar|llamame|llámame|operador|vendedor|pasame\s+(a\s+)?whatsapp|continuar\s+(por\s+)?whatsapp|hablar\s+por\s+whatsapp)\b/i;
+  /\b(wa\.me|humano|asesor\s+real|persona\s+real|hablar\s+con\s+alguien|atenci[oó]n\s+humana|canales?\s+de\s+atenci[oó]n|llamar|llamame|llámame|operador|vendedor|pasame\s+(a\s+)?whatsapp|continuar\s+(por\s+)?whatsapp|hablar\s+por\s+whatsapp)\b/i;
 
 const WHATSAPP_BARE = /\bwhatsapp\b/i;
 
@@ -73,7 +73,7 @@ export function evaluateHandoff(input: {
   userText: string;
   replyContent: string;
   productIds?: string[];
-  source: "deterministic" | "openai" | "fallback";
+  source: "deterministic" | "groq" | "openai" | "gemini" | "fallback";
   /** Model-reported escalate flag */
   modelEscalate?: boolean;
   /** 0–1 from model when present */
@@ -125,7 +125,7 @@ export function evaluateHandoff(input: {
     };
   }
 
-  if (input.modelEscalate) {
+  if (input.modelEscalate && products === 0) {
     return {
       escalate: true,
       reason: "model_escalate",
