@@ -295,7 +295,7 @@ export async function callInspectorGroq(
       provider: "groq",
       label: "Groq",
       apiKey,
-      model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
       maxTokens: readPositiveInt("GROQ_MAX_TOKENS", 800),
       timeoutMs: readPositiveInt("GROQ_TIMEOUT_MS", 20_000),
       url: "https://api.groq.com/openai/v1/chat/completions",

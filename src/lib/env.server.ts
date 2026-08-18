@@ -13,7 +13,7 @@ function read(name: string): string | undefined {
 
 export function getCatalogProvider(): CatalogProvider {
   const raw = (read("CATALOG_PROVIDER") ?? "seed").toLowerCase();
-  if (raw === "postgres" || raw === "database" || raw === "supabase") {
+  if (raw === "postgres" || raw === "database") {
     return "postgres";
   }
   return "seed";
@@ -50,6 +50,15 @@ export function getServerEnv() {
     openaiModel: read("OPENAI_MODEL") ?? "gpt-4o-mini",
     openaiMaxTokens: readPositiveInt("OPENAI_MAX_TOKENS", 800),
     openaiTimeoutMs: readPositiveInt("OPENAI_TIMEOUT_MS", 20_000),
+    groqApiKey: read("GROQ_API_KEY"),
+    groqModel: read("GROQ_MODEL") ?? "openai/gpt-oss-20b",
+    groqMaxTokens: readPositiveInt("GROQ_MAX_TOKENS", 800),
+    groqTimeoutMs: readPositiveInt("GROQ_TIMEOUT_MS", 20_000),
+    geminiApiKey: read("GEMINI_API_KEY"),
+    geminiModel: read("GEMINI_MODEL") ?? "gemini-2.5-flash",
+    geminiMaxTokens: readPositiveInt("GEMINI_MAX_TOKENS", 800),
+    geminiTimeoutMs: readPositiveInt("GEMINI_TIMEOUT_MS", 20_000),
+    aiLlmProvider: (read("AI_LLM_PROVIDER") ?? "auto").toLowerCase(),
     upstashRedisRestUrl: read("UPSTASH_REDIS_REST_URL"),
     upstashRedisRestToken: read("UPSTASH_REDIS_REST_TOKEN"),
     aiDailyBudgetUsd: readPositiveNumber("AI_DAILY_BUDGET_USD", 5),
@@ -65,7 +74,14 @@ export function getServerEnv() {
     authLockoutMaxMinutes: readPositiveInt("AUTH_LOCKOUT_MAX_MINUTES", 720),
     chatPersistence: (read("CHAT_PERSISTENCE") ?? "auto").toLowerCase(),
     chatMemoryTurns: readPositiveInt("CHAT_MEMORY_TURNS", 8),
-    chatRetentionDays: readPositiveInt("CHAT_RETENTION_DAYS", 90),
+    /** Días sin actividad (last_message_at) antes de borrar el chat. Default 14. */
+    chatRetentionDays: readPositiveInt("CHAT_RETENTION_DAYS", 14),
+    /** auto = guarda carritos si hay DB | off = desactivado */
+    cartSnapshots: (read("CART_SNAPSHOTS") ?? "auto").toLowerCase(),
+    /** Días sin actividad antes de borrar snapshots de carrito. */
+    cartRetentionDays: readPositiveInt("CART_RETENTION_DAYS", 30),
+    /** Horas sin actividad para marcar un carrito como abandonado (ops). */
+    cartAbandonedAfterHours: readPositiveInt("CART_ABANDONED_AFTER_HOURS", 2),
     aiTelemetryRetentionDays: readPositiveInt(
       "AI_TELEMETRY_RETENTION_DAYS",
       180
@@ -83,6 +99,10 @@ export function getServerEnv() {
       "INVENTORY_RESERVATION_MINUTES",
       30
     ),
+    inventoryMode: (() => {
+      const raw = (read("INVENTORY_MODE") ?? "local").toLowerCase();
+      return raw === "eleventa" ? ("eleventa" as const) : ("local" as const);
+    })(),
     publicSiteUrl: read("NEXT_PUBLIC_SITE_URL"),
     emailsEnabled: (() => {
       const raw = read("EMAILS_ENABLED");
@@ -93,6 +113,8 @@ export function getServerEnv() {
     resendApiKey: read("RESEND_API_KEY"),
     emailFrom: read("EMAIL_FROM"),
     emailReplyTo: read("EMAIL_REPLY_TO"),
+    /** Ops inbox for “pedir al proveedor”. Falls back to EMAIL_REPLY_TO. */
+    opsNotifyEmail: read("OPS_NOTIFY_EMAIL"),
     aiEnabled: (read("AI_ENABLED") ?? "auto").toLowerCase(),
     aiRequireSameOrigin: (() => {
       const raw = read("AI_REQUIRE_SAME_ORIGIN");
