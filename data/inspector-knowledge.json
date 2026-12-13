@@ -1,3 +1,14 @@
 {
-  "notes": []
+  "notes": [
+    {
+      "topicKey": "stay-on-monitores",
+      "body": "Si el cliente pide monitor (aunque el uso sea programación), recomendá SOLO monitores: tamaño, resolución, ultrawide/panorámico. Nunca derivés a RAM, CPU o portátiles salvo que lo pida explícitamente.",
+      "updatedAt": "2026-09-04T00:00:00.000Z"
+    },
+    {
+      "topicKey": "budget-declined",
+      "body": "Si el cliente dice que no definió presupuesto, no lo tiene o pide ver opciones igual: no repitas la pregunta de tope. Mostrá 2 rangos típicos de la categoría anclada y dejá que elija.",
+      "updatedAt": "2026-09-04T00:00:00.000Z"
+    }
+  ]
 }

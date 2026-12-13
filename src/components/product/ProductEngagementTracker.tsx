@@ -48,13 +48,16 @@ export function ProductEngagementTracker({
       const dwell = Math.min(Math.max(visibleMs.current, 0), 3_600_000);
       if (dwell < 500) return;
       sentDwell.current = true;
-      trackAnalyticsEvents([
-        {
-          kind: "product_dwell",
-          product_slug: productSlug,
-          dwell_ms: dwell,
-        },
-      ]);
+      trackAnalyticsEvents(
+        [
+          {
+            kind: "product_dwell",
+            product_slug: productSlug,
+            dwell_ms: dwell,
+          },
+        ],
+        { unload: true }
+      );
     };
 
     document.addEventListener("visibilitychange", onVisibility);

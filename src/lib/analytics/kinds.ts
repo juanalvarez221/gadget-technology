@@ -3,6 +3,8 @@
 export const ANALYTICS_EVENT_KINDS = [
   "product_view",
   "product_dwell",
+  "page_view",
+  "page_dwell",
   "catalog_impression",
   "add_to_cart",
   "checkout_start",

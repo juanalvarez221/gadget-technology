@@ -10,16 +10,27 @@ interface HomeViewportSectionProps {
 /**
  * Sección de home en flujo de documento natural.
  * No bloquea altura ni crea scroll anidado: el scroll lo hace siempre la página.
+ * `snap` alinea con HomeSnapScroll (proximity).
  */
 export function HomeViewportSection({
   children,
   className,
   innerClassName,
   id,
-}: HomeViewportSectionProps) {
+  snap = true,
+}: HomeViewportSectionProps & { snap?: boolean }) {
   return (
-    <section id={id} className={cn("relative z-10 w-full scroll-mt-20", className)}>
-      <div className={cn("mx-auto flex w-full flex-col", innerClassName)}>{children}</div>
+    <section
+      id={id}
+      className={cn(
+        "relative z-10 w-full scroll-mt-20",
+        snap && "snap-start",
+        className
+      )}
+    >
+      <div className={cn("mx-auto flex w-full flex-col", innerClassName)}>
+        {children}
+      </div>
     </section>
   );
 }

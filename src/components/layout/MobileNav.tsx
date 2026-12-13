@@ -9,6 +9,7 @@ import { getCategoryIcon } from "@/lib/categoryIcons";
 import { getCatalogHref } from "@/lib/catalogRoutes";
 import { cn } from "@/lib/cn";
 import { useState } from "react";
+import { AGENT_CTA } from "@/lib/constants";
 import { HeaderSearch } from "./HeaderSearch";
 
 interface MobileNavProps {
@@ -110,6 +111,27 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                 })}
               </div>
             )}
+
+            <Link
+              href="/advisor"
+              onClick={onClose}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-3 text-sm transition hover:bg-gt-surface-elevated",
+                pathname === "/advisor" && "bg-gt-surface-elevated font-medium text-foreground"
+              )}
+            >
+              {AGENT_CTA}
+            </Link>
+            <Link
+              href="/contacto"
+              onClick={onClose}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-3 text-sm transition hover:bg-gt-surface-elevated",
+                pathname === "/contacto" && "bg-gt-surface-elevated font-medium text-foreground"
+              )}
+            >
+              Contacto
+            </Link>
           </div>
         </div>
       </nav>

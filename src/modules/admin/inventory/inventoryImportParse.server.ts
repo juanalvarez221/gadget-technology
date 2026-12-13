@@ -149,6 +149,34 @@ export function buildInventoryCsvTemplate(
   return `${header}\n${body}\n`;
 }
 
+export function buildInventoryTsvTemplate(
+  rows: Array<{ slug: string; sku?: string | null; onHand: number }> = []
+): string {
+  const header = "slug\tsku\ton_hand";
+  if (rows.length === 0) {
+    return `${header}\nejemplo-producto\tSKU-001\t10\n`;
+  }
+  const body = rows
+    .map((r) => `${r.slug}\t${r.sku ?? ""}\t${r.onHand}`)
+    .join("\n");
+  return `${header}\n${body}\n`;
+}
+
+export function buildInventoryJsonTemplate(
+  rows: Array<{ slug: string; sku?: string | null; name?: string; onHand: number }> = []
+): string {
+  const payload =
+    rows.length === 0
+      ? [{ slug: "ejemplo-producto", sku: "SKU-001", on_hand: 10 }]
+      : rows.map((r) => ({
+          slug: r.slug,
+          sku: r.sku ?? null,
+          name: r.name ?? undefined,
+          on_hand: r.onHand,
+        }));
+  return `${JSON.stringify(payload, null, 2)}\n`;
+}
+
 export async function buildInventoryExcelTemplate(
   rows: Array<{ slug: string; sku?: string | null; name?: string; onHand: number }> = []
 ): Promise<Buffer> {

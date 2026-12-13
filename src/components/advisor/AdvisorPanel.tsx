@@ -222,7 +222,7 @@ export function AdvisorPanel() {
             <InspectorAvatar
               size="lg"
               priority
-              className="border border-gt-border-accent shadow-[0_0_28px_rgba(245,196,0,0.18)]"
+              className="border border-gt-border-accent shadow-[0_0_28px_rgba(255,120,0,0.18)]"
             />
             <span className="absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-gt-bg bg-gt-success pulse-dot" />
           </div>
@@ -286,7 +286,7 @@ export function AdvisorPanel() {
                   className={cn(
                     "shrink-0 cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition-[border-color,background-color,color,box-shadow] duration-200 touch-manipulation",
                     active
-                      ? "border-gt-yellow bg-gt-yellow/10 text-gt-yellow shadow-[0_0_20px_rgba(245,196,0,0.12)]"
+                      ? "border-gt-yellow bg-gt-yellow/10 text-gt-yellow shadow-[0_0_20px_rgba(255,120,0,0.12)]"
                       : "border-gt-border bg-gt-surface/50 text-gt-text-secondary hover:border-gt-border-accent hover:text-foreground"
                   )}
                 >
@@ -351,7 +351,9 @@ export function AdvisorPanel() {
                     className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    Continuar por WhatsApp
+                    {live.activeHandoff.reason === "refurbished_paused"
+                      ? "Consultar 2da por WhatsApp"
+                      : "Continuar por WhatsApp"}
                   </a>
                 )}
                 <form className="flex items-center gap-2" onSubmit={live.send}>
@@ -440,12 +442,13 @@ export function AdvisorPanel() {
                             </Button>
                           </div>
                         )}
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          {suggested.map((p) => (
+                        <div className="grid gap-2">
+                          {suggested.map((p, index) => (
                             <ProductSuggestionCard
                               key={p.slug}
                               product={p}
-                              compact
+                              featured={index === 0}
+                              alternative={suggested.length > 1 && index > 0}
                             />
                           ))}
                         </div>
@@ -475,9 +478,14 @@ export function AdvisorPanel() {
                   <p className="type-kicker px-1 text-gt-text-secondary">
                     Del catálogo
                   </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {suggestedProducts.map((p) => (
-                      <ProductSuggestionCard key={p.slug} product={p} compact />
+                  <div className="grid gap-2">
+                    {suggestedProducts.map((p, index) => (
+                      <ProductSuggestionCard
+                        key={p.slug}
+                        product={p}
+                        featured={index === 0}
+                        alternative={suggestedProducts.length > 1 && index > 0}
+                      />
                     ))}
                   </div>
                 </div>

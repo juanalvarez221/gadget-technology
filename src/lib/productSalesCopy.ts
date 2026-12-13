@@ -7,7 +7,7 @@ export interface ProductLike {
   slug: string;
   name: string;
   brand: string;
-  /** `string` para soportar categorías dinámicas (Postgres/CMS) — ver Product en @/data/products. */
+  /** `string` para soportar categorías dinámicas (Postgres/CMS). ver Product en @/data/products. */
   category: string;
   condition?: "new" | "refurbished";
   price: number;
@@ -61,14 +61,16 @@ function cleanLegacySpec(spec: string): string {
 function chipFromSpecs(specs: ProductFilterSpecs, category: ProductLike["category"]): string[] {
   const chips: string[] = [];
 
-  if (category === "portatiles") {
+  if (category === "portatiles" || category === "tablets") {
     if (specs.ramGb) chips.push(`RAM: ${specs.ramGb} GB`);
-    if (specs.dedicatedGpu === true) {
-      chips.push(
-        specs.gpuFamily ? `GPU: ${GPU_LABEL[specs.gpuFamily] ?? specs.gpuFamily}` : "GPU dedicada"
-      );
-    } else if (specs.dedicatedGpu === false) {
-      chips.push("Gráficos: integrados");
+    if (category === "portatiles") {
+      if (specs.dedicatedGpu === true) {
+        chips.push(
+          specs.gpuFamily ? `GPU: ${GPU_LABEL[specs.gpuFamily] ?? specs.gpuFamily}` : "GPU dedicada"
+        );
+      } else if (specs.dedicatedGpu === false) {
+        chips.push("Gráficos: integrados");
+      }
     }
     if (specs.screenInches) {
       const hz = specs.screenHz ? ` · ${specs.screenHz} Hz` : "";
@@ -162,9 +164,8 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
     ? `Perfil técnico: ${product.certaintyProfile}.`
     : "";
 
-  const openers: Record<ProductLike["category"], string> = {
+  const openers: Record<string, string> = {
     portatiles: `${product.name} de ${product.brand} entrega potencia portátil con componentes especificados para carga real de trabajo y entretenimiento de alto nivel.`,
-    reacondicionados: `${product.name} de ${product.brand} es un equipo reacondicionado en muy buen estado: revisado, listo para uso diario sin pagar precio de nuevo.`,
     tablets: `${product.name} de ${product.brand} equilibra movilidad y pantalla para estudio, trabajo ligero o multimedia con criterio de uso real.`,
     monitores: `${product.name} de ${product.brand} prioriza nitidez, estabilidad de imagen y refresco preciso para un escritorio de alto rendimiento.`,
     componentes: `${product.name} de ${product.brand} está listo para integrar en tu build con especificación clara y margen de desempeño.`,
@@ -174,11 +175,9 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
     impresion: `${product.name} de ${product.brand} está orientada a operación comercial: tickets nítidos, interfaz clara y ritmo de mostrador.`,
   };
 
-  const closers: Record<ProductLike["category"], string> = {
+  const closers: Record<string, string> = {
     portatiles:
       "Stock disponible con despacho nacional. Comprá hoy y empezá a usar el equipo sin esperas de importación.",
-    reacondicionados:
-      "Condición verificada en tienda. Garantía y detalle del estado se confirman en la ficha y al cerrar el pedido.",
     tablets:
       "Unidad lista para enviar. Ideal cuando necesitás pantalla grande sin cargar un portátil completo.",
     monitores:
@@ -192,8 +191,21 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
     mouses:
       "Precisión de fábrica, listo para tu setup. Envío inmediato según cobertura.",
     impresion:
-      "Equipo de negocio en stock. Integrable con software POS estándar del mercado.",
+      "Pensada para mostrador: rollo, interfaz y ritmo de venta. Stock listo.",
   };
+
+  const refurbishedOpener = `${product.name} de ${product.brand} es un equipo reacondicionado en muy buen estado: revisado, listo para uso diario sin pagar precio de nuevo.`;
+  const refurbishedCloser =
+    "Condición verificada en tienda. Garantía y detalle del estado se confirman en la ficha y al cerrar el pedido.";
+
+  const opener =
+    product.condition === "refurbished"
+      ? refurbishedOpener
+      : (openers[product.category] ?? openers.portatiles);
+  const closer =
+    product.condition === "refurbished"
+      ? refurbishedCloser
+      : (closers[product.category] ?? closers.portatiles);
 
   const mid = [
     techLine ? `Especificación destacada: ${techLine}.` : "",
@@ -202,7 +214,7 @@ function salesParagraph(product: ProductLike, chips: string[]): string {
     .filter(Boolean)
     .join(" ");
 
-  return [openers[product.category], mid, closers[product.category]].filter(Boolean).join("\n\n");
+  return [opener, mid, closer].filter(Boolean).join("\n\n");
 }
 
 /**
@@ -213,9 +225,7 @@ export function finalizeProductSales<T extends ProductLike>(product: T): T {
   const generatedChips = chipFromSpecs(product.filterSpecs, product.category);
   const specsHighlight = mergeHighlights(product, generatedChips);
   const filterSpecs = canonicalizeFilterSpecs(product.filterSpecs);
-  const condition =
-    product.condition ??
-    (product.category === "reacondicionados" ? "refurbished" : "new");
+  const condition = product.condition ?? "new";
 
   return {
     ...product,

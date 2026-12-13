@@ -9,10 +9,13 @@ import { CATEGORY_ICON_OPTIONS } from "@/lib/categoryIcons";
 import type { CategoryAdminRow } from "@/lib/dashboard/queries.server";
 import {
   createCategoryAction,
-  INITIAL_CATALOG_ACTION_STATE,
+  deleteCategoryAction,
   updateCategoryAction,
-  type CatalogActionState,
 } from "@/modules/admin/catalog/catalogActions.server";
+import {
+  INITIAL_CATALOG_ACTION_STATE,
+  type CatalogActionState,
+} from "@/modules/admin/catalog/catalogActionState";
 
 interface CategoryManagerProps {
   categories: readonly CategoryAdminRow[];
@@ -211,6 +214,10 @@ export function CategoryManager({ categories, canWrite }: CategoryManagerProps) 
     updateCategoryAction,
     INITIAL_CATALOG_ACTION_STATE
   );
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteCategoryAction,
+    INITIAL_CATALOG_ACTION_STATE
+  );
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -218,6 +225,7 @@ export function CategoryManager({ categories, canWrite }: CategoryManagerProps) 
     <div className="space-y-5">
       <StatusBanner state={createState} />
       <StatusBanner state={editState} />
+      <StatusBanner state={deleteState} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
@@ -299,15 +307,44 @@ export function CategoryManager({ categories, canWrite }: CategoryManagerProps) 
                   )}
                 </div>
                 {canWrite && isExpanded && (
-                  <form
-                    action={editAction}
-                    className="space-y-4 border-t border-border px-4 py-4"
-                  >
-                    <CategoryFields pending={editPending} category={category} />
-                    <Button type="submit" size="sm" disabled={editPending}>
-                      {editPending ? "Guardando…" : "Guardar"}
-                    </Button>
-                  </form>
+                  <div className="space-y-4 border-t border-border px-4 py-4">
+                    <form action={editAction} className="space-y-4">
+                      <CategoryFields pending={editPending} category={category} />
+                      <Button type="submit" size="sm" disabled={editPending}>
+                        {editPending ? "Guardando…" : "Guardar"}
+                      </Button>
+                    </form>
+                    {category.productCount === 0 ? (
+                      <form
+                        action={deleteAction}
+                        onSubmit={(e) => {
+                          if (
+                            !window.confirm(
+                              `¿Eliminar la categoría «${category.name}»?`
+                            )
+                          ) {
+                            e.preventDefault();
+                          }
+                        }}
+                      >
+                        <input type="hidden" name="slug" value={category.slug} />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="outline"
+                          disabled={deletePending}
+                          className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                        >
+                          {deletePending ? "Eliminando…" : "Eliminar categoría"}
+                        </Button>
+                      </form>
+                    ) : (
+                      <p className="text-xs text-muted">
+                        Para eliminarla, mové o archivá sus{" "}
+                        {category.productCount} productos activos.
+                      </p>
+                    )}
+                  </div>
                 )}
               </li>
             );

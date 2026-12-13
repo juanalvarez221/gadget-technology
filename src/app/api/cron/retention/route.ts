@@ -59,8 +59,25 @@ async function run(request: Request): Promise<NextResponse> {
     log.error("cron_retention_failed", { message: error.message });
     return NextResponse.json(
       { status: "error", reason: "hygiene failed" },
-      { status: 500, headers: { "Cache-Control": "no-store" } }
+      { status: 500 }
     );
+  }
+
+  let cartsMarked = 0;
+  let cartsPurged = 0;
+  try {
+    const marked = await getDb().rpc("mark_stale_cart_snapshots", {
+      p_idle_hours: env.cartAbandonedAfterHours,
+    });
+    if (!marked.error) cartsMarked = Number(marked.data ?? 0);
+    const purged = await getDb().rpc("purge_expired_cart_snapshots", {
+      p_retention_days: env.cartRetentionDays,
+    });
+    if (!purged.error) cartsPurged = Number(purged.data ?? 0);
+  } catch (cartErr) {
+    log.warn("cron_cart_hygiene_soft_fail", {
+      message: cartErr instanceof Error ? cartErr.message : "unknown",
+    });
   }
 
   const summary = (data ?? {}) as Record<string, unknown>;
@@ -68,6 +85,9 @@ async function run(request: Request): Promise<NextResponse> {
     chatRetentionDays: env.chatRetentionDays,
     aiTelemetryRetentionDays: env.aiTelemetryRetentionDays,
     auditLogRetentionDays: env.auditLogRetentionDays,
+    cartRetentionDays: env.cartRetentionDays,
+    cartsMarked,
+    cartsPurged,
     ...summary,
   });
 
@@ -77,6 +97,9 @@ async function run(request: Request): Promise<NextResponse> {
       chatRetentionDays: env.chatRetentionDays,
       aiTelemetryRetentionDays: env.aiTelemetryRetentionDays,
       auditLogRetentionDays: env.auditLogRetentionDays,
+      cartRetentionDays: env.cartRetentionDays,
+      cartsMarked,
+      cartsPurged,
       result: summary,
     },
     { headers: { "Cache-Control": "no-store" } }

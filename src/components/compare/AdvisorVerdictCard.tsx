@@ -45,7 +45,7 @@ export function AdvisorVerdictCard({
             {hasContext && context && (
               <p className="mt-1.5 text-sm text-gt-text-secondary">
                 Según tu uso ({context.uso}) y prioridad ({context.prioridad}), esta es la opción
-                que mejor encaja — no necesariamente la más cara.
+                que mejor encaja. No necesariamente la más cara.
               </p>
             )}
             {!hasContext && (
@@ -65,7 +65,7 @@ export function AdvisorVerdictCard({
               <p>
                 Si el presupuesto manda,{" "}
                 <strong className="font-medium text-foreground">{budgetPick.name}</strong> (
-                {formatMoney(budgetPick.price)}) es la opción más liviana — pero revisá su perfil:{" "}
+                {formatMoney(budgetPick.price)}) es la opción más liviana, pero revisá su perfil:{" "}
                 {budgetPick.certaintyProfile}.
               </p>
             )}

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildWompiCheckoutUrl,
   checksumsMatch,
@@ -9,6 +9,7 @@ import {
   parseWompiEventBody,
   resolveEventProperty,
   verifyWompiEventSignature,
+  wompiExpirationIso,
 } from "@/lib/wompi";
 
 const INTEGRITY_SECRET = "prod_integrity_Z5mMke9x0k8gpErbDqwrJXMqsI6SFli6";
@@ -81,6 +82,13 @@ describe("createWompiIntegritySignature", () => {
         integritySecret: "",
       })
     ).toThrow();
+  });
+});
+
+describe("wompiExpirationIso", () => {
+  it("returns a future ISO-8601 timestamp", () => {
+    const now = new Date("2026-10-01T20:00:00.000Z");
+    expect(wompiExpirationIso(30, now)).toBe("2026-10-01T20:30:00.000Z");
   });
 });
 
@@ -240,6 +248,7 @@ describe("buildWompiCheckoutUrl", () => {
       signature: "deadbeef",
       redirectUrl: "https://example.com/checkout?order=GT-ABC",
       customerEmail: "test@example.com",
+      customerFullName: "Ana Pérez",
     });
 
     const parsed = new URL(url!);
@@ -247,5 +256,52 @@ describe("buildWompiCheckoutUrl", () => {
     expect(parsed.searchParams.get("signature:integrity")).toBe("deadbeef");
     expect(parsed.searchParams.get("amount-in-cents")).toBe("4950000");
     expect(parsed.searchParams.get("reference")).toBe("GT-ABC");
+    expect(parsed.searchParams.get("customer-data:full-name")).toBe("Ana Pérez");
+  });
+
+  it("includes expiration time in the integrity hash when present", () => {
+    const expirationTime = "2026-10-01T21:00:00.000Z";
+    const url = buildWompiCheckoutUrl({
+      publicKey: "pub_test_123",
+      currency: "COP",
+      amountInCents: 1000,
+      reference: "REF",
+      signature: "sig",
+      expirationTime,
+    });
+    expect(new URL(url!).searchParams.get("expiration-time")).toBe(expirationTime);
+  });
+});
+
+describe("fetchWompiTransaction", () => {
+  it("accepts Wompi-style transaction ids", async () => {
+    const { WOMPI_TRANSACTION_ID_PATTERN } = await import("@/lib/wompi");
+    expect(WOMPI_TRANSACTION_ID_PATTERN.test("01HQXYZ123ABCDEF")).toBe(true);
+    expect(WOMPI_TRANSACTION_ID_PATTERN.test("bad id")).toBe(false);
+    expect(WOMPI_TRANSACTION_ID_PATTERN.test("short")).toBe(false);
+  });
+
+  it("does not call Wompi for an invalid transaction id", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const { fetchWompiTransaction } = await import("@/lib/wompi");
+    const result = await fetchWompiTransaction({
+      transactionId: "nope",
+      privateKey: "prv_test",
+      publicKey: "pub_test_x",
+    });
+    expect(result).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("points production public keys at the live Wompi API", async () => {
+    const { wompiTransactionsApiBase } = await import("@/lib/wompi");
+    expect(wompiTransactionsApiBase("pub_prod_abc")).toBe(
+      "https://production.wompi.co"
+    );
+    expect(wompiTransactionsApiBase("pub_test_abc")).toBe(
+      "https://sandbox.wompi.co"
+    );
   });
 });

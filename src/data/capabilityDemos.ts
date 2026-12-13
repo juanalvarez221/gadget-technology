@@ -48,7 +48,7 @@ export const capabilityDemos: CapabilityDemo[] = [
         id: "e4",
         role: "advisor",
         content:
-          "Perfecto — diseño portátil con pantalla fiel al color y batería real. Ya tengo el perfil. Te filtro el catálogo.",
+          "Perfecto. diseño portátil con pantalla fiel al color y batería real. Ya tengo el perfil. Te filtro el catálogo.",
       },
     ],
   },
@@ -106,7 +106,7 @@ export const capabilityDemos: CapabilityDemo[] = [
         id: "f2",
         role: "advisor",
         content:
-          "Con ese tope descarto el Helios y me quedo en opciones con RTX 4060 que sí rinden en 1080p — sin pagar de más.",
+          "Con ese tope descarto el Helios y me quedo en opciones con RTX 4060 que sí rinden en 1080p. sin pagar de más.",
         productIds: ["acer-predator-helios-300"],
       },
     ],
@@ -145,7 +145,7 @@ export const capabilityDemos: CapabilityDemo[] = [
         id: "t2",
         role: "advisor",
         content:
-          "Envío nacional con seguimiento. Todos los equipos incluyen garantía del fabricante — te confirmo plazos según tu pedido.",
+          "Envío nacional con seguimiento. Todos los equipos incluyen garantía del fabricante. te confirmo plazos según tu pedido.",
       },
       {
         id: "t3",

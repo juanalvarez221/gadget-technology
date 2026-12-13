@@ -21,7 +21,7 @@ interface ScrollFadeUnderlineProps {
 
 /**
  * Subrayado activo que se retrae y desvanece con el scroll,
- * y vuelve al subir — ligado a ScrollTrigger.
+ * y vuelve al subir. ligado a ScrollTrigger.
  */
 export function ScrollFadeUnderline({
   className,

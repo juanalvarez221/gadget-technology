@@ -29,7 +29,7 @@ export function RelatedProducts({ recommendations }: RelatedProductsProps) {
           <RecommendationSection
             kicker="Complementa tu setup"
             title="Va bien con este producto"
-            description="Accesorios y piezas que suman rendimiento — no relleno."
+            description="Accesorios y piezas que suman rendimiento. No relleno."
             items={pairsWith}
           />
         )}

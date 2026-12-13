@@ -58,10 +58,12 @@ export function buildInspectorWhatsAppUrl(input: {
   userTexts: string[];
   productNames?: string[];
   reasonLabel?: string;
+  reason?: string;
 }): string {
   return buildWhatsAppUrl({
     type: "inspector-handoff",
     reasonLabel: input.reasonLabel ?? "Consulta desde el Inspector",
+    reason: input.reason,
     summary: conversationNeedSummary(input.userTexts),
     productNames: input.productNames,
   });
@@ -72,7 +74,7 @@ export function storefrontReply(kind: StoreContactKind, waUrl: string): string {
 
   if (kind === "store") {
     return [
-      `Sí — tenemos punto físico en ${place}`,
+      `Sí. Tenemos punto físico en ${place}`,
       "Podés pasar a ver equipos, confirmar stock y cerrar la compra con asesoría en el local.",
       `Si preferís escribirnos antes: ${waUrl}`,
     ].join("\n\n");

@@ -1,9 +1,9 @@
+import { describeShippingAndPaymentPolicy } from "@/lib/commerce/shipping";
 import type { Product } from "@/data/products";
 import { getRuntimeCategories, getRuntimeProducts } from "@/lib/catalog/runtime";
 import { storefrontCategoryForProduct, visualTypeOf } from "@/lib/catalog/productKind";
 import { formatMoney } from "@/lib/formatMoney";
 import { STORE_PROMISES, STORE_LINES, SITE_NAME, AGENT_NAME } from "@/lib/constants";
-import { canSellProduct } from "@/lib/inventoryAvailability";
 import { formatBusinessStorefrontLine } from "@/lib/seo/business";
 
 /** Compact one-line product for tool / prompt context (not full catalog dumps). */
@@ -40,9 +40,9 @@ export function compactProduct(p: Product): string {
     `cat=${p.category}`,
     `vitrina=${storefrontCategoryForProduct(p)}`,
     `tipo=${visual}`,
-    `condicion=${p.condition === "refurbished" ? "reacondicionado" : "nuevo"}`,
+    `condicion=nuevo`,
     `price=${p.price} (${formatMoney(p.price)})`,
-    `estado=${canSellProduct(p) ? "disponible" : "agotado"}`,
+    `estado=disponible`,
     `uso=${p.usageProfile}`,
     `certeza=${p.certainty}`,
     `perfil=${p.certaintyProfile}`,
@@ -64,21 +64,22 @@ export function buildCatalogBlock(catalog: Product[] = getRuntimeProducts()): st
 export function buildStorePoliciesBlock(): string {
   return [
     `Tienda: ${SITE_NAME}. Asesor: ${AGENT_NAME}.`,
-    `Líneas: ${STORE_LINES.newGear}; ${STORE_LINES.refurbished}; ${STORE_LINES.tablets}.`,
+    `Líneas: ${STORE_LINES.newGear}; ${STORE_LINES.tablets}.`,
     `Promesas: ${STORE_PROMISES.shipping}; ${STORE_PROMISES.warranty}; ${STORE_PROMISES.payments}; ${STORE_PROMISES.support}.`,
-    "Envíos nacionales Colombia. Medellín/área metro: 1–3 días hábiles. Otras ciudades: 3–8 días hábiles (según transportadora). Costo/plazo se confirman al cerrar.",
-    "Pago: contraentrega (ciudades con cobertura) o tarjeta vía pasarela (Wompi/checkout). Pedidos se confirman por WhatsApp antes del despacho.",
-    "Garantía del fabricante en equipos nuevos. En equipos reacondicionados (2da en muy buen estado, condition=refurbished) la cobertura se confirma en la ficha y al cerrar — no inventar plazos.",
+    describeShippingAndPaymentPolicy(),
+    "Hoy NO hay pago con tarjeta, PSE ni Wompi en la web (pausado). Si preguntan por tarjeta o cuotas: decilo con claridad y ofrecé transferencia o contraentrega en el Valle de Aburrá.",
+    "El cliente puede seguir su pedido y subir el comprobante en /pedido con la referencia y su cédula.",
+    "Garantía del fabricante en equipos nuevos. De momento no vendemos reacondicionados / 2da: si preguntan, decilo y ofrecé la mejor opción nueva.",
     "También vendemos tablets; orientar por uso (estudio, trabajo, multimedia) y presupuesto.",
     `Punto físico: ${formatBusinessStorefrontLine()}`,
     "WhatsApp: si piden canal humano, pasá el enlace wa.me con el contexto de la necesidad (uso + presupuesto + productos vistos). No inventes otro número.",
-    "Cuotas: dependen del medio de pago disponible en checkout / entidad financiera; orientar sin inventar tasas.",
+    "Cuotas: la web no financia; no inventes tasas ni planes de crédito.",
   ].join("\n");
 }
 
 export function buildCategoriesBlock(): string {
   return getRuntimeCategories()
-    .map((c) => `${c.slug}: ${c.name} — ${c.insight}`)
+    .map((c) => `${c.slug}: ${c.name}. ${c.insight}`)
     .join("\n");
 }
 

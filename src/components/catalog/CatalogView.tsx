@@ -40,7 +40,7 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
   const pageParam = searchParams.get("page");
 
   useEffect(() => {
-    // Sync filters from URL/route props — deuda: reescribir sin setState en effect (fase UX)
+    // Sync filters from URL/route props. deuda: reescribir sin setState en effect (fase UX)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- characterization: URL → state sync
     setFilters((prev) =>
       sanitizeFilters(
@@ -138,6 +138,16 @@ export function CatalogView({ initialCategory = "all", initialSearch = "" }: Cat
               onQuickView={setQuickView}
               filterSummary={filterSummary}
               category={filters.category}
+              emptyTitle={
+                catalog.length === 0
+                  ? "Inventario en camino"
+                  : undefined
+              }
+              emptyLead={
+                catalog.length === 0
+                  ? "Las categorías ya están listas. El stock real lo cargamos desde la tienda. escribinos si necesitás algo ya."
+                  : undefined
+              }
             />
 
             <CatalogPagination

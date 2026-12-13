@@ -2,7 +2,22 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { getCatalogRepository } from "@/lib/catalog";
 import { getDb } from "@/lib/db/client.server";
-import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
+import { dbExecute } from "@/lib/db/pool.server";
+import {
+  getServerEnv,
+  hasDatabaseEnv,
+  manualPaymentReservationMinutes,
+} from "@/lib/env.server";
+import {
+  OUT_OF_COVERAGE_MESSAGE,
+  quoteShipping,
+  type ShippingZone,
+} from "@/lib/commerce/shipping";
+import { normalizeCouponCode } from "@/lib/coupons/couponQuote";
+import {
+  quoteStoredCoupon,
+  redeemCouponForOrder,
+} from "@/modules/commerce/CouponService.server";
 
 /**
  * Order creation (Phase 7).
@@ -15,7 +30,7 @@ import { getServerEnv, hasDatabaseEnv } from "@/lib/env.server";
 export const MAX_ORDER_LINES = 20;
 export const MAX_LINE_QUANTITY = 10;
 
-export type OrderPaymentMethod = "cod" | "wompi";
+export type OrderPaymentMethod = "cod" | "wompi" | "manual";
 
 export interface OrderLineInput {
   slug: string;
@@ -23,6 +38,7 @@ export interface OrderLineInput {
 }
 
 export interface OrderCustomerInput {
+  document: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -44,6 +60,7 @@ export interface CreateOrderInput {
   customer: OrderCustomerInput;
   shipping: OrderShippingInput;
   paymentMethod: OrderPaymentMethod;
+  couponCode?: string;
 }
 
 export interface OrderLine {
@@ -59,10 +76,17 @@ export type ReservationOutcome = "reserved" | "skipped" | "unavailable";
 export interface CreatedOrder {
   reference: string;
   currency: "COP";
+  /** Total a cobrar: productos − descuento + envío. */
   subtotalCop: number;
+  shippingCop: number;
+  shippingZone: ShippingZone;
+  merchandiseCop: number;
+  discountCop: number;
+  freeShipping: boolean;
+  couponCode: string | null;
   items: OrderLine[];
   paymentMethod: OrderPaymentMethod;
-  /** False when Supabase is unavailable and the order stayed in-memory. */
+  /** False when Postgres is unavailable and the order stayed in-memory. */
   persisted: boolean;
   orderId?: string;
   reservation: ReservationOutcome;
@@ -73,8 +97,9 @@ export type CreateOrderError =
   | "too_many_lines"
   | "invalid_quantity"
   | "unknown_product"
-  | "insufficient_stock"
-  | "persistence_failed";
+  | "persistence_failed"
+  | "coupon_invalid"
+  | "out_of_coverage";
 
 export class OrderServiceError extends Error {
   constructor(
@@ -84,11 +109,6 @@ export class OrderServiceError extends Error {
     super(message);
     this.name = "OrderServiceError";
   }
-}
-
-/** Inventory is only enforced once `inventory_levels` is seeded (RISK-07). */
-function inventoryEnforcementEnabled(): boolean {
-  return process.env.INVENTORY_ENFORCEMENT?.trim().toLowerCase() === "on";
 }
 
 /**
@@ -186,12 +206,15 @@ async function resolveProductIds(
   return map;
 }
 
-async function reserveInventory(orderId: string): Promise<ReservationOutcome> {
+export async function reserveInventory(
+  orderId: string,
+  ttlMinutes: number = getServerEnv().inventoryReservationMinutes
+): Promise<ReservationOutcome> {
   try {
     const sb = getDb();
     const { data, error } = await sb.rpc("reserve_inventory", {
       p_order_id: orderId,
-      p_ttl_minutes: getServerEnv().inventoryReservationMinutes,
+      p_ttl_minutes: ttlMinutes,
     });
     if (error) throw error;
     return data === true ? "reserved" : "unavailable";
@@ -230,11 +253,34 @@ export async function releaseInventory(orderId: string): Promise<number> {
 export async function commitInventory(orderId: string): Promise<number> {
   try {
     const sb = getDb();
-    const { data, error } = await sb.rpc("commit_inventory_reservations", {
-      p_order_id: orderId,
-    });
+    const { isEleventaInventoryMode } = await import(
+      "@/modules/inventory/inventoryMode.server"
+    );
+    const eleventa = isEleventaInventoryMode();
+
+    const { openSupplierNeedsForOrder } = await import(
+      "@/modules/inventory/SupplierNeeds.server"
+    );
+    await openSupplierNeedsForOrder(orderId);
+
+    const { data, error } = eleventa
+      ? await sb.rpc("commit_inventory_reservations_hold_only", {
+          p_order_id: orderId,
+        })
+      : await sb.rpc("commit_inventory_reservations", {
+          p_order_id: orderId,
+        });
     if (error) throw error;
-    return typeof data === "number" ? data : 0;
+    const n = typeof data === "number" ? data : 0;
+
+    if (eleventa) {
+      const { openWebPendingForOrder } = await import(
+        "@/modules/inventory/WebPending.server"
+      );
+      await openWebPendingForOrder(orderId);
+    }
+
+    return n;
   } catch (error) {
     console.warn(
       JSON.stringify({
@@ -248,17 +294,63 @@ export async function commitInventory(orderId: string): Promise<number> {
 
 /**
  * Creates an order with a server-computed subtotal and immutable line
- * snapshots. Degrades to a non-persisted order when Supabase is absent so the
+ * snapshots. Degrades to a non-persisted order when the database is absent so the
  * WhatsApp path keeps working.
  */
 export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder> {
-  const { lines, subtotalCop } = await priceOrderLines(input.items);
+  const { lines, subtotalCop: merchandiseCop } = await priceOrderLines(input.items);
   const reference = generateOrderReference();
+  const couponCode = input.couponCode
+    ? normalizeCouponCode(input.couponCode)
+    : "";
+
+  let discountCop = 0;
+  let freeShipping = false;
+  let payableCop = merchandiseCop;
+  let appliedCode: string | null = null;
+
+  if (couponCode) {
+    if (!hasDatabaseEnv()) {
+      throw new OrderServiceError(
+        "coupon_invalid",
+        "No pudimos validar el cupón. Intentá de nuevo."
+      );
+    }
+    const quoted = await quoteStoredCoupon(couponCode, {
+      merchandiseCop,
+      document: input.customer.document,
+    });
+    if (!quoted.ok) {
+      throw new OrderServiceError("coupon_invalid", quoted.message);
+    }
+    discountCop = quoted.quote.discountCop;
+    freeShipping = quoted.quote.freeShipping;
+    payableCop = quoted.quote.payableCop;
+    appliedCode = quoted.coupon.code;
+  }
+
+  const shipping = quoteShipping(input.shipping, { freeShipping });
+  if (!shipping) {
+    throw new OrderServiceError("out_of_coverage", OUT_OF_COVERAGE_MESSAGE);
+  }
+  const totalCop = payableCop + shipping.feeCop;
+  if (totalCop <= 0 && input.paymentMethod !== "cod") {
+    throw new OrderServiceError(
+      "coupon_invalid",
+      "Con este cupón el total queda en cero. Elegí contraentrega o un descuento menor."
+    );
+  }
 
   const base: CreatedOrder = {
     reference,
     currency: "COP",
-    subtotalCop,
+    subtotalCop: totalCop,
+    shippingCop: shipping.feeCop,
+    shippingZone: shipping.zone,
+    merchandiseCop,
+    discountCop,
+    freeShipping,
+    couponCode: appliedCode,
     items: lines,
     paymentMethod: input.paymentMethod,
     persisted: false,
@@ -275,9 +367,16 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
         reference,
         status: input.paymentMethod === "cod" ? "confirmed" : "pending_payment",
         currency: "COP",
-        subtotal_cop: subtotalCop,
+        subtotal_cop: totalCop,
+        shipping_cop: shipping.feeCop,
+        shipping_zone: shipping.zone,
+        merchandise_cop: merchandiseCop,
+        discount_cop: discountCop,
+        free_shipping: freeShipping,
+        coupon_code: appliedCode,
         customer_email: input.customer.email,
         customer_phone: `${input.customer.dial}${input.customer.phone}`,
+        customer_document: input.customer.document.replace(/\D/g, ""),
         shipping_snapshot: {
           firstName: input.customer.firstName,
           lastName: input.customer.lastName,
@@ -288,6 +387,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
           address2: input.shipping.address2 ?? null,
           notes: input.shipping.notes ?? null,
           paymentMethod: input.paymentMethod,
+          shippingZone: shipping.zone,
+          shippingCop: shipping.feeCop,
         },
         ...(input.paymentMethod === "cod"
           ? {
@@ -313,17 +414,26 @@ export async function createOrder(input: CreateOrderInput): Promise<CreatedOrder
     );
     if (itemsError) throw itemsError;
 
-    const reservation = await reserveInventory(order.id);
-    if (reservation === "unavailable" && inventoryEnforcementEnabled()) {
-      await releaseInventory(order.id);
-      await sb.from("orders").update({ status: "cancelled" }).eq("id", order.id);
-      throw new OrderServiceError(
-        "insufficient_stock",
-        "Sin stock suficiente para uno de los productos"
-      );
+    if (appliedCode) {
+      const redeemed = await redeemCouponForOrder({
+        orderId: order.id,
+        code: appliedCode,
+        merchandiseCop,
+        document: input.customer.document.replace(/\D/g, ""),
+      });
+      if (!redeemed.ok) {
+        await dbExecute(`DELETE FROM public.orders WHERE id = $1`, [order.id]);
+        throw new OrderServiceError("coupon_invalid", redeemed.message);
+      }
     }
 
-    if (input.paymentMethod === "cod" && reservation !== "unavailable") {
+    const reservation = await reserveInventory(
+      order.id,
+      input.paymentMethod === "manual"
+        ? manualPaymentReservationMinutes()
+        : getServerEnv().inventoryReservationMinutes
+    );
+    if (input.paymentMethod === "cod") {
       await commitInventory(order.id);
     }
 

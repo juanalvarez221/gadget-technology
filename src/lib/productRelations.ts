@@ -1,5 +1,5 @@
 /**
- * Recomendaciones de producto — pensado para catálogo dinámico (API/CMS).
+ * Recomendaciones de producto. pensado para catálogo dinámico (API/CMS).
  *
  * Prioridad:
  * 1. Relaciones curadas en el producto (`compatibleWith` / `combo`)
@@ -24,10 +24,15 @@ export interface ProductRecommendations {
 }
 
 export interface RecommendationOptions {
-  /** Catálogo completo — en producción: resultado de API / query */
+  /** Catálogo completo. en producción: resultado de API / query */
   catalog?: Product[];
   similar?: number;
   pairsWith?: number;
+  /**
+   * Necesidad del cliente (uso real). Si viene, prioriza complementos
+   * alineados y degrada periferia que pelea con ese uso (ej. RGB gamer en oficina).
+   */
+  usageHint?: UsageProfile | null;
 }
 
 const CONFLICTING_PROFILES: Array<[UsageProfile, UsageProfile]> = [
@@ -130,10 +135,114 @@ function collectExplicitPairs(
   return items;
 }
 
-function complementScore(base: Product, candidate: Product): number {
+function conflictsWithNeed(candidate: Product, need: UsageProfile): boolean {
+  if (need === "office" || need === "business") {
+    return (
+      candidate.usageProfile === "gaming" &&
+      (candidate.category === "audio" ||
+        candidate.category === "mouses" ||
+        candidate.category === "monitores")
+    );
+  }
+  if (need === "gaming") {
+    return (
+      (candidate.usageProfile === "office" || candidate.usageProfile === "business") &&
+      candidate.category === "mouses"
+    );
+  }
+  return false;
+}
+
+/** Categorías de complemento que suelen sumar según el uso del cliente. */
+export function preferredComplementCategories(
+  baseCategory: Product["category"],
+  need: UsageProfile | null
+): Product["category"][] {
+  if (need === "gaming") {
+    if (baseCategory === "portatiles") return ["monitores", "mouses", "audio"];
+    if (baseCategory === "monitores") return ["mouses", "audio", "componentes"];
+    if (baseCategory === "componentes") return ["monitores", "audio", "mouses"];
+    if (baseCategory === "mouses") return ["audio", "monitores"];
+    if (baseCategory === "audio") return ["mouses", "monitores", "webcams"];
+    return ["monitores", "mouses", "audio"];
+  }
+  if (need === "creator") {
+    if (baseCategory === "portatiles" || baseCategory === "tablets") {
+      return ["monitores", "mouses", "audio"];
+    }
+    if (baseCategory === "monitores") return ["portatiles", "mouses"];
+    if (baseCategory === "webcams") return ["audio", "monitores"];
+    return ["monitores", "audio", "mouses"];
+  }
+  if (need === "office" || need === "business" || need === "general") {
+    if (baseCategory === "portatiles" || baseCategory === "tablets") {
+      return ["webcams", "audio", "mouses", "monitores"];
+    }
+    if (baseCategory === "webcams") return ["audio", "mouses"];
+    if (baseCategory === "audio") return ["webcams", "mouses"];
+    if (baseCategory === "mouses") return ["webcams", "audio"];
+    if (baseCategory === "monitores") return ["webcams", "mouses", "audio"];
+    if (baseCategory === "impresion") return [];
+    return ["webcams", "audio", "mouses"];
+  }
+  // Sin necesidad explícita: afinidades genéricas de categoría
+  return (CATEGORY_AFFINITIES[baseCategory] ?? []).map((h) => h.category);
+}
+
+function needBoost(
+  candidate: Product,
+  base: Product,
+  usageHint: UsageProfile | null
+): number {
+  if (!usageHint) return 0;
+  if (conflictsWithNeed(candidate, usageHint)) return -100;
+
+  let score = 0;
+  if (candidate.usageProfile === usageHint) score += 45;
+  else if (candidate.usageProfile === "general") score += 8;
+
+  const preferred = preferredComplementCategories(base.category, usageHint);
+  const idx = preferred.indexOf(candidate.category);
+  if (idx >= 0) score += 40 - idx * 8;
+  else score -= 15;
+
+  // Oficina/reuniones: webcam + audio con mic suman más que un monitor gamer
+  if (
+    (usageHint === "office" || usageHint === "business") &&
+    candidate.category === "audio" &&
+    candidate.filterSpecs.hasMicrophone
+  ) {
+    score += 15;
+  }
+  if (
+    usageHint === "gaming" &&
+    candidate.category === "monitores" &&
+    Number(candidate.filterSpecs.refreshHz ?? 0) >= 144
+  ) {
+    score += 18;
+  }
+  if (
+    usageHint === "creator" &&
+    candidate.category === "monitores" &&
+    (candidate.filterSpecs.resolution === "4k" ||
+      candidate.filterSpecs.resolution === "qhd" ||
+      candidate.filterSpecs.resolution === "1440p")
+  ) {
+    score += 16;
+  }
+
+  return score;
+}
+
+function complementScore(
+  base: Product,
+  candidate: Product,
+  usageHint: UsageProfile | null = null
+): number {
   if (candidate.slug === base.slug) return -Infinity;
   if (candidate.category === base.category) return -Infinity;
   if (profilesConflict(base, candidate)) return -Infinity;
+  if (usageHint && conflictsWithNeed(candidate, usageHint)) return -Infinity;
 
   let score = 0;
   const affinities = CATEGORY_AFFINITIES[base.category] ?? [];
@@ -166,12 +275,51 @@ function complementScore(base: Product, candidate: Product): number {
   }
 
   score += Math.min(12, priceProximityScore(base.price, candidate.price) / 4);
+  score += needBoost(candidate, base, usageHint);
   return score;
 }
 
-function complementReason(base: Product, candidate: Product): string {
+function complementReason(
+  base: Product,
+  candidate: Product,
+  usageHint: UsageProfile | null = null
+): string {
+  if (usageHint === "gaming") {
+    if (candidate.category === "monitores") {
+      return "Para gaming: panel que aproveche la GPU y el refresco del setup";
+    }
+    if (candidate.category === "mouses") {
+      return "Para gaming: control preciso que completa el kit sin pagar de más al pedo";
+    }
+    if (candidate.category === "audio") {
+      return "Para gaming/stream: audio con micrófono acorde al uso intenso";
+    }
+  }
+  if (usageHint === "office" || usageHint === "business") {
+    if (candidate.category === "webcams") {
+      return "Para reuniones: imagen estable en Zoom/Meet sin sobredimensionar";
+    }
+    if (candidate.category === "audio") {
+      return "Para llamadas: micrófono claro; priorizá voz antes que RGB";
+    }
+    if (candidate.category === "mouses") {
+      return "Para oficina: precisión y comodidad en jornadas largas";
+    }
+    if (candidate.category === "monitores") {
+      return "Para productividad: más espacio de pantalla sin Hz de competitive";
+    }
+  }
+  if (usageHint === "creator") {
+    if (candidate.category === "monitores") {
+      return "Para creación: panel que ayude a ver detalle/color en tu flujo";
+    }
+    if (candidate.category === "audio") {
+      return "Para creación/calls: monitoreo o micrófono según tu flujo";
+    }
+  }
+
   if (candidate.usageProfile === base.usageProfile) {
-    return "Mismo perfil de uso — encajan en el mismo setup";
+    return "Mismo perfil de uso: encajan en el mismo setup";
   }
   const hint = (CATEGORY_AFFINITIES[base.category] ?? []).find(
     (h) => h.category === candidate.category
@@ -189,29 +337,60 @@ export function getProductRecommendations(
     similar: options.similar ?? 3,
     pairsWith: options.pairsWith ?? 3,
   };
+  const usageHint = options.usageHint ?? null;
 
   const index = bySlug(catalog);
   const base = index.get(slug) ?? getProductBySlug(slug);
   if (!base) return { similar: [], pairsWith: [] };
 
   const used = new Set<string>([base.slug]);
-  const pairsWith = collectExplicitPairs(base, catalog, index, used);
+  let pairsWith = collectExplicitPairs(base, catalog, index, used);
+
+  // Reordenar / filtrar pares curados según la necesidad del cliente
+  if (usageHint) {
+    pairsWith = pairsWith
+      .filter((item) => !conflictsWithNeed(item.product, usageHint))
+      .map((item) => ({
+        product: item.product,
+        reason: complementReason(base, item.product, usageHint) || item.reason,
+        score: needBoost(item.product, base, usageHint),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ product, reason }) => ({ product, reason }));
+  }
 
   // Fallback heurístico solo si faltan pares curados
   if (pairsWith.length < limits.pairsWith) {
+    const preferred = preferredComplementCategories(base.category, usageHint);
     const scored = catalog
       .filter((p) => !used.has(p.slug))
       .map((product) => ({
         product,
-        score: complementScore(base, product),
-        reason: complementReason(base, product),
+        score: complementScore(base, product, usageHint),
+        reason: complementReason(base, product, usageHint),
       }))
       .filter((c) => c.score > 25)
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => {
+        if (usageHint && preferred.length > 0) {
+          const ai = preferred.indexOf(a.product.category);
+          const bi = preferred.indexOf(b.product.category);
+          const aPref = ai === -1 ? 99 : ai;
+          const bPref = bi === -1 ? 99 : bi;
+          if (aPref !== bPref) return aPref - bPref;
+        }
+        return b.score - a.score;
+      });
 
     for (const item of scored) {
       if (pairsWith.length >= limits.pairsWith) break;
       if (used.has(item.product.slug)) continue;
+      // Evitar dos del mismo tipo de complemento si ya hay necesidad clara
+      if (
+        usageHint &&
+        pairsWith.some((p) => p.product.category === item.product.category)
+      ) {
+        continue;
+      }
       pairsWith.push({ product: item.product, reason: item.reason });
       used.add(item.product.slug);
     }

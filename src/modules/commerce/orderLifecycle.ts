@@ -40,7 +40,7 @@ export interface OrderStatusCopy {
   subject: string;
   /** Short headline the customer sees */
   headline: string;
-  /** Cordial body — one or two sentences max */
+  /** Cordial body. one or two sentences max */
   body: string;
   /** Whether this transition should email the customer by default */
   notifyCustomer: boolean;
@@ -58,7 +58,7 @@ const COPY: Record<OrderStatus, OrderStatusCopy> = {
     sendSurvey: false,
   },
   pending_payment: {
-    adminLabel: "Esperando pago",
+    adminLabel: "Por pagar",
     subject: "Recibimos tu pedido",
     headline: "Pago pendiente",
     body: "Recibimos tu pedido. En cuanto se confirme el pago, seguimos con el envío.",
@@ -66,7 +66,7 @@ const COPY: Record<OrderStatus, OrderStatusCopy> = {
     sendSurvey: false,
   },
   confirmed: {
-    adminLabel: "Confirmado",
+    adminLabel: "Por preparar",
     subject: "Confirmamos tu pedido",
     headline: "Pedido confirmado",
     body: "Ya quedó registrado. Lo revisamos y lo preparamos para el envío.",
@@ -114,7 +114,7 @@ const COPY: Record<OrderStatus, OrderStatusCopy> = {
     sendSurvey: false,
   },
   paid: {
-    adminLabel: "Confirmado",
+    adminLabel: "Por preparar",
     subject: "Confirmamos tu pedido",
     headline: "Pedido confirmado",
     body: "Ya quedó registrado. Lo revisamos y lo preparamos para el envío.",
@@ -154,6 +154,43 @@ export function getOrderStatusCopy(status: string): OrderStatusCopy {
 
 export function getOrderStatusAdminLabel(status: string): string {
   return getOrderStatusCopy(status).adminLabel;
+}
+
+export type OrderJourneyStepState = "done" | "current" | "upcoming";
+
+/** Customer-facing progress steps for status emails (happy path). */
+export function getOrderJourneySteps(
+  status: string,
+  options?: { confirmedLabel?: string }
+): Array<{
+  key: FulfillmentStatus;
+  label: string;
+  state: OrderJourneyStepState;
+}> {
+  const current = normalizeOrderStatus(status);
+  const labels: Record<FulfillmentStatus, string> = {
+    confirmed: options?.confirmedLabel ?? "Confirmado",
+    preparing: "Preparando",
+    shipped: "En camino",
+    delivered: "Entregado",
+  };
+
+  if (current === "cancelled" || current === "refunded") {
+    return CUSTOMER_JOURNEY.map((key) => ({
+      key,
+      label: labels[key],
+      state: "upcoming" as const,
+    }));
+  }
+
+  const index = CUSTOMER_JOURNEY.indexOf(current as FulfillmentStatus);
+  return CUSTOMER_JOURNEY.map((key, i) => {
+    let state: OrderJourneyStepState = "upcoming";
+    if (index < 0) state = "upcoming";
+    else if (i < index) state = "done";
+    else if (i === index) state = "current";
+    return { key, label: labels[key], state };
+  });
 }
 
 /** Next step on the happy path, or null at the end / off-path. */

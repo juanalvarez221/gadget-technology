@@ -2,26 +2,27 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OpsActionButton } from "@/components/dashboard/ops/OpsActionButton";
+import { loginAction } from "@/lib/auth/loginAction.server";
 import {
   INITIAL_LOGIN_STATE,
-  loginAction,
   type LoginFormState,
-} from "@/lib/auth/loginAction.server";
+} from "@/lib/auth/loginFormState";
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button
+    <OpsActionButton
       type="submit"
-      size="lg"
-      className="w-full"
+      variant="primary"
+      size="md"
+      className="h-11 w-full"
       disabled={disabled || pending}
       aria-busy={pending}
     >
-      {pending ? "…" : "Continuar"}
-    </Button>
+      {pending ? "Entrando…" : "Entrar al panel"}
+    </OpsActionButton>
   );
 }
 
@@ -39,13 +40,13 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
   return (
     <form
       action={action}
-      className="relative space-y-6"
+      className="relative space-y-5"
       noValidate
       autoComplete="on"
     >
       <input type="hidden" name="next" value={next} />
 
-      {/* Honeypot — hidden from users, visible to naive bots */}
+      {/* Honeypot. hidden from users, visible to naive bots */}
       <div
         aria-hidden="true"
         className="absolute -left-[10000px] h-0 w-0 overflow-hidden opacity-0"
@@ -61,8 +62,11 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
         />
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="email" className="block text-xs font-medium uppercase tracking-wide text-muted">
+      <div className="space-y-1.5">
+        <label
+          htmlFor="email"
+          className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ops-text-tertiary)]"
+        >
           Correo
         </label>
         <Input
@@ -77,13 +81,17 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
           required
           disabled={disabled}
           maxLength={254}
+          className="h-11 rounded-[var(--ops-radius-sm)] border-[var(--ops-border)] bg-[var(--ops-bg)] text-[var(--ops-text-primary)] placeholder:text-[var(--ops-text-tertiary)] focus-visible:ring-[var(--ops-accent-ring)]"
           aria-invalid={state.status === "error" || undefined}
           aria-describedby={state.status === "error" ? "login-error" : undefined}
         />
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="password" className="block text-xs font-medium uppercase tracking-wide text-muted">
+      <div className="space-y-1.5">
+        <label
+          htmlFor="password"
+          className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ops-text-tertiary)]"
+        >
           Contraseña
         </label>
         <Input
@@ -95,16 +103,23 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
           disabled={disabled}
           minLength={12}
           maxLength={72}
+          className="h-11 rounded-[var(--ops-radius-sm)] border-[var(--ops-border)] bg-[var(--ops-bg)] text-[var(--ops-text-primary)] placeholder:text-[var(--ops-text-tertiary)] focus-visible:ring-[var(--ops-accent-ring)]"
           aria-invalid={state.status === "error" || undefined}
           aria-describedby={state.status === "error" ? "login-error" : undefined}
         />
       </div>
 
+      {disabled ? (
+        <p className="text-sm text-[var(--ops-warning)]">
+          El panel no tiene base de datos configurada.
+        </p>
+      ) : null}
+
       {state.status === "error" && state.message ? (
         <p
           id="login-error"
           role="alert"
-          className="text-sm text-destructive"
+          className="text-sm text-[var(--ops-danger)]"
         >
           {state.message}
         </p>

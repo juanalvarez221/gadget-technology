@@ -19,6 +19,15 @@ export {
   formatDiscoveryForPrompt,
 } from "@/modules/inspector/discovery";
 export {
+  inferConversationSlots,
+  detectBudgetDeclined,
+  detectCorrection,
+} from "@/modules/inspector/conversationSlots";
+export {
+  polishAdvisorContent,
+  buildCardAwareAdvice,
+} from "@/modules/inspector/voice";
+export {
   evaluateHandoff,
   appendHandoffNudge,
 } from "@/modules/inspector/handoffPolicy";

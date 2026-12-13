@@ -7,6 +7,7 @@ import {
   getBudgetCapForScope,
 } from "@/lib/catalogFilters";
 import { products } from "@/data/products";
+import { belongsInStorefrontCategory } from "@/lib/catalog/productKind";
 
 describe("catalogFilters", () => {
   it("creates default filters for a category scope", () => {
@@ -30,7 +31,12 @@ describe("catalogFilters", () => {
       products
     );
     const result = filterProducts(filters, products);
-    expect(result.every((p) => p.category === "portatiles")).toBe(true);
+    expect(result.every((p) => belongsInStorefrontCategory(p, "portatiles"))).toBe(true);
+    expect(
+      result.every(
+        (p) => !/bater[ií]a|battery|cargador|charger/i.test(p.name)
+      )
+    ).toBe(true);
     if (filters.budgetMax > 0) {
       expect(result.every((p) => p.price <= filters.budgetMax)).toBe(true);
     }

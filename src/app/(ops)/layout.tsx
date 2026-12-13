@@ -26,7 +26,7 @@ export default function OpsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-background text-foreground antialiased">
+    <div className="ops min-h-dvh bg-[var(--ops-bg)] text-[var(--ops-text-primary)] antialiased">
       {children}
     </div>
   );

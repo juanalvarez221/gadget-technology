@@ -12,13 +12,19 @@ import {
   assertSameOriginRequest,
   redactForLogs,
 } from "@/lib/security/requestGuard.server";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildInspectorWhatsAppUrl } from "@/modules/inspector/contact";
 import {
   CHAT_SESSION_COOKIE,
   appendChatMessages,
   chatSessionCookieOptions,
+  clearChatSessionCookieOptions,
+  findChatSessionByToken,
+  getChatRetentionDays,
+  getChatUserIdleHours,
+  isChatIdleExpiredForUser,
   loadOrCreateChatSession,
   loadRecentTurns,
+  loadSessionTranscript,
   mergeConversationMemory,
   readChatSessionToken,
 } from "@/modules/inspector/chatPersistence.server";
@@ -223,18 +229,58 @@ export async function POST(request: Request) {
         await recordAiUsageEvent({
           sessionId: session?.id,
           success: false,
-          errorCode: "openai_error",
+          errorCode: "llm_error",
         });
       },
     }
   );
+
+  let content = result.content;
+  let handoffPayload:
+    | {
+        channel: "whatsapp";
+        reason: string;
+        label: string;
+        url: string;
+      }
+    | undefined;
+
+  const userTexts = conversation
+    .filter((m) => m.role === "user")
+    .map((m) => m.content);
+
+  if (result.handoff) {
+    const url = buildInspectorWhatsAppUrl({
+      userTexts,
+      productNames: productNamesFromSlugs(result.productIds),
+      reasonLabel: result.handoff.label,
+      reason: result.handoff.reason,
+    });
+    handoffPayload = {
+      channel: "whatsapp",
+      reason: result.handoff.reason,
+      label: result.handoff.label,
+      url,
+    };
+    if (!/wa\.me/i.test(content)) {
+      content = `${content.trim()}\n\nTe dejo el enlace directo; el equipo ya recibe el contexto de tu consulta:\n${url}`;
+    }
+    await recordCommercialHandoff({
+      sessionId: session?.id,
+      channel: "whatsapp",
+      reason: result.handoff.reason,
+      label: result.handoff.label,
+      userSnippet: redactForLogs(userTexts.join(" | "), 400),
+      productSlugs: result.productIds,
+    });
+  }
 
   if (session && latestUserTurn) {
     await appendChatMessages(session.id, [
       { role: "user", content: latestUserTurn.content },
       {
         role: "advisor",
-        content: result.content,
+        content,
         productSlugs: result.productIds,
         source: result.source,
       },
@@ -249,41 +295,8 @@ export async function POST(request: Request) {
     });
   }
 
-  let handoffPayload:
-    | {
-        channel: "whatsapp";
-        reason: string;
-        label: string;
-        url: string;
-      }
-    | undefined;
-
-  if (result.handoff) {
-    const summary = redactForLogs(latestUserTurn?.content ?? "", 400);
-    const url = buildWhatsAppUrl({
-      type: "inspector-handoff",
-      reasonLabel: result.handoff.label,
-      summary: summary || "Consulta desde el Inspector web.",
-      productNames: productNamesFromSlugs(result.productIds),
-    });
-    handoffPayload = {
-      channel: "whatsapp",
-      reason: result.handoff.reason,
-      label: result.handoff.label,
-      url,
-    };
-    await recordCommercialHandoff({
-      sessionId: session?.id,
-      channel: "whatsapp",
-      reason: result.handoff.reason,
-      label: result.handoff.label,
-      userSnippet: summary,
-      productSlugs: result.productIds,
-    });
-  }
-
   const jsonBody = {
-    content: result.content,
+    content,
     productIds: result.productIds,
     source: result.source,
     weakTurnStreak: result.weakTurnStreak ?? 0,
@@ -359,5 +372,83 @@ export async function POST(request: Request) {
   return withSessionCookie(
     NextResponse.json(jsonBody),
     session?.issuedToken
+  );
+}
+
+/**
+ * Restaura el hilo visible tras cerrar la pestaña / refrescar.
+ * Solo lee: no crea sesión nueva. La cookie HttpOnly identifica el chat.
+ * Si el hilo lleva CHAT_USER_IDLE_HOURS sin actividad, se limpia para el
+ * visitante (cookie + sin restore). Los chats viejos se borran de BD por cron
+ * tras CHAT_RETENTION_DAYS.
+ */
+export async function GET(request: Request) {
+  // GET same-origin a menudo no manda Origin; Sec-Fetch-Site + cookie bastan.
+  const originCheck = assertSameOriginRequest(request);
+  if (!originCheck.ok) {
+    const site = request.headers.get("sec-fetch-site");
+    if (site !== "same-origin" && site !== "same-site") {
+      return NextResponse.json(
+        { error: originCheck.message },
+        { status: originCheck.status }
+      );
+    }
+  }
+
+  const cookieToken = readChatSessionToken(request);
+  const session = await findChatSessionByToken(cookieToken);
+  const retentionDays = getChatRetentionDays();
+  const idleHours = getChatUserIdleHours();
+
+  if (!session) {
+    return NextResponse.json(
+      {
+        restored: false,
+        expired: false,
+        messages: [],
+        retentionDays,
+        idleHours,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  if (isChatIdleExpiredForUser(session.lastActivityAt)) {
+    const response = NextResponse.json(
+      {
+        restored: false,
+        expired: true,
+        messages: [],
+        retentionDays,
+        idleHours,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+    response.cookies.set(
+      CHAT_SESSION_COOKIE,
+      "",
+      clearChatSessionCookieOptions()
+    );
+    return response;
+  }
+
+  const transcript = await loadSessionTranscript(session.id);
+  const messages = transcript.map((m, index) => ({
+    id: `restored-${index}-${m.createdAt}`,
+    role: m.role,
+    content: m.content,
+    productIds: m.productIds,
+    createdAt: m.createdAt,
+  }));
+
+  return NextResponse.json(
+    {
+      restored: messages.length > 0,
+      expired: false,
+      messages,
+      retentionDays,
+      idleHours,
+    },
+    { headers: { "Cache-Control": "no-store" } }
   );
 }

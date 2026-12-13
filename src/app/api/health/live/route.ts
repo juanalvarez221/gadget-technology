@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Liveness probe: answers 200 as long as the process can serve a request.
- * It must never touch the database, Redis or any paid provider — a dependency
+ * It must never touch the database, Redis or any paid provider. a dependency
  * outage should fail readiness, not restart the container.
  */
 export async function GET() {

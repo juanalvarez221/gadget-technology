@@ -29,7 +29,7 @@ export function HeaderSearch({ className, variant = "bar" }: HeaderSearchProps) 
     if (!trimmed) return;
     router.push(`/catalog?q=${encodeURIComponent(trimmed)}`);
     setExpanded(false);
-    setQuery("");
+    setQuery(trimmed);
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -40,21 +40,21 @@ export function HeaderSearch({ className, variant = "bar" }: HeaderSearchProps) 
   if (variant === "icon") {
     return (
       <div className={cn("relative", className)}>
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-label={expanded ? "Cerrar búsqueda" : "Buscar productos"}
-          aria-expanded={expanded}
-          className={cn(
-            "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border transition-colors duration-200 touch-manipulation",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg",
-            expanded
-              ? "border-gt-border-accent bg-gt-surface-elevated text-foreground"
-              : "border-transparent text-gt-text-secondary hover:border-gt-border hover:bg-gt-surface-elevated hover:text-foreground"
-          )}
-        >
-          {expanded ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-        </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-label={expanded ? "Cerrar búsqueda" : "Buscar productos"}
+            aria-expanded={expanded}
+            className={cn(
+              "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border transition-colors duration-200 touch-manipulation",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg",
+              expanded
+                ? "border-gt-border-accent bg-gt-surface-elevated text-foreground"
+                : "border-transparent text-gt-text-secondary hover:border-gt-border hover:bg-gt-surface-elevated hover:text-foreground"
+            )}
+          >
+            {expanded ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+          </button>
 
         {expanded && (
           <form
@@ -69,6 +69,7 @@ export function HeaderSearch({ className, variant = "bar" }: HeaderSearchProps) 
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={SEARCH_PLACEHOLDER}
+                aria-label="Buscar productos"
                 className="h-11 w-full rounded-xl border border-gt-border-accent bg-gt-surface pl-10 pr-4 text-sm text-foreground shadow-[0_16px_48px_rgba(0,0,0,0.45)] outline-none placeholder:text-gt-text-muted focus-visible:border-gt-yellow/50"
               />
             </div>
@@ -86,7 +87,9 @@ export function HeaderSearch({ className, variant = "bar" }: HeaderSearchProps) 
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={SEARCH_PLACEHOLDER}
-        className="h-10 w-full rounded-full border border-gt-border bg-gt-surface/80 pl-10 pr-4 text-sm text-foreground outline-none transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-gt-text-muted hover:border-gt-border-accent focus-visible:border-gt-yellow/40 focus-visible:bg-gt-surface focus-visible:shadow-[0_0_0_3px_rgba(245,196,0,0.08)]"
+        aria-label="Buscar productos"
+        title="Buscá por nombre, marca o uso"
+        className="h-10 w-full rounded-full border border-gt-border bg-gt-surface/80 pl-10 pr-4 text-sm text-foreground outline-none transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-gt-text-muted hover:border-gt-border-accent focus-visible:border-gt-yellow/40 focus-visible:bg-gt-surface focus-visible:shadow-[0_0_0_3px_rgba(255,120,0,0.08)]"
       />
     </form>
   );

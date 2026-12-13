@@ -1,62 +1,66 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import type { Product } from "@/types/product";
-import { PriceTag } from "@/components/shared/PriceTag";
 import { ProductImage } from "@/components/shared/ProductImage";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 interface ProductSuggestionCardProps {
   product: Product;
-  compact?: boolean;
+  /** Primera opción del Inspector. la que recomienda para este caso. */
+  featured?: boolean;
+  /** Cuando hay más de una, marca “alternativa”. */
+  alternative?: boolean;
 }
 
-export function ProductSuggestionCard({ product, compact }: ProductSuggestionCardProps) {
+/**
+ * Ancla visual de recomendación: solo foto + nombre.
+ * El “por qué” vive en el mensaje del asesor, no en la tarjeta.
+ */
+export function ProductSuggestionCard({
+  product,
+  featured = false,
+  alternative = false,
+}: ProductSuggestionCardProps) {
   return (
-    <div
+    <Link
+      href={`/product/${product.slug}`}
       className={cn(
-        "overflow-hidden rounded-xl border border-border/70 bg-background/50",
-        !compact && "lab-card"
+        "group flex flex-col overflow-hidden rounded-xl border bg-[#141416] transition",
+        "hover:border-gt-yellow/35 hover:bg-[#18181c]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow/60",
+        featured
+          ? "border-gt-yellow/40 shadow-[0_0_0_1px_rgba(255,120,0,0.12)]"
+          : "border-border/60"
       )}
     >
-      <div
-        className={cn(
-          "relative border-b border-border/40",
-          compact ? "h-20" : "h-28"
-        )}
-      >
+      <div className="relative aspect-[4/3] w-full border-b border-border/40 bg-[#0e0e10]">
         <ProductImage
           product={product}
           className="absolute inset-0"
-          sizes="200px"
-          imgClassName="p-2"
+          sizes="(max-width: 640px) 80vw, 240px"
+          imgClassName="p-3"
         />
       </div>
-      <div className={cn("p-3", !compact && "p-4")}>
-        <p className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</p>
-        <PriceTag price={product.price} size="sm" className="mt-2" />
-        {!compact && (
-          <>
-            {product.specsHighlight.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-1">
-                {product.specsHighlight.slice(0, 3).map((spec) => (
-                  <li
-                    key={spec}
-                    className="type-caption rounded border border-gt-border px-1.5 py-0.5 font-mono text-gt-text-secondary"
-                  >
-                    {spec}
-                  </li>
-                ))}
-              </ul>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        {(featured || alternative) && (
+          <span
+            className={cn(
+              "type-kicker text-[10px] uppercase tracking-[0.08em]",
+              featured ? "text-gt-yellow" : "text-gt-text-secondary"
             )}
-            <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted">
-              {product.verdict.split(/\n+/)[0]}
-            </p>
-          </>
+          >
+            {featured ? "Para tu caso" : "Alternativa"}
+          </span>
         )}
-        <Button size="sm" variant="secondary" className="mt-3 w-full" asChild>
-          <Link href={`/product/${product.slug}`}>Ver en catálogo</Link>
-        </Button>
+        <p className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
+          {product.name}
+        </p>
+        <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] text-gt-text-secondary transition group-hover:text-gt-yellow">
+          Ver ficha
+          <ArrowUpRight className="size-3 opacity-70" aria-hidden />
+        </span>
       </div>
-    </div>
+    </Link>
   );
 }

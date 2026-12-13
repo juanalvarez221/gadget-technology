@@ -1,4 +1,5 @@
 import type { Product } from "@/data/products";
+import { belongsInStorefrontCategory } from "@/lib/catalog/productKind";
 import type { SpecFieldId } from "@/types/filterSpecs";
 
 export type CatalogScope = "all" | Product["category"];
@@ -69,12 +70,6 @@ export const SPEC_FIELDS_BY_SCOPE: Record<CatalogScope, SpecFilterField[]> = {
     { id: "screenOled", label: "Panel OLED", priority: 5, type: "boolean" },
     { id: "screenHz", label: "Refresco de pantalla", priority: 6, type: "select", unit: "Hz" },
   ],
-  reacondicionados: [
-    { id: "ramGb", label: "RAM", priority: 1, type: "select", unit: "GB" },
-    { id: "dedicatedGpu", label: "GPU dedicada", priority: 2, type: "boolean" },
-    { id: "gpuFamily", label: "Familia de gráfica", priority: 3, type: "select" },
-    { id: "screenInches", label: "Tamaño de pantalla", priority: 4, type: "select", unit: '"' },
-  ],
   tablets: [
     { id: "screenInches", label: "Tamaño de pantalla", priority: 1, type: "select", unit: '"' },
     { id: "ramGb", label: "RAM", priority: 2, type: "select", unit: "GB" },
@@ -109,6 +104,18 @@ export const SPEC_FIELDS_BY_SCOPE: Record<CatalogScope, SpecFilterField[]> = {
     { id: "paperWidthMm", label: "Ancho de papel", priority: 1, type: "select", unit: "mm" },
     { id: "interfaceType", label: "Interfaz", priority: 2, type: "select" },
   ],
+  teclados: [
+    { id: "wireless", label: "Inalámbrico", priority: 1, type: "boolean" },
+    { id: "rgb", label: "Iluminación RGB", priority: 2, type: "boolean" },
+  ],
+  energia: [
+    { id: "wattage", label: "Potencia", priority: 1, type: "select", unit: "W" },
+  ],
+  redes: [
+    { id: "connection", label: "Conexión", priority: 1, type: "select" },
+    { id: "interfaceType", label: "Interfaz", priority: 2, type: "select" },
+  ],
+  accesorios: [],
 };
 
 export const CATEGORY_FILTER_CONFIG: Record<CatalogScope, CategoryFilterConfig> = {
@@ -121,11 +128,6 @@ export const CATEGORY_FILTER_CONFIG: Record<CatalogScope, CategoryFilterConfig> 
     scopeLabel: "Portátiles",
     filterHint: "Specs de hardware. Para asesoría por uso, consultá al Inspector.",
     specFields: SPEC_FIELDS_BY_SCOPE.portatiles,
-  },
-  reacondicionados: {
-    scopeLabel: "Reacondicionados",
-    filterHint: "Computadores de 2da en muy buen estado. Filtrá por RAM y gráfica real.",
-    specFields: SPEC_FIELDS_BY_SCOPE.reacondicionados,
   },
   tablets: {
     scopeLabel: "Tablets",
@@ -162,6 +164,26 @@ export const CATEGORY_FILTER_CONFIG: Record<CatalogScope, CategoryFilterConfig> 
     filterHint: "Formato térmico e interfaz. Equipos de mostrador.",
     specFields: SPEC_FIELDS_BY_SCOPE.impresion,
   },
+  teclados: {
+    scopeLabel: "Teclados",
+    filterHint: "Conexión e iluminación. Confirmá layout al cerrar.",
+    specFields: SPEC_FIELDS_BY_SCOPE.teclados,
+  },
+  energia: {
+    scopeLabel: "Energía",
+    filterHint: "VA / watts según la carga real del puesto.",
+    specFields: SPEC_FIELDS_BY_SCOPE.energia,
+  },
+  redes: {
+    scopeLabel: "Redes",
+    filterHint: "Puerto y tipo de radio. Plug and play no es milagro de señal.",
+    specFields: SPEC_FIELDS_BY_SCOPE.redes,
+  },
+  accesorios: {
+    scopeLabel: "Accesorios",
+    filterHint: "Complementos de setup. Filtrá por marca o búsqueda.",
+    specFields: [],
+  },
 };
 
 export function getFilterConfig(scope: string): CategoryFilterConfig {
@@ -177,7 +199,7 @@ export function getSpecFieldsForScope(scope: string): SpecFilterField[] {
 
 export function getProductsInScope(scope: string, catalog: Product[]): Product[] {
   if (scope === "all") return catalog;
-  return catalog.filter((p) => p.category === scope);
+  return catalog.filter((p) => belongsInStorefrontCategory(p, scope));
 }
 
 export function getBrandsForScope(scope: string, catalog: Product[]): string[] {
@@ -320,7 +342,7 @@ export function filterProducts(
   const fields = getSpecFieldsForScope(scope);
 
   return catalog.filter((p) => {
-    if (scope !== "all" && p.category !== scope) return false;
+    if (scope !== "all" && !belongsInStorefrontCategory(p, scope)) return false;
     if (filters.brand && p.brand !== filters.brand) return false;
     if (filters.budgetMax > 0 && p.price > filters.budgetMax) return false;
 

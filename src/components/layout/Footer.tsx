@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { GadgetLogo } from "@/components/shared/GadgetLogo";
 import { SITE_NAME } from "@/lib/constants";
 import { FOOTER_LEGAL_LINKS } from "@/lib/legalRoutes";
+import { openCookiePreferences } from "@/lib/consent/cookieConsent";
 import { cn } from "@/lib/cn";
 
 export function Footer() {
@@ -41,11 +42,11 @@ export function Footer() {
                 className={cn(
                   "group inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gt-yellow px-6 text-sm font-bold text-gt-bg",
                   "transition-[transform,background-color,box-shadow] duration-200 ease-out",
-                  "hover:bg-gt-yellow-hover hover:shadow-[0_0_24px_rgba(245,196,0,0.3)] active:scale-[0.98]",
+                  "hover:bg-gt-yellow-hover hover:shadow-[0_0_24px_rgba(255,120,0,0.3)] active:scale-[0.98]",
                   "sm:w-auto"
                 )}
               >
-                Catálogo
+                Ver vitrina
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
               </Link>
             )}
@@ -69,6 +70,18 @@ export function Footer() {
                   )}
                 </span>
               ))}
+              <span className="inline-flex items-center">
+                <span className="mx-3 hidden text-gt-border-accent md:inline" aria-hidden>
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={openCookiePreferences}
+                  className="inline-flex min-h-11 items-center type-kicker text-gt-text-secondary transition-colors duration-200 touch-manipulation hover:text-gt-yellow md:text-xs"
+                >
+                  Cookies
+                </button>
+              </span>
             </nav>
           </div>
         </div>

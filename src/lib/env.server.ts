@@ -33,6 +33,13 @@ function readPositiveInt(name: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 }
 
+function readNonNegativeInt(name: string, fallback: number): number {
+  const raw = read(name);
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
 function readPositiveNumber(name: string, fallback: number): number {
   const raw = read(name);
   if (!raw) return fallback;
@@ -76,6 +83,12 @@ export function getServerEnv() {
     chatMemoryTurns: readPositiveInt("CHAT_MEMORY_TURNS", 8),
     /** Días sin actividad (last_message_at) antes de borrar el chat. Default 14. */
     chatRetentionDays: readPositiveInt("CHAT_RETENTION_DAYS", 14),
+    /**
+     * Horas sin actividad antes de que el visitante vea un chat limpio
+     * (no restaura el hilo; el siguiente mensaje abre sesión nueva).
+     * 0 = no expirar por idle (solo retención cron). Default 6.
+     */
+    chatUserIdleHours: readNonNegativeInt("CHAT_USER_IDLE_HOURS", 6),
     /** auto = guarda carritos si hay DB | off = desactivado */
     cartSnapshots: (read("CART_SNAPSHOTS") ?? "auto").toLowerCase(),
     /** Días sin actividad antes de borrar snapshots de carrito. */
@@ -92,7 +105,10 @@ export function getServerEnv() {
       "ANALYTICS_ETL_LOOKBACK_HOURS",
       48
     ),
-    wompiPublicKey: read("NEXT_PUBLIC_WOMPI_PUBLIC_KEY"),
+    wompiPublicKey:
+      read("NEXT_PUBLIC_WOMPI_PUBLIC_KEY") ?? read("WOMPI_PUBLIC_KEY"),
+    /** Server-only. Never expose as NEXT_PUBLIC_*. */
+    wompiPrivateKey: read("WOMPI_PRIVATE_KEY"),
     wompiIntegritySecret: read("WOMPI_INTEGRITY_SECRET"),
     wompiEventsSecret: read("WOMPI_EVENTS_SECRET"),
     inventoryReservationMinutes: readPositiveInt(
@@ -110,7 +126,17 @@ export function getServerEnv() {
       const v = raw.toLowerCase();
       return v === "1" || v === "true" || v === "on" || v === "yes";
     })(),
-    resendApiKey: read("RESEND_API_KEY"),
+    /** Gmail/SMTP: smtp.gmail.com + app password. */
+    smtpHost: read("SMTP_HOST"),
+    smtpPort: readPositiveInt("SMTP_PORT", 465),
+    smtpUser: read("SMTP_USER"),
+    smtpPass: read("SMTP_PASS"),
+    smtpSecure: (() => {
+      const raw = read("SMTP_SECURE");
+      if (!raw) return true;
+      const v = raw.toLowerCase();
+      return v === "1" || v === "true" || v === "on" || v === "yes";
+    })(),
     emailFrom: read("EMAIL_FROM"),
     emailReplyTo: read("EMAIL_REPLY_TO"),
     /** Ops inbox for “pedir al proveedor”. Falls back to EMAIL_REPLY_TO. */
@@ -129,6 +155,38 @@ export function getServerEnv() {
 /** True when DATABASE_URL is configured. */
 export function hasDatabaseEnv(): boolean {
   return Boolean(getServerEnv().databaseUrl);
+}
+
+/**
+ * Public key + integrity secret sign the checkout. Events secret verifies the
+ * webhook that actually marks the order as paid. In production both are
+ * required: a link without a webhook is a cobro ciego.
+ */
+export function hasWompiCheckoutCredentials(): boolean {
+  const env = getServerEnv();
+  if (!env.wompiPublicKey || !env.wompiIntegritySecret) return false;
+  if (process.env.NODE_ENV === "production" && !env.wompiEventsSecret) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Wompi en el checkout: pausado por defecto.
+ * Se reactiva con `WOMPI_CHECKOUT_ENABLED=1` y claves completas. El webhook
+ * sigue activo aparte para cerrar pagos que ya estaban en curso.
+ */
+export function isWompiCheckoutEnabled(): boolean {
+  const raw = process.env.WOMPI_CHECKOUT_ENABLED?.trim().toLowerCase();
+  const switchedOn = raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+  return switchedOn && hasWompiCheckoutCredentials();
+}
+
+/** Horas que una transferencia mantiene el stock apartado mientras llega el comprobante. */
+export function manualPaymentReservationMinutes(): number {
+  const raw = Number(process.env.MANUAL_PAYMENT_RESERVATION_HOURS);
+  const hours = Number.isFinite(raw) && raw >= 1 && raw <= 168 ? raw : 48;
+  return Math.round(hours * 60);
 }
 
 export function requireDatabaseUrl(): string {

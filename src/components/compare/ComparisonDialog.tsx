@@ -72,7 +72,7 @@ export function ComparisonDialog({
               <DialogPrimitive.Description className="mt-1 text-sm text-gt-text-secondary">
                 {context
                   ? `Comparando para ${context.uso.toLowerCase()} · prioridad: ${context.prioridad}`
-                  : "Diferencias reales entre opciones del catálogo — con veredicto del Inspector."}
+                  : "Diferencias reales entre opciones del catálogo. con veredicto del Inspector."}
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close

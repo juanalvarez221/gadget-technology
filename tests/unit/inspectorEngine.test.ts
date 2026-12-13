@@ -67,7 +67,7 @@ describe("inspectorEngine (deterministic)", () => {
     expect(reply.content).toMatch(/Medell/i);
   });
 
-  it("scenario A: named out-of-stock product says Agotado without inventing restock", () => {
+  it("named product stays sellable in storefront copy even with warehouse 0", () => {
     const oosSlugs = new Set(
       products
         .filter((p) => /c920/i.test(p.slug) || /c920/i.test(p.name))
@@ -83,11 +83,8 @@ describe("inspectorEngine (deterministic)", () => {
     const reply = catalogAls.run(snapshot, () =>
       adviseAsInspector("tienen el C920?")
     );
-    expect(reply.content.toLowerCase()).toMatch(/agotado/);
-    expect(reply.content.toLowerCase()).not.toMatch(
-      /semana que viene|próxima semana|proxima semana|llega el|reposición inmediata garant/
-    );
-    expect(reply.productIds ?? []).toHaveLength(0);
+    expect(reply.content.toLowerCase()).not.toMatch(/agotado|sin stock|sin existencias/);
+    expect(reply.content.toLowerCase()).toMatch(/c920|cámara|camara|webcam/i);
   });
 
   it("scenario B: vague compare without thread products asks for clarification", () => {
@@ -114,5 +111,27 @@ describe("inspectorEngine (deterministic)", () => {
     });
     expect(reply.content.length).toBeGreaterThan(20);
     expect(reply.productIds ?? []).toContain("camara-logitech-c920m");
+  });
+
+  it("recommends the Janus monitor charger instead of dumping pads", () => {
+    const reply = adviseAsInspector(
+      "hola busco Cargador para monitor Janus, 12V / 2.5ª"
+    );
+    const ids = reply.productIds ?? [];
+    expect(ids).toContain("cargador-monitor-janus-original");
+    expect(ids.some((id) => /pad|mouse/i.test(id))).toBe(false);
+    const lower = reply.content.toLowerCase();
+    expect(lower).toMatch(/cargador/);
+    expect(lower).not.toMatch(/pad mouse|gaming, oficina|buscás accesorios/);
+  });
+
+  it("says the spare is unavailable when nothing electrically compatible exists", () => {
+    const reply = adviseAsInspector(
+      "busco Cargador para monitor Philips, 24V / 3A"
+    );
+    expect(reply.productIds ?? []).toEqual([]);
+    const lower = reply.content.toLowerCase();
+    expect(lower).toMatch(/ahora mismo no tenemos/);
+    expect(lower).not.toMatch(/pad mouse|gaming, oficina|4 opciones/);
   });
 });

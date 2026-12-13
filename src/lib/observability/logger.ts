@@ -60,6 +60,9 @@ const SENSITIVE_KEY = new RegExp(
 /** Value shapes that are secrets regardless of the field name. */
 const SENSITIVE_VALUE: RegExp[] = [
   /\bsk-[A-Za-z0-9_-]{12,}/, // OpenAI-style keys
+  /\bgsk_[A-Za-z0-9]{20,}/, // Groq keys
+  /\bAQ\.[A-Za-z0-9_-]{20,}/, // Google Gemini auth keys
+  /\bAIza[A-Za-z0-9_-]{20,}/, // Google API keys (legacy)
   /\bey[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/, // JWT
   /\b(prv|pub)_(test|prod)_[A-Za-z0-9]{8,}/, // Wompi keys
   /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/, // email

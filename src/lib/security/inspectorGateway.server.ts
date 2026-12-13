@@ -17,14 +17,18 @@ export function getAiFeatureMode(): AiFeatureMode {
   return "auto";
 }
 
-/** Whether the paid LLM path may run (deterministic engine always can). */
+/** Whether a cloud LLM path may run (deterministic engine always can). */
 export function isInspectorLlmEnabled(): boolean {
   const mode = getAiFeatureMode();
   if (mode === "off") return false;
-  return Boolean(process.env.OPENAI_API_KEY?.trim());
+  return Boolean(
+    process.env.GROQ_API_KEY?.trim() ||
+      process.env.OPENAI_API_KEY?.trim() ||
+      process.env.GEMINI_API_KEY?.trim()
+  );
 }
 
-/** @deprecated Prefer assertSameOriginRequest — kept for call-site stability. */
+/** @deprecated Prefer assertSameOriginRequest. kept for call-site stability. */
 export function assertInspectorRequestOrigin(request: Request) {
   return assertSameOriginRequest(request);
 }

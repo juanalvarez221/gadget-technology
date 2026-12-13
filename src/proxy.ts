@@ -4,7 +4,7 @@ import { SESSION_COOKIE } from "@/lib/auth/cookies";
 /**
  * Optimistic gate for the admin surface.
  *
- * Only checks cookie presence — no database calls. Real AuthZ happens in
+ * Only checks cookie presence. no database calls. Real AuthZ happens in
  * dashboard layout via requirePermission / getActor.
  */
 export function proxy(request: NextRequest) {

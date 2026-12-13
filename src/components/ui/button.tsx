@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-electric text-background font-semibold hover:bg-gt-yellow-hover hover:shadow-[0_0_20px_rgba(245,196,0,0.3)] shadow-lg shadow-electric/20",
+        default: "bg-electric text-background font-semibold hover:bg-gt-yellow-hover hover:shadow-[0_0_20px_rgba(255,120,0,0.3)] shadow-lg shadow-electric/20",
         secondary: "bg-surface border border-border text-foreground hover:bg-surface/80",
         outline: "border border-border bg-transparent hover:bg-surface/50 text-foreground",
         ghost: "hover:bg-surface/60 text-foreground",

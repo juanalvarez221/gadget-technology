@@ -2,6 +2,14 @@ import type {
   CreateOrderInput,
   OrderPaymentMethod,
 } from "@/modules/commerce/OrderService.server";
+import {
+  COD_COVERAGE_HINT,
+  isCodEligibleLocation,
+} from "@/lib/commerce/codCoverage";
+import {
+  OUT_OF_COVERAGE_MESSAGE,
+  isShippableCountry,
+} from "@/lib/commerce/shipping";
 
 /**
  * Typed guards for the checkout payload.
@@ -31,7 +39,7 @@ function isPhone(value: string): boolean {
 }
 
 function parsePaymentMethod(value: unknown): OrderPaymentMethod | null {
-  if (value === "cod" || value === "wompi") return value;
+  if (value === "cod" || value === "wompi" || value === "manual") return value;
   return null;
 }
 
@@ -65,7 +73,12 @@ export function parseCreateOrderBody(
   }
 
   const customerRaw = (body.customer ?? {}) as Record<string, unknown>;
+  const documentDigits = text(customerRaw.document, 32).replace(/\D/g, "");
+  if (documentDigits.length < 6 || documentDigits.length > 12) {
+    return { ok: false, error: "Documento inválido" };
+  }
   const customer = {
+    document: documentDigits,
     firstName: text(customerRaw.firstName),
     lastName: text(customerRaw.lastName),
     email: text(customerRaw.email),
@@ -88,6 +101,9 @@ export function parseCreateOrderBody(
     notes: text(shippingRaw.notes, MAX_NOTES) || undefined,
   };
   if (!shipping.countryCode) return { ok: false, error: "País requerido" };
+  if (!isShippableCountry(shipping.countryCode)) {
+    return { ok: false, error: OUT_OF_COVERAGE_MESSAGE };
+  }
   if (!shipping.region || !shipping.city) {
     return { ok: false, error: "Región y ciudad requeridas" };
   }
@@ -98,5 +114,78 @@ export function parseCreateOrderBody(
   const paymentMethod = parsePaymentMethod(body.paymentMethod);
   if (!paymentMethod) return { ok: false, error: "Medio de pago inválido" };
 
-  return { ok: true, value: { items, customer, shipping, paymentMethod } };
+  const couponRaw = text(body.couponCode, 32);
+  const couponCode = couponRaw
+    ? couponRaw.toUpperCase().replace(/\s+/g, "")
+    : undefined;
+  if (couponCode && !/^[A-Z0-9][A-Z0-9-]{2,23}$/.test(couponCode)) {
+    return { ok: false, error: "Cupón inválido" };
+  }
+
+  if (
+    paymentMethod === "cod" &&
+    !isCodEligibleLocation({
+      countryCode: shipping.countryCode,
+      region: shipping.region,
+      city: shipping.city,
+    })
+  ) {
+    return { ok: false, error: COD_COVERAGE_HINT };
+  }
+
+  return {
+    ok: true,
+    value: {
+      items,
+      customer,
+      shipping,
+      paymentMethod,
+      ...(couponCode ? { couponCode } : {}),
+    },
+  };
+}
+
+export function parseCouponPreviewBody(raw: unknown): ValidationResult<{
+  code: string;
+  items: CreateOrderInput["items"];
+  document?: string;
+}> {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Cuerpo inválido" };
+  }
+  const body = raw as Record<string, unknown>;
+  const code = text(body.code, 32).toUpperCase().replace(/\s+/g, "");
+  if (!code || !/^[A-Z0-9][A-Z0-9-]{2,23}$/.test(code)) {
+    return { ok: false, error: "Cupón inválido" };
+  }
+
+  if (!Array.isArray(body.items) || body.items.length === 0) {
+    return { ok: false, error: "El carrito está vacío" };
+  }
+  const items: CreateOrderInput["items"] = [];
+  for (const entry of body.items) {
+    if (!entry || typeof entry !== "object") {
+      return { ok: false, error: "Ítem inválido" };
+    }
+    const item = entry as Record<string, unknown>;
+    const slug = text(item.slug, 120);
+    const quantity = Number(item.quantity);
+    if (!/^[a-z0-9-]{2,120}$/.test(slug)) {
+      return { ok: false, error: "Producto inválido" };
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return { ok: false, error: "Cantidad inválida" };
+    }
+    items.push({ slug, quantity });
+  }
+
+  const documentDigits = text(body.document, 32).replace(/\D/g, "");
+  return {
+    ok: true,
+    value: {
+      code,
+      items,
+      ...(documentDigits.length >= 6 ? { document: documentDigits } : {}),
+    },
+  };
 }

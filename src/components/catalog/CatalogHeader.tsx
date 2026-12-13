@@ -10,6 +10,7 @@ import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { useCatalogCategories } from "@/components/catalog/CatalogProvider";
 import { getCategoryExperience } from "@/lib/categoryExperiences";
 import { getCategoryIcon } from "@/lib/categoryIcons";
+import { getCategoryHoverCover, getCategoryRestCover } from "@/lib/categoryCovers";
 import { cn } from "@/lib/cn";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -32,8 +33,8 @@ export function CatalogHeader({ category = "all" }: CatalogHeaderProps) {
     <CategoryCoverHero
       category={category}
       name={cat?.name ?? experience.headline}
-      coverImage={cat?.coverImage}
-      coverImageHover={cat?.coverImageHover}
+      coverImage={getCategoryRestCover(cat ?? {})}
+      coverImageHover={getCategoryHoverCover(cat ?? {})}
       experience={experience}
       Icon={Icon}
     />
@@ -45,8 +46,34 @@ function OverviewHero({
 }: {
   experience: ReturnType<typeof getCategoryExperience>;
 }) {
+  const rootRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set("[data-catalog-hero]", { clearProps: "all", opacity: 1, y: 0 });
+      });
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const els = gsap.utils.toArray<HTMLElement>("[data-catalog-hero]");
+        gsap.from(els, {
+          opacity: 0,
+          y: 18,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: "power3.out",
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: rootRef }
+  );
+
   return (
-    <header className="relative mb-8 overflow-hidden rounded-2xl border border-gt-border">
+    <header
+      ref={rootRef}
+      className="relative mb-8 overflow-hidden rounded-2xl border border-gt-border"
+    >
       <div
         className={cn(
           "pointer-events-none absolute inset-0 bg-gradient-to-br",
@@ -57,16 +84,18 @@ function OverviewHero({
       <div className="pointer-events-none absolute inset-0 blueprint-grid opacity-25" aria-hidden />
 
       <div className="relative px-4 py-7 sm:px-8 sm:py-10 lg:px-10 lg:py-11">
-        <span className="type-kicker mb-3 inline-block text-gt-yellow">
+        <span data-catalog-hero className="type-kicker mb-3 inline-block text-gt-yellow">
           {experience.kicker}
         </span>
-        <h1 className="type-h1 max-w-3xl text-foreground">
+        <h1 data-catalog-hero className="type-h1 max-w-3xl text-foreground">
           {experience.headline}
         </h1>
-        <p className="type-body-sm mt-3 max-w-prose text-gt-text-secondary">
+        <p data-catalog-hero className="type-body-sm mt-3 max-w-prose text-gt-text-secondary">
           {experience.lead}
         </p>
-        <p className="type-caption mt-5 font-mono text-gt-yellow/90">{experience.insight}</p>
+        <p data-catalog-hero className="type-caption mt-5 font-mono text-gt-yellow/90">
+          {experience.insight}
+        </p>
       </div>
     </header>
   );
@@ -88,14 +117,14 @@ function CategoryCoverHero({
   Icon: LucideIcon | null;
 }) {
   const rootRef = useRef<HTMLElement>(null);
-  const yellowRef = useRef<HTMLDivElement>(null);
+  const orangeRef = useRef<HTMLDivElement>(null);
   const blackRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      const yellow = yellowRef.current;
+      const orange = orangeRef.current;
       const black = blackRef.current;
-      if (!yellow || !coverImageHover) return;
+      if (!orange || !coverImageHover) return;
 
       const mm = gsap.matchMedia();
 
@@ -107,7 +136,7 @@ function CategoryCoverHero({
         (context) => {
           const { reduceMotion } = context.conditions!;
 
-          gsap.set(yellow, { autoAlpha: 0, scale: 1.05 });
+          gsap.set(orange, { autoAlpha: 0, scale: 1.05 });
           if (black) gsap.set(black, { scale: 1.03 });
 
           if (reduceMotion || !black) return;
@@ -119,9 +148,9 @@ function CategoryCoverHero({
           });
 
           tl.to(black, { scale: 1.07, duration: 4.8 }, 0)
-            .to(yellow, { autoAlpha: 1, duration: 1.4 }, 2.4)
-            .fromTo(yellow, { scale: 1.06 }, { scale: 1.02, duration: 4.6 }, 2.4)
-            .to(yellow, { autoAlpha: 0, duration: 1.4 }, 6.4)
+            .to(orange, { autoAlpha: 1, duration: 1.4 }, 2.4)
+            .fromTo(orange, { scale: 1.06 }, { scale: 1.02, duration: 4.6 }, 2.4)
+            .to(orange, { autoAlpha: 0, duration: 1.4 }, 6.4)
             .to(black, { scale: 1.03, duration: 1.4 }, 6.4)
             .to({}, { duration: 0.75 });
 
@@ -167,7 +196,7 @@ function CategoryCoverHero({
           </div>
         )}
         {coverImageHover && (
-          <div ref={yellowRef} className="absolute inset-0 will-change-transform" style={{ opacity: 0 }}>
+          <div ref={orangeRef} className="absolute inset-0 will-change-transform" style={{ opacity: 0 }}>
             <Image
               src={coverImageHover}
               alt=""
@@ -191,7 +220,7 @@ function CategoryCoverHero({
             className="mb-4 inline-flex min-h-11 items-center gap-2 type-kicker text-gt-text-secondary transition-colors hover:text-gt-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg sm:mb-5"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-            Ver todo el catálogo
+            Toda la vitrina
           </Link>
 
           <div className="mb-3 flex items-center gap-3 sm:mb-4">
@@ -229,7 +258,7 @@ function CategoryCoverHero({
         </div>
 
         <p className="sr-only">
-          Categoría {name}. Portada animada entre variantes negra y amarilla.
+          Categoría {name}. Portada negra en reposo y naranja al destacar.
         </p>
       </div>
     </header>

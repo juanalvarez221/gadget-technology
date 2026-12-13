@@ -1,62 +1,58 @@
-import { SectionHeader } from "@/components/shared/SectionHeader";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { DashboardPanel } from "@/components/dashboard/DashboardPanel";
-import { OrdersTable } from "@/components/dashboard/OrdersTable";
+import { OpsEmpty, OpsPageHeader } from "@/components/dashboard/ops";
+import { OrdersWorkspace } from "@/components/dashboard/OrdersWorkspace";
 import { getActor, requirePermission } from "@/lib/auth/authorize.server";
 import { can } from "@/lib/auth/permissions";
 import { NEEDS_DATABASE_COPY } from "@/lib/dashboard/copy";
 import { getOrdersSnapshot } from "@/lib/dashboard/queries.server";
-import { getOrderStatusAdminLabel } from "@/modules/commerce/orderLifecycle";
+import { parseOrdersListState } from "@/lib/ops/ordersListState";
 
 export const metadata = {
-  title: "Pedidos | Operaciones",
+  title: "Pedidos | Gadget",
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardOrdersPage() {
+export const dynamic = "force-dynamic";
+
+export default async function DashboardOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requirePermission("orders:read", "/dashboard/orders");
+  const params = await searchParams;
   const [orders, actor] = await Promise.all([getOrdersSnapshot(), getActor()]);
   const canWrite = actor ? can(actor.roles, "orders:write") : false;
+  const initialListState = parseOrdersListState(params);
 
   if (!orders.available) {
     return (
-      <div className="space-y-8">
-        <SectionHeader title="Pedidos" />
-        <EmptyState {...NEEDS_DATABASE_COPY} />
+      <div>
+        <OpsPageHeader title="Pedidos" />
+        <OpsEmpty
+          variant="offline"
+          title={NEEDS_DATABASE_COPY.title}
+          description={NEEDS_DATABASE_COPY.description}
+        />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <SectionHeader
+    <div>
+      <OpsPageHeader
         title="Pedidos"
         description={
           canWrite
-            ? "Avanzá el estado; el cliente puede recibir aviso por correo."
-            : "Solo lectura."
+            ? "Detalle al tocar una fila. Filtrá por pago, comprobante o ciudad."
+            : "Solo lectura. Tocá un pedido para el detalle."
         }
       />
-
-      {orders.byStatus.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {orders.byStatus.map((entry) => (
-            <div
-              key={entry.status}
-              className="rounded-xl border border-border/60 bg-background/40 px-4 py-3"
-            >
-              <p className="text-xs text-muted">
-                {getOrderStatusAdminLabel(entry.status)}
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{entry.count}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <DashboardPanel title={`${orders.rows.length} recientes`}>
-        <OrdersTable rows={orders.rows} canWrite={canWrite} />
-      </DashboardPanel>
+      <OrdersWorkspace
+        rows={orders.rows}
+        byStatus={orders.byStatus}
+        canWrite={canWrite}
+        initialListState={initialListState}
+      />
     </div>
   );
 }

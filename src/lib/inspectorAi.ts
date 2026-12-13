@@ -1,6 +1,6 @@
 /**
  * Legacy OpenAI helper. Prefer `@/modules/inspector` orchestrator.
- * Kept for fixtures / tests — does NOT inject the full catalog.
+ * Kept for fixtures / tests. does NOT inject the full catalog.
  */
 import {
   callInspectorOpenAI,

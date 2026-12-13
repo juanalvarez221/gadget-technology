@@ -54,13 +54,14 @@ export function Header() {
           !heroOverlay &&
             !heroFloating &&
             (scrolled || !isHome
-              ? "border-b border-[rgba(245,196,0,0.1)] bg-gt-bg/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+              ? "border-b border-[rgba(255,120,0,0.1)] bg-gt-bg/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
               : "border-b border-gt-border/40 bg-gt-bg/90 backdrop-blur-md")
         )}
       >
         <div className="mx-auto flex h-[4.75rem] max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:gap-6 lg:px-8">
           <Link
             href="/"
+            aria-label="Gadget Technology, inicio"
             className="group flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gt-yellow"
           >
             <GadgetLogo
@@ -86,6 +87,20 @@ export function Header() {
               )}
             </Link>
             <CatalogNavMenu />
+            <Link
+              href="/contacto"
+              className={cn(
+                "relative cursor-pointer px-3.5 py-2 text-sm transition-colors duration-200",
+                pathname === "/contacto"
+                  ? "font-medium text-foreground"
+                  : "text-gt-text-secondary hover:text-foreground"
+              )}
+            >
+              Contacto
+              {pathname === "/contacto" && (
+                <ScrollFadeUnderline className="absolute inset-x-3 -bottom-[1.55rem] h-0.5 rounded-full bg-gt-yellow" />
+              )}
+            </Link>
           </nav>
 
           <div className="hidden min-w-0 flex-1 justify-center md:flex lg:max-w-md">
@@ -104,7 +119,7 @@ export function Header() {
             >
               <ShoppingCart className="h-5 w-5" />
               {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gt-yellow px-0.5 font-mono text-xs font-bold leading-none text-gt-bg">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gt-yellow px-1 font-mono text-[10px] font-extrabold leading-none text-gt-bg">
                   {count > 99 ? "99+" : count}
                 </span>
               )}

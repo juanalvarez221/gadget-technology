@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { fadeUp, VIEWPORT } from "@/lib/animations";
 import { clientTestimonials } from "@/data/testimonials";
 import { ClientPhotoTrack } from "@/components/home/ClientPhotoTrack";
 import {
@@ -9,36 +7,28 @@ import {
   HomeSectionHeader,
   HomeViewportSection,
 } from "@/components/home/HomeViewportSection";
+import { Reveal } from "@/components/motion/Reveal";
 
 export function SocialProof() {
   return (
     <HomeViewportSection
+      id="social-proof"
       className="bg-gt-cover-yellow-dark"
       innerClassName="max-w-7xl"
     >
       <HomeSectionHeader>
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={VIEWPORT}
-          variants={fadeUp}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-        >
+        <Reveal className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-xl">
-            <p className="type-kicker text-gt-bg/55">
-              {"// En el local"}
-            </p>
+            <p className="type-kicker text-gt-bg/55">En el local de Medellín</p>
             <h2
               className="mt-2 font-display font-bold text-gt-bg"
               style={{ fontSize: "clamp(1.65rem, 3.8dvh, 2.25rem)" }}
             >
-              Clientes reales, compras reales
+              Wilmar, Andrés y Santiago
             </h2>
           </div>
-          <p className="type-kicker text-gt-bg/45">
-            Medellín · Colombia
-          </p>
-        </motion.div>
+          <p className="type-kicker text-gt-bg/45">Compraron acá. Con asesoría.</p>
+        </Reveal>
       </HomeSectionHeader>
 
       <HomeSectionBody className="pt-1">

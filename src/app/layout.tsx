@@ -2,8 +2,16 @@ import type { Metadata, Viewport } from "next";
 import { Syne, Inter, JetBrains_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
-import { SITE_NAME, SITE_TAGLINE, LAB_TAGLINE } from "@/lib/constants";
-import { getSiteOrigin } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/constants";
+import {
+  DEFAULT_OG_IMAGE,
+  BUSINESS_CITY,
+  BUSINESS_COUNTRY_NAME,
+  BUSINESS_LOCALE,
+  BUSINESS_SEO_DESCRIPTION,
+  BUSINESS_SEO_TITLE,
+  getSiteOrigin,
+} from "@/lib/seo";
 import "./globals.css";
 
 const syne = Syne({
@@ -24,37 +32,72 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["500", "600", "700"],
 });
 
-const SITE_DESCRIPTION = `${LAB_TAGLINE} Tienda de tecnología con asesoría del Inspector: portátiles, tablets, equipos reacondicionados, monitores, componentes y más.`;
+const DEFAULT_TITLE = BUSINESS_SEO_TITLE;
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteOrigin()),
   title: {
-    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    default: DEFAULT_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
-  description: SITE_DESCRIPTION,
+  description: BUSINESS_SEO_DESCRIPTION,
   applicationName: SITE_NAME,
+  category: "technology",
+  keywords: [
+    "tienda de tecnología Medellín",
+    "portátiles Medellín",
+    "comprar portátil Medellín",
+    "laptops Medellín",
+    "tablets Medellín",
+    "monitores Medellín",
+    "periféricos Medellín",
+    "tecnología contraentrega Medellín",
+    "portátiles Colombia envío",
+    `tecnología ${BUSINESS_COUNTRY_NAME}`,
+    SITE_NAME,
+  ],
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: {
+    telephone: true,
+    email: false,
+    address: true,
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     locale: "es_CO",
     url: "/",
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
-    description: SITE_DESCRIPTION,
-    images: [{ url: "/gadget-logo.png", alt: SITE_NAME }],
+    title: DEFAULT_TITLE,
+    description: BUSINESS_SEO_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
-    description: SITE_DESCRIPTION,
-    images: ["/gadget-logo.png"],
+    title: DEFAULT_TITLE,
+    description: BUSINESS_SEO_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE.url],
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
+  other: {
+    "geo.region": "CO-ANT",
+    "geo.placename": BUSINESS_CITY,
+  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION?.trim()
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION.trim() } }
+    : {}),
 };
 
 export const viewport: Viewport = {
@@ -77,7 +120,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="es"
+      lang={BUSINESS_LOCALE}
       data-scroll-behavior="smooth"
       className={`${syne.variable} ${inter.variable} ${jetbrainsMono.variable} dark antialiased`}
     >

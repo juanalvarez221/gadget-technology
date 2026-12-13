@@ -95,7 +95,11 @@ function learningEnabled(): boolean {
 /** Loguea un turno débil / alucinación. No lanza. */
 export async function persistWeakTurn(input: PersistWeakTurnInput): Promise<void> {
   if (!learningEnabled()) return;
-  if (input.weakTurnStreak <= 0 && !(input.droppedSlugs?.length)) {
+  if (
+    input.weakTurnStreak <= 0 &&
+    !(input.droppedSlugs?.length) &&
+    !input.isCorrection
+  ) {
     return;
   }
 

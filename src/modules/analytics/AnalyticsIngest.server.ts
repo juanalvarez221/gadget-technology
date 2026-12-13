@@ -4,6 +4,9 @@ import { getDb } from "@/lib/db/client.server";
 import type { Json } from "@/lib/db/database.types";
 import { hasDatabaseEnv } from "@/lib/env.server";
 import { ANALYTICS_EVENT_KINDS } from "@/lib/analytics/kinds";
+import { createLogger } from "@/lib/observability/logger";
+
+const log = createLogger("analytics.ingest");
 
 export type { AnalyticsEventKind } from "@/lib/analytics/kinds";
 export { ANALYTICS_EVENT_KINDS } from "@/lib/analytics/kinds";
@@ -68,7 +71,10 @@ export async function ingestAnalyticsBatch(
     });
     if (error) throw error;
     return { ok: true, inserted: typeof data === "number" ? data : 0 };
-  } catch {
+  } catch (error) {
+    log.warn("ingest_failed", {
+      reason: error instanceof Error ? error.message : "unknown",
+    });
     return { ok: false, reason: "unavailable" };
   }
 }

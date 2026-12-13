@@ -10,22 +10,10 @@ import {
 import {
   commitInventoryImport,
   previewInventoryImport,
-  type InventoryImportPreview,
 } from "@/modules/admin/inventory/InventoryImport.server";
 import { parseNonNegativeInt } from "@/modules/admin/inventory/inventoryMath";
 import { INVENTORY_IMPORT_LIMITS } from "@/modules/admin/inventory/inventoryMath";
-
-export interface InventoryActionState {
-  status: "idle" | "success" | "error";
-  message?: string;
-  slug?: string;
-  preview?: InventoryImportPreview;
-  token?: string;
-}
-
-export const INITIAL_INVENTORY_ACTION_STATE: InventoryActionState = {
-  status: "idle",
-};
+import type { InventoryActionState } from "@/modules/admin/inventory/inventoryActionState";
 
 const SetOnHandSchema = z.object({
   slug: z.string().trim().min(1).max(200),

@@ -42,6 +42,18 @@ function maxCheckoutRequests(): number {
   return readPositiveInt("RATE_LIMIT_CHECKOUT_PER_MINUTE", 10);
 }
 
+function maxCheckoutStatusRequests(): number {
+  return readPositiveInt("RATE_LIMIT_CHECKOUT_STATUS_PER_MINUTE", 45);
+}
+
+function maxCheckoutCouponRequests(): number {
+  return readPositiveInt("RATE_LIMIT_CHECKOUT_COUPON_PER_MINUTE", 20);
+}
+
+function maxIdentityRequests(): number {
+  return readPositiveInt("RATE_LIMIT_CHECKOUT_IDENTITY_PER_MINUTE", 8);
+}
+
 function maxAnalyticsRequests(): number {
   return readPositiveInt("RATE_LIMIT_ANALYTICS_PER_MINUTE", 60);
 }
@@ -187,6 +199,9 @@ export async function checkInspectorRateLimit(options: {
 }
 
 let checkoutLimiter: SlidingWindowLimiter | null = null;
+let checkoutStatusLimiter: SlidingWindowLimiter | null = null;
+let checkoutCouponLimiter: SlidingWindowLimiter | null = null;
+let identityLimiter: SlidingWindowLimiter | null = null;
 let analyticsLimiter: SlidingWindowLimiter | null = null;
 
 async function getCheckoutUpstashLimiter() {
@@ -205,6 +220,66 @@ async function getCheckoutUpstashLimiter() {
     analytics: false,
   });
   return checkoutLimiter;
+}
+
+async function getCheckoutStatusUpstashLimiter() {
+  if (checkoutStatusLimiter) return checkoutStatusLimiter;
+  const { Ratelimit } = await import("@upstash/ratelimit");
+  const { Redis } = await import("@upstash/redis");
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  const windowSec = Math.max(1, Math.ceil(windowMs() / 1000));
+  checkoutStatusLimiter = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(
+      maxCheckoutStatusRequests(),
+      `${windowSec} s`
+    ),
+    prefix: "gadget:checkout-status",
+    analytics: false,
+  });
+  return checkoutStatusLimiter;
+}
+
+async function getCheckoutCouponUpstashLimiter() {
+  if (checkoutCouponLimiter) return checkoutCouponLimiter;
+  const { Ratelimit } = await import("@upstash/ratelimit");
+  const { Redis } = await import("@upstash/redis");
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  const windowSec = Math.max(1, Math.ceil(windowMs() / 1000));
+  checkoutCouponLimiter = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(
+      maxCheckoutCouponRequests(),
+      `${windowSec} s`
+    ),
+    prefix: "gadget:checkout-coupon",
+    analytics: false,
+  });
+  return checkoutCouponLimiter;
+}
+
+async function getIdentityUpstashLimiter() {
+  if (identityLimiter) return identityLimiter;
+  const { Ratelimit } = await import("@upstash/ratelimit");
+  const { Redis } = await import("@upstash/redis");
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  const windowSec = Math.max(1, Math.ceil(windowMs() / 1000));
+  identityLimiter = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(maxIdentityRequests(), `${windowSec} s`),
+    prefix: "gadget:checkout-identity",
+    analytics: false,
+  });
+  return identityLimiter;
 }
 
 async function getAnalyticsUpstashLimiter() {
@@ -255,7 +330,133 @@ export async function checkCheckoutRateLimit(options: {
   }
 }
 
-/** Separate bucket for analytics ingest — never share checkout quota. */
+/** Polling after Wompi redirect: more generous than order creation. */
+export async function checkCheckoutStatusRateLimit(options: {
+  ip: string;
+}): Promise<RateLimitResult> {
+  const identifier = `checkout-status:ip:${options.ip || "unknown"}`;
+
+  if (!hasUpstashEnv()) {
+    return memoryLimit(identifier, maxCheckoutStatusRequests());
+  }
+
+  try {
+    const limiter = await getCheckoutStatusUpstashLimiter();
+    const res = await limiter.limit(identifier);
+    return {
+      success: res.success,
+      limit: res.limit,
+      remaining: res.remaining,
+      reset: res.reset,
+      retryAfterSec: res.success
+        ? 0
+        : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
+      backend: "upstash",
+    };
+  } catch (err) {
+    console.error(
+      "[rateLimit] checkout status upstash failed; falling back to memory",
+      err instanceof Error ? err.message : err
+    );
+    return memoryLimit(identifier, maxCheckoutStatusRequests());
+  }
+}
+
+/** Preview of a coupon at checkout: tighter than status polling. */
+export async function checkCheckoutCouponRateLimit(options: {
+  ip: string;
+}): Promise<RateLimitResult> {
+  const identifier = `checkout-coupon:ip:${options.ip || "unknown"}`;
+
+  if (!hasUpstashEnv()) {
+    return memoryLimit(identifier, maxCheckoutCouponRequests());
+  }
+
+  try {
+    const limiter = await getCheckoutCouponUpstashLimiter();
+    const res = await limiter.limit(identifier);
+    return {
+      success: res.success,
+      limit: res.limit,
+      remaining: res.remaining,
+      reset: res.reset,
+      retryAfterSec: res.success
+        ? 0
+        : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
+      backend: "upstash",
+    };
+  } catch (err) {
+    console.error(
+      "[rateLimit] checkout coupon upstash failed; falling back to memory",
+      err instanceof Error ? err.message : err
+    );
+    return memoryLimit(identifier, maxCheckoutCouponRequests());
+  }
+}
+
+/**
+ * Checkout identity probe/unlock. IP + document bucket.
+ * Either key can block (enumeration / brute-force phone).
+ */
+export async function checkCheckoutIdentityRateLimit(options: {
+  ip: string;
+  documentKey?: string;
+}): Promise<RateLimitResult> {
+  const identifiers = [
+    `identity:ip:${options.ip || "unknown"}`,
+    ...(options.documentKey
+      ? [`identity:doc:${options.documentKey}`]
+      : []),
+  ];
+
+  if (!hasUpstashEnv()) {
+    let worst: RateLimitResult | null = null;
+    for (const id of identifiers) {
+      const result = memoryLimit(id, maxIdentityRequests());
+      if (!result.success) return result;
+      worst = result;
+    }
+    return worst ?? memoryLimit(identifiers[0]!, maxIdentityRequests());
+  }
+
+  try {
+    const limiter = await getIdentityUpstashLimiter();
+    let worst: RateLimitResult | null = null;
+    for (const id of identifiers) {
+      const res = await limiter.limit(id);
+      const mapped: RateLimitResult = {
+        success: res.success,
+        limit: res.limit,
+        remaining: res.remaining,
+        reset: res.reset,
+        retryAfterSec: res.success
+          ? 0
+          : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
+        backend: "upstash",
+      };
+      if (!mapped.success) return mapped;
+      worst = mapped;
+    }
+    return (
+      worst ?? {
+        success: true,
+        limit: maxIdentityRequests(),
+        remaining: maxIdentityRequests(),
+        reset: Date.now() + windowMs(),
+        retryAfterSec: 0,
+        backend: "upstash",
+      }
+    );
+  } catch (err) {
+    console.error(
+      "[rateLimit] identity upstash failed; falling back to memory",
+      err instanceof Error ? err.message : err
+    );
+    return memoryLimit(identifiers[0]!, maxIdentityRequests());
+  }
+}
+
+/** Separate bucket for analytics ingest. never share checkout quota. */
 export async function checkAnalyticsRateLimit(options: {
   ip: string;
 }): Promise<RateLimitResult> {
@@ -290,6 +491,8 @@ export function resetMemoryRateLimitForTests() {
   memoryBuckets.clear();
   upstashLimiter = null;
   checkoutLimiter = null;
+  checkoutStatusLimiter = null;
+  checkoutCouponLimiter = null;
   analyticsLimiter = null;
 }
 

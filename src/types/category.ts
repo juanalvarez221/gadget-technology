@@ -5,8 +5,8 @@ export interface Category {
   insight: string;
   icon: string;
   slug: string;
-  /** Portada del mosaico — ej. /categories/portatiles-black.png */
+  /** Portada en reposo. `/categories/{slug}-black.png` */
   coverImage?: string;
-  /** Variante hover cuando conviene alternar con el fondo de la sección */
+  /** Portada hover. estudio naranja `/categories/{slug}-yellow.png` */
   coverImageHover?: string;
 }

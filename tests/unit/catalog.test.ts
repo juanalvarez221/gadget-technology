@@ -7,6 +7,7 @@ import {
   searchProducts,
 } from "@/data/products";
 import { isValidCategorySlug, getCatalogHref } from "@/lib/catalogRoutes";
+import { filterPublicCatalog } from "@/lib/catalog/commercePolicy";
 import { validProductSlugs } from "@/lib/inspectorCatalogContext";
 
 describe("catalog seed characterization", () => {
@@ -29,10 +30,16 @@ describe("catalog seed characterization", () => {
     expect(hit.length).toBeGreaterThan(0);
   });
 
-  it("validProductSlugs covers the full seed", () => {
+  it("validProductSlugs covers exactly the public (sellable) catalog", () => {
+    const publicCatalog = filterPublicCatalog(products);
     const set = validProductSlugs();
-    expect(set.size).toBe(products.length);
-    expect(set.has(products[0].slug)).toBe(true);
+    expect(set.size).toBe(publicCatalog.length);
+    expect(set.has(publicCatalog[0].slug)).toBe(true);
+    // Lo que la tienda no vende (p. ej. reacondicionados) nunca llega al Inspector.
+    const publicSlugs = new Set(publicCatalog.map((p) => p.slug));
+    for (const hidden of products.filter((p) => !publicSlugs.has(p.slug))) {
+      expect(set.has(hidden.slug)).toBe(false);
+    }
   });
 
   it("keeps prices as non-negative integers (COP)", () => {

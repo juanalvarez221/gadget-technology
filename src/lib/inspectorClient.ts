@@ -14,12 +14,85 @@ export interface InspectorHandoffClient {
 export interface AskInspectorResult {
   content: string;
   productIds?: string[];
-  source?: "deterministic" | "openai" | "fallback";
+  source?: "deterministic" | "groq" | "openai" | "gemini" | "fallback";
   warning?: string;
   handoff?: InspectorHandoffClient;
   weakTurnStreak?: number;
   /** Present on soft failures (402/429) that still include a local reply */
   error?: string;
+}
+
+export interface RestoredChatMessage {
+  id: string;
+  role: "user" | "advisor";
+  content: string;
+  productIds?: string[];
+  createdAt?: string;
+}
+
+export interface InspectorChatHistoryResult {
+  restored: boolean;
+  expired: boolean;
+  messages: RestoredChatMessage[];
+  retentionDays: number;
+  idleHours: number;
+}
+
+/** Restaura el hilo guardado (cookie HttpOnly + Postgres) tras cerrar la pestaña. */
+export async function fetchInspectorChatHistory(): Promise<InspectorChatHistoryResult> {
+  const empty: InspectorChatHistoryResult = {
+    restored: false,
+    expired: false,
+    messages: [],
+    retentionDays: 14,
+    idleHours: 6,
+  };
+
+  const res = await fetch("/api/inspector/chat", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+
+  if (!res.ok) return empty;
+
+  const data = (await res.json().catch(() => null)) as
+    | Partial<InspectorChatHistoryResult>
+    | null;
+
+  if (!data || !Array.isArray(data.messages)) return empty;
+
+  const messages = data.messages
+    .filter(
+      (m) =>
+        m &&
+        (m.role === "user" || m.role === "advisor") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0
+    )
+    .map((m, index) => ({
+      id: typeof m.id === "string" ? m.id : `restored-${index}`,
+      role: m.role as "user" | "advisor",
+      content: m.content.trim(),
+      productIds: Array.isArray(m.productIds)
+        ? m.productIds.filter((s): s is string => typeof s === "string").slice(0, 8)
+        : undefined,
+      createdAt: typeof m.createdAt === "string" ? m.createdAt : undefined,
+    }));
+
+  return {
+    restored: Boolean(data.restored) && messages.length > 0,
+    expired: Boolean(data.expired),
+    messages,
+    retentionDays:
+      typeof data.retentionDays === "number" && data.retentionDays > 0
+        ? data.retentionDays
+        : 14,
+    idleHours:
+      typeof data.idleHours === "number" && data.idleHours >= 0
+        ? data.idleHours
+        : 6,
+  };
 }
 
 /** Cliente del chat del Inspector → `/api/inspector/chat`. */

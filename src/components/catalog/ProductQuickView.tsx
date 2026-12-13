@@ -7,6 +7,7 @@ import { PriceTag } from "@/components/shared/PriceTag";
 import { ProductImage } from "@/components/shared/ProductImage";
 import { Button } from "@/components/ui/button";
 import { GitCompareArrows } from "lucide-react";
+import { getProductAvailability } from "@/lib/inventoryAvailability";
 
 interface ProductQuickViewProps {
   product: Product | null;
@@ -16,6 +17,8 @@ interface ProductQuickViewProps {
 
 export function ProductQuickView({ product, open, onClose }: ProductQuickViewProps) {
   if (!product) return null;
+
+  const availability = getProductAvailability(product);
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -27,6 +30,11 @@ export function ProductQuickView({ product, open, onClose }: ProductQuickViewPro
         />
         <h2 className="font-display text-xl font-bold tracking-tight">{product.name}</h2>
         <PriceTag price={product.price} accent className="mt-3" />
+        <p className="mt-2 text-sm text-gt-success">
+          {availability.label}
+          <span className="mx-1 text-gt-text-muted/40">·</span>
+          {availability.detail}
+        </p>
         {product.specsHighlight.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5">
             {product.specsHighlight.map((spec) => (

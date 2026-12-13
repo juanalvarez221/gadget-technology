@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/shared/PageShell";
 import { CheckoutExperience } from "@/components/cart/CheckoutExperience";
 import { SITE_NAME } from "@/lib/constants";
-import { getServerEnv } from "@/lib/env.server";
+import { hasWompiCheckoutCredentials } from "@/lib/env.server";
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -12,10 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function CheckoutPage() {
-  const env = getServerEnv();
-  const wompiEnabled =
-    env.paymentsProvider !== "whatsapp" &&
-    Boolean(env.wompiPublicKey && env.wompiIntegritySecret);
+  const wompiEnabled = hasWompiCheckoutCredentials();
 
   return (
     <PageShell>

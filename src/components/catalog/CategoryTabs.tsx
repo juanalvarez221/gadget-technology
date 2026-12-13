@@ -26,7 +26,7 @@ export function CategoryTabs({ active, search }: CategoryTabsProps) {
     <nav aria-label="Filtrar por categoría (opcional)" className="relative">
       {isOverview && (
         <p className="mb-3 text-xs leading-relaxed text-gt-text-secondary">
-          Podés recorrer todo libremente. Si querés acotar, usá una categoría — no es obligatorio.
+          Podés recorrer todo libremente. Si querés acotar, usá una categoría. No es obligatorio.
         </p>
       )}
       <div className="relative">
@@ -77,8 +77,8 @@ function TabLink({
         "group relative flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-xl border px-3.5 py-3 text-sm font-medium transition-all duration-200 touch-manipulation",
         active
           ? emphasis
-            ? "border-gt-yellow/50 bg-gt-yellow-glow text-gt-yellow shadow-[inset_0_0_0_1px_rgba(245,196,0,0.16)]"
-            : "border-gt-border-accent bg-gt-surface-elevated text-foreground shadow-[inset_0_0_0_1px_rgba(245,196,0,0.12)]"
+            ? "border-gt-yellow/50 bg-gt-yellow-glow text-gt-yellow shadow-[inset_0_0_0_1px_rgba(255,120,0,0.16)]"
+            : "border-gt-border-accent bg-gt-surface-elevated text-foreground shadow-[inset_0_0_0_1px_rgba(255,120,0,0.12)]"
           : "border-transparent text-gt-text-secondary hover:border-gt-border hover:bg-gt-surface/60 hover:text-foreground"
       )}
       aria-current={active ? "page" : undefined}

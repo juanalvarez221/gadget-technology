@@ -15,6 +15,7 @@ import {
   requiredPermissionForPath,
   roleLabel,
   visibleNavFor,
+  groupedNavFor,
   type AppRole,
 } from "@/lib/auth/permissions";
 
@@ -66,7 +67,7 @@ describe("permission matrix", () => {
 
   it("gives catalog_manager write access to catalog and inventory only", () => {
     const roles: AppRole[] = ["catalog_manager"];
-    expect(canEvery(roles, ["catalog:write", "inventory:write"])).toBe(true);
+    expect(canEvery(roles, ["catalog:write", "inventory:write", "coupons:write"])).toBe(true);
     expect(can(roles, "orders:write")).toBe(false);
     expect(can(roles, "conversations:read")).toBe(false);
   });
@@ -127,18 +128,30 @@ describe("route requirements", () => {
   it("maps each dashboard section to its permission", () => {
     expect(requiredPermissionForPath("/dashboard")).toBe("dashboard:view");
     expect(requiredPermissionForPath("/dashboard/")).toBe("dashboard:view");
-    expect(requiredPermissionForPath("/dashboard/catalog")).toBe("catalog:read");
+    expect(requiredPermissionForPath("/dashboard/catalog")).toBe("inventory:read");
     expect(requiredPermissionForPath("/dashboard/inventory")).toBe("inventory:read");
     expect(requiredPermissionForPath("/dashboard/orders")).toBe("orders:read");
     expect(requiredPermissionForPath("/dashboard/conversations")).toBe(
       "conversations:read"
     );
+    expect(
+      requiredPermissionForPath(
+        "/dashboard/conversations/3f1c0a6e-9b2d-4c11-8a77-0c1d2e3f4a5b"
+      )
+    ).toBe("conversations:read");
     expect(requiredPermissionForPath("/dashboard/access")).toBe("access:read");
+    expect(requiredPermissionForPath("/dashboard/coupons")).toBe("coupons:read");
+    expect(requiredPermissionForPath("/dashboard/coupons/nuevo")).toBe(
+      "coupons:read"
+    );
+    expect(requiredPermissionForPath("/dashboard/coupons/VERANO10")).toBe(
+      "coupons:read"
+    );
   });
 
   it("inherits the section requirement on nested paths", () => {
     expect(requiredPermissionForPath("/dashboard/catalog/some-slug")).toBe(
-      "catalog:read"
+      "inventory:read"
     );
   });
 
@@ -162,12 +175,24 @@ describe("navigation filtering", () => {
 
   it("hides sections a role cannot open", () => {
     const hrefs = visibleNavFor(["catalog_manager"]).map((item) => item.href);
-    expect(hrefs).toContain("/dashboard/catalog");
+    expect(hrefs).toContain("/dashboard/inventory");
+    expect(hrefs).toContain("/dashboard/coupons");
     expect(hrefs).not.toContain("/dashboard/access");
     expect(hrefs).not.toContain("/dashboard/conversations");
   });
 
   it("shows nothing to an account with no roles", () => {
     expect(visibleNavFor([])).toEqual([]);
+  });
+
+  it("groups navigation into operate, follow-up and system", () => {
+    const grouped = groupedNavFor(visibleNavFor(["admin"]));
+    expect(grouped.map((group) => group.id)).toEqual([
+      "operar",
+      "seguimiento",
+      "sistema",
+    ]);
+    expect(grouped.every((group) => group.items.length > 0)).toBe(true);
+    expect(DASHBOARD_NAV.every((item) => Boolean(item.group))).toBe(true);
   });
 });

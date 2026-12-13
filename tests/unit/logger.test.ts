@@ -24,6 +24,7 @@ describe("redact", () => {
     const output = redact({
       note: "sk-abcdefghijklmnopqrstuvwxyz012345",
       jwt: "eyJhbGciOi.eyJzdWIiOjEyMw.SflKxwRJSMeKKF2QT4",
+      groq: "gsk_abcdefghijklmnopqrstuvwxyz0123456789ABCD",
       wompi: "prv_test_abcdefgh1234",
       contact: "escribime a juan.perez@correo.com",
       card: "4111111111111111",
@@ -31,6 +32,7 @@ describe("redact", () => {
 
     expect(output.note).toBe(REDACTED);
     expect(output.jwt).toBe(REDACTED);
+    expect(output.groq).toBe(REDACTED);
     expect(output.wompi).toBe(REDACTED);
     expect(output.contact).toBe(REDACTED);
     expect(output.card).toBe(REDACTED);

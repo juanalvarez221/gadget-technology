@@ -76,7 +76,7 @@ export function ProductImage({
           role="img"
           aria-label={product.name}
         >
-          Imagen no disponible
+          Foto no encontrada
         </div>
       ) : fill ? (
         <Image
@@ -85,7 +85,10 @@ export function ProductImage({
           alt={product.name}
           fill
           sizes={sizes}
+          quality={75}
           priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          unoptimized={/^https?:\/\//i.test(src)}
           onError={handleError}
           className={imageClass}
         />
@@ -97,7 +100,10 @@ export function ProductImage({
           width={width ?? 640}
           height={height ?? 640}
           sizes={sizes}
+          quality={75}
           priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          unoptimized={/^https?:\/\//i.test(src)}
           onError={handleError}
           className={cn("h-auto w-full object-contain object-center", imgClassName)}
         />

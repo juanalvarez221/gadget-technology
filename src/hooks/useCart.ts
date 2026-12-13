@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { beaconCartSnapshot, syncCartSnapshot } from "@/lib/cartSnapshotClient";
+import { trackAnalyticsEvents } from "@/lib/analytics/client";
 
 export interface CartLine {
   slug: string;
@@ -14,6 +16,7 @@ const EMPTY_CART: CartLine[] = [];
 let lines: CartLine[] = EMPTY_CART;
 let hydrated = false;
 const listeners = new Set<() => void>();
+let syncTimer: number | undefined;
 
 function emit() {
   for (const listener of listeners) listener();
@@ -38,7 +41,10 @@ function ensureHydrated() {
     if (!Array.isArray(parsed)) return;
     lines = parsed
       .filter((l) => l && typeof l.slug === "string" && Number(l.qty) > 0)
-      .map((l) => ({ slug: l.slug, qty: Math.min(99, Math.max(1, Math.floor(Number(l.qty)))) }));
+      .map((l) => ({
+        slug: l.slug,
+        qty: Math.min(99, Math.max(1, Math.floor(Number(l.qty)))),
+      }));
   } catch {
     lines = EMPTY_CART;
   }
@@ -59,10 +65,23 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+function scheduleServerSync(next: CartLine[]) {
+  if (typeof window === "undefined") return;
+  if (syncTimer) window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => {
+    void syncCartSnapshot({
+      lines: next.map((l) => ({ slug: l.slug, qty: l.qty })),
+      source: "sync",
+      checkoutStep: "cart",
+    });
+  }, 1800);
+}
+
 function setLines(next: CartLine[]) {
   lines = next;
   persist();
   emit();
+  scheduleServerSync(next);
 }
 
 export function addToCart(slug: string, qty = 1) {
@@ -78,6 +97,9 @@ export function addToCart(slug: string, qty = 1) {
   } else {
     setLines([...lines, { slug, qty: amount }]);
   }
+  trackAnalyticsEvents([
+    { kind: "add_to_cart", product_slug: slug, quantity: amount },
+  ]);
 }
 
 export function setCartQty(slug: string, qty: number) {
@@ -108,9 +130,42 @@ export function getCartCount(cart: CartLine[] = lines): number {
   return cart.reduce((sum, l) => sum + l.qty, 0);
 }
 
+/** Flush cart snapshot on tab hide/close (strategic abandon capture). */
+function bindCartUnloadBeacon() {
+  if (typeof window === "undefined") return () => undefined;
+
+  const flush = () => {
+    ensureHydrated();
+    if (lines.length === 0) return;
+    beaconCartSnapshot({
+      lines: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
+      checkoutStep: "cart",
+      source: "beacon",
+    });
+  };
+
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") flush();
+  };
+
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    window.removeEventListener("pagehide", flush);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+}
+
 export function useCart() {
   const cart = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const count = useMemo(() => getCartCount(cart), [cart]);
+  const unloadBound = useRef(false);
+
+  useEffect(() => {
+    if (unloadBound.current) return;
+    unloadBound.current = true;
+    return bindCartUnloadBeacon();
+  }, []);
 
   return {
     cart,

@@ -200,7 +200,7 @@ export function ChatbotWidget() {
 
   return (
     <>
-      {/* Session layer — full-bleed under md, docked card from md up */}
+      {/* Session layer. full-bleed under md, docked card from md up */}
       {isOpen && (
         <div
           className={cn(
@@ -230,7 +230,7 @@ export function ChatbotWidget() {
               "flex flex-col overflow-hidden bg-gt-bg",
               "h-full w-full",
               "md:h-[var(--chat-card-h)] md:w-[min(100vw-1.5rem,26rem)]",
-              "md:rounded-2xl md:shadow-[0_28px_90px_rgba(0,0,0,0.65),0_0_40px_rgba(245,196,0,0.12)]"
+              "md:rounded-2xl md:shadow-[0_28px_90px_rgba(0,0,0,0.65),0_0_40px_rgba(255,120,0,0.12)]"
             )}
             style={
               {
@@ -269,7 +269,9 @@ export function ChatbotWidget() {
                       className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(37,211,102,0.25)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden />
-                      Continuar por WhatsApp
+                      {activeHandoff.reason === "refurbished_paused"
+                        ? "Consultar 2da por WhatsApp"
+                        : "Continuar por WhatsApp"}
                     </a>
                   )}
                   <form className="flex items-end gap-2" onSubmit={send}>
@@ -287,14 +289,14 @@ export function ChatbotWidget() {
                       enterKeyHint="send"
                       placeholder="Ej. busco un portátil, una cámara…"
                       disabled={isSending}
-                      className="h-11 min-w-0 flex-1 rounded-full border border-gt-yellow/15 bg-[#16161A] px-4 text-sm text-foreground placeholder:text-muted shadow-[inset_0_0_0_1px_rgba(245,196,0,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow/70 disabled:opacity-60"
+                      className="h-11 min-w-0 flex-1 rounded-full border border-gt-yellow/15 bg-[#16161A] px-4 text-sm text-foreground placeholder:text-muted shadow-[inset_0_0_0_1px_rgba(255,120,0,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow/70 disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={!canSend}
                       aria-label="Enviar mensaje"
                       className={cn(
-                        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gt-yellow text-gt-bg shadow-[0_0_20px_rgba(245,196,0,0.25)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg",
+                        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gt-yellow text-gt-bg shadow-[0_0_20px_rgba(255,120,0,0.25)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg",
                         canSend
                           ? "opacity-100 hover:bg-gt-yellow-hover active:scale-[0.96]"
                           : "cursor-not-allowed opacity-45"
@@ -340,11 +342,14 @@ export function ChatbotWidget() {
                           </div>
                         )}
                         <div className="grid gap-2">
-                          {suggested.map((product) => (
+                          {suggested.map((product, index) => (
                             <ProductSuggestionCard
                               key={product.slug}
                               product={product}
-                              compact
+                              featured={index === 0}
+                              alternative={
+                                suggested.length > 1 && index > 0
+                              }
                             />
                           ))}
                         </div>
@@ -359,7 +364,7 @@ export function ChatbotWidget() {
         </div>
       )}
 
-      {/* FAB — hidden while a phone session owns the screen */}
+      {/* FAB. hidden while a phone session owns the screen */}
       <div
         className={cn(
           "pointer-events-none fixed z-40 transition-[bottom,opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]",
@@ -379,22 +384,22 @@ export function ChatbotWidget() {
           data-inspector-fab
         >
           <button
-            ref={toggleRef}
-            type="button"
-            onClick={() => (isOpen ? closePanel() : setIsOpen(true))}
-            aria-expanded={isOpen}
-            aria-controls={panelId}
-            tabIndex={hideFabChrome ? -1 : 0}
-            aria-label={
-              isOpen
-                ? "Cerrar asesoría del Inspector"
-                : "Abrir asesoría del Inspector"
-            }
-            className={cn(
-              "group relative inline-flex h-[4.25rem] w-[4.25rem] cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg active:scale-[0.96] transition-transform duration-200",
-              !isOpen && "inspector-fab-breathe"
-            )}
-          >
+              ref={toggleRef}
+              type="button"
+              onClick={() => (isOpen ? closePanel() : setIsOpen(true))}
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              tabIndex={hideFabChrome ? -1 : 0}
+              aria-label={
+                isOpen
+                  ? "Cerrar asesoría del Inspector"
+                  : "Abrir asesoría del Inspector"
+              }
+              className={cn(
+                "group relative inline-flex h-[4.25rem] w-[4.25rem] cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg active:scale-[0.96] transition-transform duration-200",
+                !isOpen && "inspector-fab-breathe"
+              )}
+            >
             {!isOpen && (
               <>
                 <span
@@ -409,7 +414,7 @@ export function ChatbotWidget() {
                   className="inspector-fab-orbit pointer-events-none absolute -inset-1 rounded-full opacity-80"
                   style={{
                     background:
-                      "conic-gradient(from 0deg, transparent 0deg, rgba(245,196,0,0.85) 70deg, transparent 140deg)",
+                      "conic-gradient(from 0deg, transparent 0deg, rgba(255,120,0,0.85) 70deg, transparent 140deg)",
                     WebkitMask:
                       "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))",
                     mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))",
@@ -423,7 +428,7 @@ export function ChatbotWidget() {
               className={cn(
                 "relative z-10 overflow-hidden rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.45)] ring-2 transition-[box-shadow,ring-color] duration-300",
                 isOpen
-                  ? "ring-gt-yellow/60 shadow-[0_0_28px_rgba(245,196,0,0.35)]"
+                  ? "ring-gt-yellow/60 shadow-[0_0_28px_rgba(255,120,0,0.35)]"
                   : "ring-gt-yellow/30 group-hover:ring-gt-yellow/50"
               )}
             >

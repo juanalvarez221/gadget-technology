@@ -1,5 +1,5 @@
 /**
- * Motor local del Inspector — fallback cuando OpenAI no está disponible.
+ * Motor local del Inspector (fallback cuando OpenAI no está disponible).
  * La ruta primaria es `/api/inspector/chat` (orchestrator + este motor).
  */
 import { advisorScenarios } from "@/data/advisorMock";
@@ -15,13 +15,34 @@ import { extractBudget, extractBudgetRange } from "@/lib/inspectorBudget";
 import { getProductRecommendations } from "@/lib/productRelations";
 import { getCategoryName } from "@/lib/categoryUtils";
 import { isCompleteLaptop, storefrontCategoryForProduct } from "@/lib/catalog/productKind";
+import {
+  productsFittingQuery,
+  requestedSpareKind,
+  spareMatchIntro,
+  specificUnavailableCopy,
+} from "@/lib/inspectorCatalogFit";
 import { formatMoney } from "@/lib/formatMoney";
-import { canSellProduct } from "@/lib/inventoryAvailability";
 import {
   detectStoreContactKind,
   storefrontReply,
   buildInspectorWhatsAppUrl,
 } from "@/modules/inspector/contact";
+import {
+  buildCardAwareAdvice,
+  polishAdvisorContent,
+} from "@/modules/inspector/voice";
+import {
+  extractComplementBasePhrase,
+  isProductDeicticFollowUp,
+  isProductSpecQuestion,
+  isShortRecommendationRejection,
+  lastProductIdsConflictWithFocus,
+  resolveComparePair,
+  resolveFocusedProduct,
+  resolveMentionedProducts,
+  resolveProductPhrase,
+  splitComparePhrase,
+} from "@/modules/inspector/focusedProduct";
 
 export { extractBudget, extractBudgetRange } from "@/lib/inspectorBudget";
 export type { BudgetRange } from "@/lib/inspectorBudget";
@@ -86,7 +107,7 @@ function includesAny(haystack: string, needles: string[]): boolean {
   return needles.some((n) => haystack.includes(n));
 }
 
-/** Distancia de Levenshtein acotada — typos frecuentes (“protatil”). */
+/** Distancia de Levenshtein acotada; typos frecuentes (“protatil”). */
 function editDistance(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) return 99;
   const m = a.length;
@@ -260,6 +281,8 @@ function detectUsage(text: string): UsageProfile | null {
       "word",
       "powerpoint",
       "teams",
+      "programar",
+      "programacion",
     ])
   )
     return "office";
@@ -358,7 +381,6 @@ function hasLaptopPreferenceSignal(text: string): boolean {
     "escritorio",
     "puesto fijo",
     "bateria",
-    "pantalla",
     "ram ",
     "16gb",
     "32gb",
@@ -366,8 +388,37 @@ function hasLaptopPreferenceSignal(text: string): boolean {
   ]);
 }
 
+function detectBudgetDeclinedLocal(text: string): boolean {
+  const t = normalize(text);
+  return includesAny(t, [
+    "no he definido presupuesto",
+    "no tengo presupuesto",
+    "sin presupuesto",
+    "no defini presupuesto",
+    "no se el presupuesto",
+    "no se cuanto",
+    "no tengo tope",
+    "sin tope",
+    "no importa el precio",
+    "mostrame opciones",
+    "pasame opciones",
+    "tirame opciones",
+    "dame opciones",
+    "lo mas barato",
+  ]);
+}
+
 function needsConsultativeIntake(text: string, ctx?: InspectorContext): boolean {
   const blob = conversationText(text, ctx);
+  if (
+    resolveFocusedProduct({
+      latestUserText: text,
+      conversationBlob: blob,
+      lastProductIds: ctx?.lastProductIds,
+    })
+  ) {
+    return false;
+  }
   const category = detectCategory(blob) ?? detectCategory(text);
   if (
     category !== "portatiles" &&
@@ -407,15 +458,13 @@ function consultativeIntakeReply(category: ProductCategory | null): InspectorRep
         : "portátil";
 
   return {
-    content: [
-      `Dale — ${label} es una compra donde el uso importa más que la marca.`,
-      "",
-      "Para no tirarte modelos de más, contame un poco el caso:",
-      "¿Qué querés resolver con él en el día a día? (estudio, trabajo, diseño, juegos, multimedia…)",
-      "Y si hay algo que hoy te limite del equipo que usás, también ayuda.",
-      "",
-      "Con eso te acoto opciones reales y después afinamos por presupuesto en COP.",
-    ].join("\n"),
+    content: polishAdvisorContent(
+      [
+        `Dale. Un ${label} se elige mejor por el uso que por la marca.`,
+        `Contame cómo sería un día típico con él: ¿más trabajo o estudio, diseño, juegos, o un mix?`,
+        `Con eso te acoto opciones reales y después afinamos plata en COP.`,
+      ].join("\n\n")
+    ),
   };
 }
 
@@ -430,69 +479,84 @@ function softBudgetAskReply(category: ProductCategory | null): InspectorReply {
           : "equipo";
 
   return {
-    content: [
-      `Perfecto, con el uso ya puedo filtrar ${label}s en serio.`,
-      "",
-      "Para no mostrarte cosas fuera de rango: ¿tenés un tope aproximado en COP? Aunque sea redondo (por ejemplo 1.5, 2 o 3 millones).",
-      "Si preferís, también sirve un rango (“entre X y Y”).",
-    ].join("\n"),
+    content: polishAdvisorContent(
+      [
+        `Listo, con el uso ya puedo filtrar ${label}s con criterio.`,
+        `¿Tenés un tope aproximado en COP? Aunque sea redondo (1.5, 2 o 3 millones) o un rango “entre X y Y”.`,
+        `Si todavía no lo definiste, decime “mostrame opciones” y te armo dos rangos típicos.`,
+      ].join("\n\n")
+    ),
   };
 }
 
-function describeLaptopFit(
-  p: Product,
-  usage: UsageProfile | null,
-  signals: SoftwareSignal[]
-): string {
-  const specs = p.specsHighlight.slice(0, 3).join(" · ");
-  const bits: string[] = [];
+function softRecommendWithoutBudget(
+  category: ProductCategory,
+  blob: string
+): InspectorReply {
+  let pool = getProductsByCategory(category);
+  if (category === "portatiles") pool = pool.filter(isCompleteLaptop);
 
-  if (p.filterSpecs.ramGb) bits.push(`${p.filterSpecs.ramGb} GB RAM`);
-  if (p.filterSpecs.dedicatedGpu) bits.push("GPU dedicada");
-  else if (p.category === "portatiles") bits.push("gráficos integrados");
-  if (p.filterSpecs.screenInches) bits.push(`${p.filterSpecs.screenInches}"`);
-  if (p.filterSpecs.screenHz && p.filterSpecs.screenHz >= 120) bits.push(`${p.filterSpecs.screenHz} Hz`);
+  const ranked = [...pool].sort((a, b) => {
+    const va = a.variant === "recommended" ? 2 : a.variant === "anchor" ? 1 : 0;
+    const vb = b.variant === "recommended" ? 2 : b.variant === "anchor" ? 1 : 0;
+    if (vb !== va) return vb - va;
+    return a.price - b.price;
+  });
 
-  const tech = bits.length > 0 ? bits.join(" · ") : specs;
+  const cheaper = ranked.slice(0, Math.ceil(ranked.length / 2));
+  const pricier = ranked.slice(Math.ceil(ranked.length / 2));
+  const pickA = cheaper[0] ?? ranked[0];
+  const pickB =
+    pricier.find((p) => p.slug !== pickA?.slug) ??
+    ranked.find((p) => p.slug !== pickA?.slug);
+  const picked = [pickA, pickB].filter((p): p is Product => Boolean(p)).slice(0, 2);
 
-  let why = p.verdict;
-  if (usage === "creator" && (signals.includes("design_2d") || signals.includes("video_edit"))) {
-    why =
-      p.filterSpecs.ramGb && p.filterSpecs.ramGb >= 16
-        ? `${why} Buena base de RAM para creativos; evitás cambiar en el corto plazo.`
-        : why;
-  }
-  if (usage === "gaming" && p.filterSpecs.dedicatedGpu) {
-    why = `${why} Encaja con gaming porque trae GPU dedicada, no solo “estilo gamer”.`;
-  }
-  if (usage === "office" && !p.filterSpecs.dedicatedGpu) {
-    why = `${why} Para ofimática y meetings no pagás de más por GPU dedicada.`;
-  }
-  if (usage === "business") {
-    const ramBit =
-      p.filterSpecs.ramGb && p.filterSpecs.ramGb >= 16
-        ? "16 GB o más de RAM para caja, WhatsApp y pestañas a la vez"
-        : p.filterSpecs.ramGb
-          ? `${p.filterSpecs.ramGb} GB de RAM: sirve si el software de caja es liviano`
-          : "confirmá RAM en ficha";
-    why = `Para un local comercial lo elijo por ${ramBit}, no por RGB. En mostrador importa que aguante el día (facturación, inventario, WhatsApp) sin pagar GPU dedicada.`;
+  if (picked.length === 0) {
+    return {
+      content: polishAdvisorContent(
+        `En ${getCategoryName(category).toLowerCase()} no tengo un match claro ahora. Contame un detalle fino (tamaño, resolución o uso) y lo afinamos.`
+      ),
+    };
   }
 
-  const shortWhy = why.length > 180 ? `${why.slice(0, 177)}…` : why;
-  return `${p.name}\n${formatMoney(p.price)} · ${tech}\n${shortWhy}`;
+  const label = getCategoryName(category).toLowerCase();
+  const inchesMatch = blob.match(/\b(\d{2})\s*(?:pulgadas|"|''|”)?\b/i);
+  const sizeHint =
+    category === "monitores" && inchesMatch?.[1]
+      ? ` Priorizo cerca de ${inchesMatch[1]}" cuando hay match.`
+      : "";
+
+  const whyPrimary =
+    category === "monitores"
+      ? `Me centro en el panel (tamaño y claridad) para tu uso, no en RAM ni CPU del PC.${sizeHint}`
+      : `Te dejo una entrada accesible y otra un poco más holgada para que veas el salto real.`;
+
+  return {
+    content: buildCardAwareAdvice({
+      mirror: `Sin tope fijo, te dejo ${picked.length === 1 ? "una opción clara" : "dos rangos típicos"} de ${label}.`,
+      whyPrimary,
+      altTradeoff:
+        picked.length > 1
+          ? "Alternativa: la segunda si preferís un poco más de holgura y el salto vale la pena."
+          : null,
+      closing:
+        "Abrí la ficha que más te cierre; si falta algo (tamaño, Hz, presupuesto), lo afinamos en un mensaje.",
+    }),
+    productIds: picked.map((p) => p.slug),
+  };
 }
 
 function detectCategory(text: string): ProductCategory | null {
   const t = normalize(text);
 
-  // Recambio explícito (batería/cargador) no es categoría portátiles.
+  // Recambio explícito (batería/cargador) no es categoría portátiles ni monitores.
   if (
     includesAny(t, [
       "bateria de",
       "bateria para",
       "baterias",
-      "cargador de portatil",
-      "cargador para portatil",
+      "cargador de",
+      "cargador para",
     ]) &&
     !includesAny(t, ["buena bateria", "autonomia", "horas de bateria", "bateria que dure"])
   ) {
@@ -515,9 +579,12 @@ function detectCategory(text: string): ProductCategory | null {
   for (const cat of order) {
     const aliases = CATEGORY_ALIASES[cat];
     if (!aliases) continue;
-    if (fuzzyIncludes(t, aliases, 1)) return cat;
-    // Typos de 2 letras en palabras largas (ej. “protatil”)
-    if (fuzzyIncludes(t, aliases.filter((a) => a.length >= 6), 2)) return cat;
+    if (includesAny(t, aliases)) return cat;
+    // Fuzzy solo para nombres de categoría (typos). Nunca “fuente”≈“cuenta”.
+    if (cat === "componentes") continue;
+    const typoTargets = aliases.filter((a) => a.length >= 6 && !a.includes(" "));
+    if (fuzzyIncludes(t, typoTargets, 1)) return cat;
+    if (fuzzyIncludes(t, typoTargets.filter((a) => a.length >= 8), 2)) return cat;
   }
 
   // “pc” solo / escritorio → componentes si habla de upgrade; si no, no forzar
@@ -593,47 +660,16 @@ function findProductsInText(
   text: string,
   opts: { allowBroadSearch?: boolean } = {}
 ): Product[] {
+  const named = resolveMentionedProducts(text, { limit: 4 });
+  if (named.length > 0) return named;
+
+  if (opts.allowBroadSearch === false) return [];
   const t = normalize(text);
-  const hits: Product[] = [];
+  if (detectCategory(t) || t.split(" ").length > 6) return [];
 
-  const distinctive = [
-    "helios",
-    "ultragear",
-    "c920",
-    "brio",
-    "g332",
-    "m190",
-    "centrophorus",
-    "kubite",
-    "unitec",
-    "1650",
-    "550w",
-    "650w",
-    "termica",
-    "predator",
-    "logitech",
-    "tuf",
-    "c270",
-    "g203",
-    "h390",
-    "3050",
-    "27mp400",
-    "asus",
-  ];
-
-  for (const p of getRuntimeProducts()) {
-    if (distinctive.some((d) => t.includes(d) && normalize(p.slug + " " + p.name).includes(d))) {
-      hits.push(p);
-    }
-  }
-
-  // Solo búsqueda amplia cuando no es una consulta de categoría (“busco monitor”)
-  if (opts.allowBroadSearch !== false && !detectCategory(t) && t.split(" ").length <= 4) {
-    const searched = searchProducts(text).filter((p) => !hits.some((h) => h.slug === p.slug));
-    hits.push(...searched);
-  }
-
-  return hits.filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i);
+  const searched = searchProducts(text);
+  if (searched.length > 3) return [];
+  return searched.filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i);
 }
 
 function inferUsageFromSoftware(signals: SoftwareSignal[]): UsageProfile | null {
@@ -760,10 +796,7 @@ function rankProducts(
   let pool = getRuntimeProducts();
   if (category) pool = getProductsByCategory(category);
   if (category === "portatiles") pool = pool.filter(isCompleteLaptop);
-  if (wantsRefurbished(text)) {
-    const refurbished = pool.filter((p) => p.condition === "refurbished");
-    if (refurbished.length > 0) pool = refurbished;
-  }
+  // Reacondicionados pausados: el pool público ya es solo nuevo.
   if (pool.length === 0) pool = getRuntimeProducts().filter((p) =>
     category === "portatiles" ? isCompleteLaptop(p) : true
   );
@@ -781,7 +814,6 @@ function rankProducts(
       }),
     }))
     .filter((x) => x.s > 8)
-    .filter((x) => canSellProduct(x.p))
     .sort((a, b) => b.s - a.s || a.p.price - b.p.price)
     .slice(0, limit)
     .map((x) => x.p);
@@ -815,20 +847,27 @@ function matchScenario(text: string) {
   return best && best.score >= 10 ? best.scenario : null;
 }
 
-function describeProductLine(p: Product): string {
-  const specs = p.specsHighlight.slice(0, 2).join(", ");
-  const specBit = specs ? ` Specs: ${specs}.` : "";
-  return `${p.name}\n${formatMoney(p.price)}.${specBit}`;
-}
-
-function outOfStockReply(p: Product): InspectorReply {
-  return {
-    content: [
-      `${p.name} está agotado.`,
-      "No hay reposición inmediata en catálogo; no te prometo fecha de llegada.",
-      "Si querés, te oriento con una alternativa disponible o te paso con el equipo.",
-    ].join(" "),
-  };
+function oneLineWhy(
+  p: Product,
+  usage: UsageProfile | null,
+  signals: SoftwareSignal[]
+): string {
+  if (usage === "business") {
+    return "Para mostrador priorizo RAM y que aguante el día (caja, WhatsApp, inventario), sin pagar GPU de más.";
+  }
+  if (usage === "gaming" && p.filterSpecs.dedicatedGpu) {
+    return "Para gaming priorizo GPU dedicada real, no solo look gamer.";
+  }
+  if (usage === "creator" || signals.includes("video_edit") || signals.includes("design_2d")) {
+    return "Para creación priorizo holgura de RAM (y GPU si el trabajo lo pide) para que no se quede corto en 12–18 meses.";
+  }
+  if (usage === "office") {
+    return "Para oficina y reuniones priorizo holgura de RAM y no pagar gráfica dedicada de más.";
+  }
+  const verdict = p.verdict.trim();
+  if (verdict.length > 0 && verdict.length <= 140) return verdict;
+  if (verdict.length > 140) return `${verdict.slice(0, 137)}…`;
+  return "Encaja con lo que me contaste por certeza de uso y precio, sin sobredimensionar.";
 }
 
 function replyWithProducts(
@@ -843,26 +882,35 @@ function replyWithProducts(
 ): InspectorReply {
   if (picked.length === 0) {
     return {
-      content:
-        "Con esa información no encuentro una opción clara en el catálogo. Indicame categoría (portátil, monitor, cámara), uso y presupuesto en COP para filtrar con criterio.",
+      content: polishAdvisorContent(
+        "Con eso no me alcanza para filtrar bien. Contame qué buscás (portátil, monitor, cámara…), para qué lo usás y, si tenés, un tope en COP."
+      ),
     };
   }
 
-  const productBlocks = picked.map((p, i) => {
-    if (opts?.detailed && p.category === "portatiles") {
-      return `${i + 1}. ${describeLaptopFit(p, opts.usage ?? null, opts.signals ?? [])}`;
-    }
-    const why = p.verdict.length > 140 ? `${p.verdict.slice(0, 137)}…` : p.verdict;
-    return `${describeProductLine(p)}\n${why}`;
-  });
+  const usage = opts?.usage ?? null;
+  const signals = opts?.signals ?? [];
+  const primary = picked[0]!;
+  const alt = picked[1];
 
-  const parts = [intro, ...productBlocks];
-  parts.push(
-    closing ?? "Si querés, comparamos dos opciones o afinamos el presupuesto."
-  );
+  const whyPrimary = oneLineWhy(primary, usage, signals);
+  const altTradeoff =
+    alt != null
+      ? `Alternativa: la segunda si preferís otro equilibrio (precio, potencia o comodidad).`
+      : null;
 
   return {
-    content: parts.join("\n\n"),
+    content: buildCardAwareAdvice({
+      mirror: intro.trim(),
+      whyPrimary:
+        picked.length === 1
+          ? whyPrimary
+          : `${whyPrimary} Abajo te dejo ${picked.length === 2 ? "dos" : "varias"} opciones en tarjeta.`,
+      altTradeoff,
+      closing:
+        closing ??
+        "Abrí la ficha de la principal; si querés, comparamos dos o afinamos presupuesto.",
+    }),
     productIds: picked.map((p) => p.slug),
   };
 }
@@ -966,7 +1014,7 @@ function handleLaptopAdvisory(blob: string): InspectorReply {
             : "Ordené por certeza de uso y relación precio/especificaciones, sin mezclar recambios (batería/cargador) con equipos.";
 
   const intro = [
-    `Con lo que me contaste (${profile}) me quedo con ${picked.length} portátiles — equipos completos, no accesorios.`,
+    `Con lo que me contaste (${profile}) me quedo con ${picked.length} portátiles: equipos completos, no accesorios.`,
     diagnosis,
   ].join("\n\n");
 
@@ -997,36 +1045,38 @@ function handleContactOrStore(text: string, ctx?: InspectorContext): InspectorRe
 
 function handleGreet(): InspectorReply {
   return {
-    content: [
-      "Hola. Soy el Inspector, asesor técnico de Gadget Technology.",
-      "Antes de mostrarte equipos, me gusta entender qué querés lograr con ellos — así filtro por uso real y presupuesto en COP, sin presión de venta.",
-      "Contame un poco: ¿qué te trae por acá y cómo sería usarlo en tu día a día?",
-    ].join("\n\n"),
+    content: polishAdvisorContent(
+      [
+        "Hola. Soy el Inspector, asesor técnico de Gadget Technology.",
+        "Antes de tirarte modelos, me gusta entender qué querés lograr con el equipo.",
+        "Contame qué te trae por acá y cómo sería usarlo en tu día a día.",
+      ].join("\n\n")
+    ),
   };
 }
 
 function handleThanks(): InspectorReply {
   return {
-    content:
-      "Listo. Si querés, en el próximo mensaje comparamos opciones o afinamos por uso y presupuesto en COP.",
+    content: polishAdvisorContent(
+      "Listo. Si querés, en el próximo mensaje comparamos opciones o afinamos por uso y presupuesto."
+    ),
   };
 }
 
 function handleHelp(): InspectorReply {
-  const cats = getRuntimeCategories().map((c) => c.name).join(", ");
   return {
-    content: [
-      "Te ayudo a comprar con criterio técnico, no a empujar lo más caro.",
-      "",
-      "1. Filtrar por uso real (oficina, diseño, gaming, negocio)",
-      "2. Acotar por presupuesto en COP",
-      "3. Comparar 2–3 opciones del catálogo con trade-offs claros",
-      "4. Armar complementos compatibles",
-      "",
-      `Categorías: ${cats}.`,
-      "",
-      "Ejemplo útil: «portátil para Excel y Zoom hasta 2.5 millones» o «monitor 27\" para edición».",
-    ].join("\n"),
+    content: polishAdvisorContent(
+      [
+        "Te ayudo a comprar con criterio técnico, sin empujar lo más caro.",
+        [
+          "• Entender tu uso real",
+          "• Acotar por presupuesto en COP",
+          "• Comparar 2 opciones con trade-offs claros",
+          "• Sugerir complementos que sí sumen",
+        ].join("\n"),
+        "Empezá con algo como: “busco un monitor para programar” o “necesito un portátil para la U”.",
+      ].join("\n\n")
+    ),
   };
 }
 
@@ -1044,46 +1094,156 @@ function handleCatalog(): InspectorReply {
   };
 }
 
-function handleProductDetail(hits: Product[]): InspectorReply {
+function handleProductDetail(hits: Product[], ctx?: InspectorContext): InspectorReply {
   const p = hits[0];
-  if (!canSellProduct(p)) {
-    return outOfStockReply(p);
+  if (!p) {
+    return {
+      content: polishAdvisorContent(
+        "No me quedó claro el modelo. Pegame el nombre de la ficha o decime marca y configuración."
+      ),
+    };
   }
-  const recs = getProductRecommendations(p.slug, {
-    catalog: getRuntimeProducts(),
-    pairsWith: 2,
-    similar: 2,
-  });
-  const pairs = recs.pairsWith.slice(0, 2).map((r) => r.product);
-  const similar = recs.similar.slice(0, 2).map((r) => r.product);
+  return handleFocusedProductTurn(p, p.name, ctx);
+}
 
-  const parts = [
-    p.name,
-    `Precio de referencia: ${formatMoney(p.price)}.`,
-    p.verdict,
-  ];
+function catalogRamLabel(product: Product): string | null {
+  if (product.filterSpecs.ramGb) return `${product.filterSpecs.ramGb} GB de RAM`;
+  const ramSpec = product.specsHighlight.find((s) => /ram/i.test(s));
+  return ramSpec ?? null;
+}
 
-  if (p.specsHighlight.length) {
-    parts.push(`Especificaciones: ${p.specsHighlight.join(" · ")}.`);
-  }
-
-  const extras = [...pairs, ...similar].filter(
-    (x, i, arr) =>
-      arr.findIndex((y) => y.slug === x.slug) === i &&
-      x.slug !== p.slug &&
-      canSellProduct(x)
+function catalogStorageLabel(product: Product): string | null {
+  const storage = product.specsHighlight.find((s) =>
+    /ssd|hdd|nvme|almacen|disco|gb|tb/i.test(s)
   );
+  return storage ?? null;
+}
 
-  if (extras.length) {
-    parts.push("Para complementar o contrastar:");
-    for (const e of extras.slice(0, 2)) {
-      parts.push(describeProductLine(e));
-    }
+function handleFocusedProductTurn(
+  product: Product,
+  userText: string,
+  ctx?: InspectorContext,
+  opts?: { rejected?: boolean }
+): InspectorReply {
+  const t = normalize(userText);
+  const ram = catalogRamLabel(product);
+  const storage = catalogStorageLabel(product);
+  const factoryBits = [ram, storage].filter(Boolean).join(" y ");
+  const waUrl = buildInspectorWhatsAppUrl({
+    userTexts: [...(ctx?.recentUserTexts ?? []), userText],
+    productNames: [product.name],
+    reasonLabel: "Consulta de ficha desde el Inspector",
+  });
+
+  if (opts?.rejected) {
+    return {
+      content: polishAdvisorContent(
+        [
+          `Tenés razón, me fui de tema. Estabas en ${product.name}, no en esas otras opciones.`,
+          "Seguimos con ese modelo. Si querés, te confirmo RAM, disco, uso real o si hay un hueco para tu caso.",
+        ].join("\n\n")
+      ),
+      productIds: [product.slug],
+    };
   }
+
+  const asksMilitary = includesAny(t, [
+    "militar",
+    "mil-std",
+    "mil std",
+    "rugged",
+    "certificacion militar",
+  ]);
+  if (asksMilitary) {
+    return {
+      content: polishAdvisorContent(
+        [
+          `En la ficha de ${product.name} no figura certificación militar (MIL-STD).`,
+          "Esa norma es típica de equipos rugged, no de una línea de uso general como esta.",
+          `Si la necesitás como requisito, el equipo te confirma la hoja técnica: ${waUrl}`,
+        ].join("\n\n")
+      ),
+      productIds: [product.slug],
+    };
+  }
+
+  const asksUpgrade = includesAny(t, [
+    "ampliar",
+    "actualiz",
+    "upgrade",
+    "ranura",
+    "soldada",
+    "extraible",
+    "mejorar la ram",
+    "mejorar ram",
+    "mas ram",
+    "mas memoria",
+    "cambiar el ssd",
+    "cambiar ssd",
+    "se le puede",
+    "se le podra",
+    "se puede mejorar",
+    "se puede ampliar",
+    "es actualizable",
+    "es expandible",
+  ]);
+  if (asksUpgrade) {
+    const known = factoryBits
+      ? `De fábrica sale con ${factoryBits}.`
+      : `En catálogo figura ${product.name} tal como viene de fábrica.`;
+    return {
+      content: polishAdvisorContent(
+        [
+          known,
+          "No me figura si la RAM va soldada, si hay ranura libre o si el SSD se puede cambiar. No te voy a inventar el dato.",
+          `Si querés confirmarlo con ficha de fábrica, el equipo te atiende acá: ${waUrl}`,
+        ].join("\n\n")
+      ),
+      productIds: [product.slug],
+    };
+  }
+
+  if (isProductSpecQuestion(userText) || isProductDeicticFollowUp(userText)) {
+    const gpu = product.filterSpecs.dedicatedGpu
+      ? `Trae GPU dedicada${product.filterSpecs.gpuFamily ? ` (${product.filterSpecs.gpuFamily})` : ""}.`
+      : isCompleteLaptop(product)
+        ? "No trae GPU dedicada: es iGPU, bien para oficina y estudio, corto para juegos exigentes."
+        : null;
+    return {
+      content: polishAdvisorContent(
+        [
+          `Seguimos con ${product.name}.`,
+          [factoryBits ? `Configuración de ficha: ${factoryBits}.` : null, gpu]
+            .filter(Boolean)
+            .join(" "),
+          `Precio de referencia: ${formatMoney(product.price)}.`,
+          "Si una spec no está en ficha (peso, batería, ranuras, certificaciones), te lo digo en vez de inventarla. ¿Qué dato te falta?",
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      ),
+      productIds: [product.slug],
+    };
+  }
+
+  const usageHint = isCompleteLaptop(product)
+    ? "Es un portátil de uso general (estudio, Office, pestañas). No asumo gaming ni edición pesada salvo que me lo cuentes."
+    : product.verdict.length <= 180
+      ? product.verdict
+      : `${product.verdict.slice(0, 177)}…`;
 
   return {
-    content: parts.join("\n\n"),
-    productIds: [p.slug, ...extras.slice(0, 2).map((e) => e.slug)],
+    content: polishAdvisorContent(
+      [
+        `Sí, ${product.name} está en catálogo.`,
+        factoryBits
+          ? `Sale con ${factoryBits}. Precio de referencia: ${formatMoney(product.price)}.`
+          : `Precio de referencia: ${formatMoney(product.price)}.`,
+        usageHint,
+        "Abrí la ficha para el detalle. Si me contás para qué lo querés usar, te digo si te cierra o si hay un hueco.",
+      ].join("\n\n")
+    ),
+    productIds: [product.slug],
   };
 }
 
@@ -1145,7 +1305,7 @@ function compareDecisionPoints(
       );
     }
     if (hzA && hzB && hzA !== hzB) {
-      points.push(`Refresco: ${hzA} Hz vs ${hzB} Hz — importa si tu juego/setup realmente los aprovecha.`);
+      points.push(`Refresco: ${hzA} Hz vs ${hzB} Hz: importa si tu juego/setup realmente los aprovecha.`);
     }
     points.push(
       `Presupuesto gaming: la diferencia es ${formatMoney(priceDelta)}. Pagá de más solo si ese salto se nota en tu uso.`
@@ -1157,7 +1317,7 @@ function compareDecisionPoints(
     signals.includes("3d_cad")
   ) {
     if (ramA && ramB && ramA !== ramB) {
-      points.push(`RAM: ${ramA} GB vs ${ramB} GB — en edición/diseño la memoria evita trabarse antes que “más marca”.`);
+      points.push(`RAM: ${ramA} GB vs ${ramB} GB: en edición/diseño la memoria evita trabarse antes que “más marca”.`);
     }
     if (gpuA !== gpuB) {
       points.push(
@@ -1174,18 +1334,18 @@ function compareDecisionPoints(
       `Uso diario (Office/reuniones): priorizá comodidad, mic/cámara según el equipo, y no pagar GPU que no vas a usar.`
     );
     if (ramA && ramB && ramA !== ramB) {
-      points.push(`Multitarea: ${ramA} GB vs ${ramB} GB de RAM — con muchas pestañas y Zoom, más RAM se nota.`);
+      points.push(`Multitarea: ${ramA} GB vs ${ramB} GB de RAM: con muchas pestañas y Zoom, más RAM se nota.`);
     }
   } else if (cat === "webcams") {
     const resA = a.filterSpecs.maxResolution;
     const resB = b.filterSpecs.maxResolution;
     if (resA || resB) {
       points.push(
-        `Imagen: ${resA ?? "—"} vs ${resB ?? "—"}. 4K solo vale si tu conexión, luz y software lo aprovechan; en reuniones a menudo gana estabilidad 1080p.`
+        `Imagen: ${resA ?? "n/d"} vs ${resB ?? "n/d"}. 4K solo vale si tu conexión, luz y software lo aprovechan; en reuniones a menudo gana estabilidad 1080p.`
       );
     }
     if (a.filterSpecs.hdr !== b.filterSpecs.hdr) {
-      points.push(`HDR: ${a.filterSpecs.hdr ? a.name.split(" ")[0] : b.name.split(" ")[0]} lo trae — útil con luz irregular, no magia en cuartos oscuros.`);
+      points.push(`HDR: ${a.filterSpecs.hdr ? a.name.split(" ")[0] : b.name.split(" ")[0]} lo trae: útil con luz irregular, no magia en cuartos oscuros.`);
     }
   } else if (cat === "monitores") {
     if (hzA && hzB && hzA !== hzB) {
@@ -1194,13 +1354,13 @@ function compareDecisionPoints(
     const resA = a.filterSpecs.resolution;
     const resB = b.filterSpecs.resolution;
     if (resA && resB && resA !== resB) {
-      points.push(`Resolución: ${resA} vs ${resB} — más píxeles piden GPU/escalado a cambio.`);
+      points.push(`Resolución: ${resA} vs ${resB}: más píxeles piden GPU/escalado a cambio.`);
     }
   } else if (cat === "mouses" || cat === "audio") {
     const wirelessA = a.filterSpecs.wireless ?? a.filterSpecs.connection === "wireless";
     const wirelessB = b.filterSpecs.wireless ?? b.filterSpecs.connection === "wireless";
     if (wirelessA !== wirelessB) {
-      points.push(`Conectividad: uno es inalámbrico y el otro no — decide según escritorio fijo vs movilidad.`);
+      points.push(`Conectividad: uno es inalámbrico y el otro no: decide según escritorio fijo vs movilidad.`);
     }
   }
 
@@ -1283,13 +1443,24 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
   const needKnown =
     Boolean(usage) || signals.length > 0 || hasLaptopPreferenceSignal(blob);
 
-  const namedInMessage = findProductsInText(text);
+  const focused = resolveFocusedProduct({
+    latestUserText: text,
+    conversationBlob: blob,
+    lastProductIds: ctx?.lastProductIds,
+  });
+  if (focused && !isExplicitComparePhrase(text) && !isVagueComparePhrase(text)) {
+    return handleFocusedProductTurn(focused, text, ctx);
+  }
+
+  const explicitPair = resolveComparePair(text);
+  const namedInMessage = explicitPair ?? findProductsInText(text);
   let picks = [...namedInMessage];
   const fromContext =
     picks.length < 2 && ctx?.lastProductIds?.length
       ? ctx.lastProductIds
           .map((id) => getProductBySlug(id))
           .filter((p): p is Product => !!p)
+          .filter((p) => !focused || p.category === focused.category)
       : [];
 
   if (picks.length < 2 && fromContext.length > 0) {
@@ -1297,7 +1468,6 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
   }
 
   picks = picks.filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i);
-  picks = picks.filter((p) => canSellProduct(p));
 
   if (
     isVagueComparePhrase(text) &&
@@ -1309,6 +1479,22 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
         "¿Cuál es mejor depende del par que quieras contrastar.",
         "Nombrá dos productos del catálogo, o decime “la primera y la segunda” si ya te sugerí opciones en este hilo.",
       ].join(" "),
+    };
+  }
+
+  // Nombró dos modelos (“A vs B”) pero alguno no está: preguntar, nunca
+  // rellenar con productos del ranking que el cliente no pidió.
+  const sides = splitComparePhrase(text);
+  if (picks.length < 2 && sides) {
+    const missing = sides.filter((side) => !resolveProductPhrase(side));
+    return {
+      content: [
+        missing.length > 0
+          ? `No encuentro “${missing.join("” ni “")}” en el catálogo actual.`
+          : "No tengo claro cuáles dos productos querés contrastar.",
+        "Decime el modelo exacto (como aparece en la ficha) o elegí dos de las opciones que te mostré, y te marco solo lo que cambia la decisión.",
+      ].join(" "),
+      productIds: picks.slice(0, 1).map((p) => p.slug),
     };
   }
 
@@ -1338,7 +1524,7 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
     return {
       content: [
         `Antes de contrastar a ciegas: ¿querés que compare ${a.name} y ${b.name}, o tenías otros dos en mente?`,
-        "Si confirmás el par, te marco solo los puntos que cambian la decisión — no una ficha genérica.",
+        "Si confirmás el par, te marco solo los puntos que cambian la decisión, no una ficha genérica.",
       ].join("\n\n"),
       productIds: [a.slug, b.slug],
     };
@@ -1350,8 +1536,8 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
     return {
       content: [
         sameCat
-          ? `Sí — puedo comparar ${a.name} y ${b.name}.`
-          : `Sí — puedo contrastar ${a.name} y ${b.name} (categorías distintas: ${getCategoryName(a.category)} y ${getCategoryName(b.category)}).`,
+          ? `Sí, puedo comparar ${a.name} y ${b.name}.`
+          : `Sí, puedo contrastar ${a.name} y ${b.name} (categorías distintas: ${getCategoryName(a.category)} y ${getCategoryName(b.category)}).`,
         `Precio: ${formatMoney(a.price)} vs ${formatMoney(b.price)} (Δ ${formatMoney(Math.abs(a.price - b.price))}).`,
         "Para no darte un “cuál es mejor” genérico: ¿para qué lo vas a usar vos? (reuniones, estudio, gaming, edición…)",
         "Con eso te dejo los puntos que sí mueven la aguja en tu caso y una recomendación condicional.",
@@ -1382,15 +1568,20 @@ function handleCompare(text: string, ctx?: InspectorContext): InspectorReply {
       : "";
 
   return {
-    content: [
-      `${vagueNote}Para tu caso (${needLabel}), lo que decide entre ${a.name} y ${b.name}:`,
-      "",
-      ...points.map((p, i) => `${i + 1}. ${p}`),
-      "",
-      `Veredicto para tu necesidad: me quedo con ${winner.name} porque ${why}.`,
-      `Elegí ${runner.name} solo si priorizás otro criterio (presupuesto, marca o una spec concreta que te importe más).`,
-    ].join("\n"),
-    productIds: [a.slug, b.slug],
+    content: polishAdvisorContent(
+      [
+        vagueNote
+          ? `${vagueNote}Para tu caso (${needLabel}), lo que decide entre estas dos:`
+          : `Para tu caso (${needLabel}), lo que decide entre estas dos:`,
+        points
+          .slice(0, 3)
+          .map((p) => `• ${p}`)
+          .join("\n"),
+        `Me quedo con ${winner.name} porque ${why}.`,
+        `Elegí ${runner.name} solo si priorizás otro criterio (presupuesto, marca o una spec concreta).`,
+      ].join("\n\n")
+    ),
+    productIds: [winner.slug, runner.slug],
   };
 }
 
@@ -1423,7 +1614,9 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
   const needKnown =
     Boolean(usage) || signals.length > 0 || hasLaptopPreferenceSignal(blob);
 
-  const mentioned = findProductsInText(text);
+  const basePhrase = extractComplementBasePhrase(text);
+  const fromPhrase = basePhrase ? resolveProductPhrase(basePhrase) : null;
+  const mentioned = fromPhrase ? [fromPhrase] : findProductsInText(text);
   const base =
     mentioned[0] ??
     (ctx?.lastProductIds?.[0] ? getProductBySlug(ctx.lastProductIds[0]) : undefined);
@@ -1431,7 +1624,7 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
   if (!base) {
     return {
       content: [
-        "Puedo armarte venta cruzada con criterio — no un combo genérico.",
+        "Puedo armarte venta cruzada con criterio, no un combo genérico.",
         "Indicame el equipo base (o elegí antes una recomendación) y contame para qué lo usás.",
         "Con eso te sugiero solo lo que suma a tu caso.",
       ].join("\n\n"),
@@ -1442,7 +1635,7 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
   if (!needKnown) {
     return {
       content: [
-        `Sí — puedo complementar ${base.name}.`,
+        `Sí, puedo complementar ${base.name}.`,
         "Antes de tirarte un kit genérico: ¿el setup es más para reuniones/oficina, gaming, estudio o creación?",
         "Con ese ángulo te dejo 1–2 piezas que de verdad suman a tu necesidad (no RGB de relleno).",
       ].join("\n\n"),
@@ -1466,7 +1659,7 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
     similar: 0,
     usageHint,
   });
-  const pairs = recs.pairsWith.filter((r) => canSellProduct(r.product));
+  const pairs = recs.pairsWith;
 
   if (pairs.length === 0) {
     return {
@@ -1479,19 +1672,18 @@ function handleComplement(text: string, ctx?: InspectorContext): InspectorReply 
   }
 
   const label = needLabelForCrossSell(usageHint, signals);
-  const lines = [
-    `Para tu caso (${label}), esto suma de verdad junto a ${base.name} — no es relleno:`,
-    "",
-    ...pairs.map(
-      (r, i) =>
-        `${i + 1}. ${describeProductLine(r.product)}\n${r.reason}`
-    ),
-    "",
-    "Si el presupuesto está justo, priorizá la pieza que tapa el hueco más grande de tu día a día.",
-  ];
+  const bulletBlock = pairs
+    .map((r) => `• ${r.product.name}: ${r.reason}`)
+    .join("\n");
 
   return {
-    content: lines.join("\n"),
+    content: polishAdvisorContent(
+      [
+        `Para tu caso (${label}), esto suma de verdad junto a ${base.name}:`,
+        bulletBlock,
+        "Si el presupuesto está justo, priorizá la pieza que tapa el hueco más grande de tu día a día.",
+      ].join("\n\n")
+    ),
     productIds: [base.slug, ...pairs.map((r) => r.product.slug)],
   };
 }
@@ -1503,8 +1695,9 @@ function handleBudget(text: string): InspectorReply {
 
   if (budget == null) {
     return {
-      content:
-        "Indicame un tope en COP (por ejemplo «hasta 500 mil» o «4 millones») y el uso. Con eso filtro sin sobredimensionar.",
+      content: polishAdvisorContent(
+        "Decime un tope en COP (por ejemplo “hasta 500 mil” o “4 millones”) y para qué lo usás. Con eso filtro sin sobredimensionar."
+      ),
     };
   }
 
@@ -1549,10 +1742,8 @@ function categoryBrowseIntro(
   usage: UsageProfile | null,
   text = ""
 ): string {
-  const meta = getRuntimeCategories().find((c) => c.slug === category);
   const name = getCategoryName(category);
   const count = picked.length;
-  const refurbished = wantsRefurbished(text) || picked.every((p) => p.condition === "refurbished");
 
   const openers: Record<string, string> = {
     portatiles:
@@ -1566,7 +1757,7 @@ function categoryBrowseIntro(
     tablets:
       "En tablets miro tamaño de pantalla, uso (estudio, notas, multimedia) y si necesitás teclado o lápiz; no empujo el modelo más caro.",
     monitores:
-      "En monitores pregunto qué GPU (o equipo) va a moverlos. Más hertz sin potencia es gasto adelantado.",
+      "En monitores miro tamaño, resolución y si es ultrawide/panorámico para tu uso (código, diseño, gaming). No te empujo RAM ni CPU del PC.",
     webcams:
       "En cámaras para PC, 1080p suele sobrar para Zoom o Meet. 4K solo si grabás o la imagen es parte del trabajo.",
     mouses:
@@ -1579,17 +1770,13 @@ function categoryBrowseIntro(
       "Impresión POS o térmica es para mostrador, no multifunción de casa. Confirmemos el uso del local.",
   };
 
-  const conditionLine = refurbished
-    ? "Priorizo equipos reacondicionados (2da en muy buen estado): revisados, specs reales y precio justo — sin venderlos como nuevos."
-    : null;
-
   const lines = [
-    `Buscás ${name.toLowerCase()}. ${openers[category] ?? "Filtro por uso y presupuesto con lo que hay en stock."}`,
-    conditionLine,
-    meta?.insight ? `Criterio de categoría: ${meta.insight}` : null,
+    wantsRefurbished(text)
+      ? `De momento solo manejamos equipos nuevos. Te dejo lo más sólido en ${name.toLowerCase()} para tu caso.`
+      : `Buscás ${name.toLowerCase()}. ${openers[category] ?? "Filtro por uso y presupuesto con lo que hay en catálogo."}`,
     count === 1
-      ? "En el catálogo actual hay una opción clara:"
-      : `Estas son las ${count} opciones que tengo ahora:`,
+      ? "Hay una opción clara abajo, en tarjeta."
+      : `Abajo te dejo ${count} opciones en tarjeta para que compares sin leer una ficha entera.`,
   ].filter(Boolean);
 
   return lines.join("\n\n");
@@ -1597,6 +1784,35 @@ function categoryBrowseIntro(
 
 function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorReply {
   const blob = conversationText(text, ctx);
+  const spareQuery = requestedSpareKind(text) ? text : requestedSpareKind(blob) ? blob : null;
+  if (spareQuery) {
+    const fitted = productsFittingQuery(getRuntimeProducts(), spareQuery);
+    if (fitted.length === 0) {
+      return { content: specificUnavailableCopy(spareQuery) };
+    }
+    return replyWithProducts(
+      spareMatchIntro(Math.min(fitted.length, 4)),
+      fitted.slice(0, 4),
+      "Si el conector o la punta no coinciden con tu equipo, decime el modelo y lo revisamos."
+    );
+  }
+  const focused = resolveFocusedProduct({
+    latestUserText: text,
+    conversationBlob: blob,
+    lastProductIds: ctx?.lastProductIds,
+  });
+  if (
+    focused &&
+    (isProductSpecQuestion(text) ||
+      isProductDeicticFollowUp(text) ||
+      resolveMentionedProducts(text, { limit: 1 }).length === 1 ||
+      (isShortRecommendationRejection(text) &&
+        lastProductIdsConflictWithFocus(ctx?.lastProductIds, focused)))
+  ) {
+    return handleFocusedProductTurn(focused, text, ctx, {
+      rejected: isShortRecommendationRejection(text),
+    });
+  }
   const category = detectCategory(blob) ?? detectCategory(text);
   const usage = resolveUsage(blob);
   const budget = extractBudget(blob);
@@ -1623,6 +1839,8 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
       resolvedCat === "monitores") &&
     hasLaptopPreferenceSignal(blob) &&
     extractBudget(blob) == null &&
+    !detectBudgetDeclinedLocal(blob) &&
+    !detectBudgetDeclinedLocal(text) &&
     !includesAny(normalize(blob), [
       "mostrar todos",
       "mostrame todos",
@@ -1634,11 +1852,20 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
     return softBudgetAskReply(resolvedCat);
   }
 
+  // Cliente declinó tope: recomendar en la categoría del hilo (no inventar RAM/CPU).
+  if (
+    resolvedCat &&
+    (detectBudgetDeclinedLocal(blob) || detectBudgetDeclinedLocal(text)) &&
+    extractBudget(blob) == null
+  ) {
+    return softRecommendWithoutBudget(resolvedCat, blob);
+  }
+
   if (category === "portatiles" && hasLaptopPreferenceSignal(blob)) {
     return handleLaptopAdvisory(blob);
   }
 
-  // Demo scenarios from advisorMock stay opt-in — never leak mock budgets
+  // Demo scenarios from advisorMock stay opt-in, never leak mock budgets
   // Evita filtrar presupuestos literales (p. ej. "<$400K") en respuestas al cliente.
   if (!simpleBrowse && process.env.INSPECTOR_DEMO_SCENARIOS === "1") {
     const scenario = matchScenario(blob);
@@ -1725,25 +1952,25 @@ function handleCategoryOrSetup(text: string, ctx?: InspectorContext): InspectorR
 }
 
 function handleFallback(text: string, ctx?: InspectorContext): InspectorReply {
-  const hits = findProductsInText(text);
-  if (hits.length === 1) return handleProductDetail(hits);
-  if (hits.length > 1) return handleCompare(text, ctx);
+  const blob = conversationText(text, ctx);
+  const category = detectCategory(blob) ?? detectCategory(text);
 
-  const ranked = rankProducts(text, { limit: 2 });
-  if (ranked.length > 0) {
-    return replyWithProducts(
-      "Interpreté tu consulta sobre el catálogo. Esto es lo más cercano con criterio:",
-      ranked,
-      "Si no es lo que buscabas, precisá categoría + uso + presupuesto."
-    );
+  // Continuación del hilo: nunca inventar catálogo genérico si ya hay categoría.
+  if (category) {
+    return handleCategoryOrSetup(text, ctx);
   }
 
+  const hits = findProductsInText(text);
+  if (hits.length === 1) return handleProductDetail(hits, ctx);
+  if (hits.length > 1) return handleCompare(text, ctx);
+
   return {
-    content: [
-      "Necesito un poco más de información para asesorar bien.",
-      "Indicá: 1) qué buscás, 2) para qué lo usás, 3) presupuesto aproximado en COP.",
-      "Trabajo el catálogo completo: portátiles, monitores, componentes, webcams, audio, mouses e impresión POS.",
-    ].join("\n\n"),
+    content: polishAdvisorContent(
+      [
+        "Para filtrar bien necesito anclar la categoría.",
+        "Decime qué buscás (por ejemplo monitor, portátil, tablet, webcam, mouse o audio) y para qué lo usás.",
+      ].join("\n\n")
+    ),
   };
 }
 
@@ -1754,29 +1981,73 @@ export function adviseAsInspector(
   userText: string,
   context: InspectorContext = {}
 ): InspectorReply {
+  const reply = adviseAsInspectorInner(userText, context);
+  return {
+    content: polishAdvisorContent(reply.content),
+    productIds: reply.productIds,
+  };
+}
+
+function adviseAsInspectorInner(
+  userText: string,
+  context: InspectorContext = {}
+): InspectorReply {
   const text = userText.trim();
   if (!text) {
     return {
       content:
-        "Escribí tu consulta cuando quieras. Estoy para filtrar el catálogo con criterio.",
+        "Escribí cuando quieras. Contame qué buscás y para qué lo usás. Yo filtro con criterio.",
     };
   }
 
   const intent = detectIntent(text);
-  const productHits = findProductsInText(text, { allowBroadSearch: !detectCategory(text) });
-
   if (
-    intent !== "greet" &&
-    intent !== "thanks" &&
-    intent !== "help" &&
-    intent !== "contact" &&
-    intent !== "store"
+    intent === "greet" ||
+    intent === "thanks" ||
+    intent === "help" ||
+    intent === "contact" ||
+    intent === "store" ||
+    intent === "catalog"
   ) {
-    const named = findProductsInText(text, { allowBroadSearch: false });
-    if (named.length > 0 && named.every((p) => !canSellProduct(p))) {
-      return outOfStockReply(named[0]!);
+    // Social/meta: no interceptar con ficha.
+  } else {
+    const blob = conversationText(text, context);
+    const focused = resolveFocusedProduct({
+      latestUserText: text,
+      conversationBlob: blob,
+      lastProductIds: context.lastProductIds,
+    });
+    const namedNow = resolveMentionedProducts(text, { limit: 2 });
+    const skipFocus =
+      Boolean(requestedSpareKind(text)) ||
+      (intent === "compare" &&
+        (isExplicitComparePhrase(text) ||
+          (isVagueComparePhrase(text) && (context.lastProductIds?.length ?? 0) >= 2)));
+
+    if (!skipFocus && focused && isShortRecommendationRejection(text)) {
+      const lastIds = context.lastProductIds ?? [];
+      const offTopicCards =
+        lastIds.length > 0 &&
+        (lastProductIdsConflictWithFocus(lastIds, focused) ||
+          !lastIds.includes(focused.slug));
+      if (offTopicCards) {
+        return handleFocusedProductTurn(focused, text, context, {
+          rejected: true,
+        });
+      }
+    }
+    if (
+      !skipFocus &&
+      focused &&
+      (isProductSpecQuestion(text) ||
+        isProductDeicticFollowUp(text) ||
+        namedNow.length === 1)
+    ) {
+      return handleFocusedProductTurn(focused, text, context);
     }
   }
+
+  const productHits = findProductsInText(text, { allowBroadSearch: !detectCategory(text) });
 
   switch (intent) {
     case "greet":
@@ -1825,19 +2096,28 @@ export function adviseAsInspector(
       return handleBudget(text);
     }
     case "product":
-      if (productHits.length === 1) return handleProductDetail(productHits);
+      if (productHits.length === 1) return handleProductDetail(productHits, context);
       if (productHits.length > 1) return handleCompare(text, context);
       return handleCategoryOrSetup(text, context);
     case "category":
     case "setup":
       return handleCategoryOrSetup(text, context);
     default: {
-      // Continuación del hilo (ej. “Figma e Illustrator”) con portátil en el historial
+      // Continuación del hilo (uso, presupuesto, corrección) con categoría en historial
       const blob = conversationText(text, context);
+      const histCat = detectCategory(blob) ?? detectCategory(text);
       if (
-        detectCategory(blob) === "portatiles" ||
-        detectCategory(text) === "portatiles" ||
-        includesAny(normalize(blob), ["portatil", "laptop", "notebook", "computador"])
+        histCat ||
+        detectBudgetDeclinedLocal(text) ||
+        includesAny(normalize(blob), [
+          "portatil",
+          "laptop",
+          "notebook",
+          "computador",
+          "monitor",
+          "tablet",
+          "ipad",
+        ])
       ) {
         return handleCategoryOrSetup(text, context);
       }

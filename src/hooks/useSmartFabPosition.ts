@@ -14,7 +14,7 @@ export interface SmartFabPosition {
   hidden: boolean;
 }
 
-/** Cinta animada del hero — único obstáculo que eleva el FAB */
+/** Cinta animada del hero. único obstáculo que eleva el FAB */
 const HERO_TRUST_SELECTOR = '[data-fab-avoid="hero-trust"]';
 
 function isModalOpen() {

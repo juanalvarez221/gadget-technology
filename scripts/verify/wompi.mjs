@@ -57,6 +57,21 @@ async function main() {
     );
   }
 
+  const privateKey = read("WOMPI_PRIVATE_KEY");
+  if (!privateKey) {
+    report.fail("WOMPI_PRIVATE_KEY", "required for API lookups (server-only)");
+  } else if (/^pub_/.test(privateKey)) {
+    report.fail("WOMPI_PRIVATE_KEY", "this looks like a public key");
+  } else if (!/^prv_(test|prod)_/.test(privateKey)) {
+    report.fail("WOMPI_PRIVATE_KEY", "expected a prv_test_… or prv_prod_… key");
+  } else if (isProd && privateKey.startsWith("prv_test_")) {
+    report.fail("WOMPI_PRIVATE_KEY", "sandbox private key with a production public key");
+  } else if (isTest && privateKey.startsWith("prv_prod_")) {
+    report.fail("WOMPI_PRIVATE_KEY", "production private key with a sandbox public key");
+  } else {
+    report.ok("WOMPI_PRIVATE_KEY", describeSecret("WOMPI_PRIVATE_KEY"));
+  }
+
   for (const [name, value] of [
     ["WOMPI_INTEGRITY_SECRET", integritySecret],
     ["WOMPI_EVENTS_SECRET", eventsSecret],

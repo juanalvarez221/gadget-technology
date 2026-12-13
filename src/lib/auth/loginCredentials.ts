@@ -1,6 +1,6 @@
 /**
  * Credential shape validation for ops login (no I/O).
- * Rejects junk early so GoTrue never sees malformed payloads.
+ * Rejects junk early before password verification.
  */
 
 import { z } from "zod";
@@ -19,7 +19,7 @@ export const loginEmailSchema = z
   .transform((v) => v.toLowerCase());
 
 /**
- * Password: never log. Cap at 72 chars (bcrypt effective limit used by GoTrue).
+ * Password: never log. Cap at 72 chars (argon2 / practical form limit).
  * Minimum 12 for ops accounts.
  */
 export const loginPasswordSchema = z
@@ -32,7 +32,7 @@ export const loginCredentialsSchema = z.object({
   email: loginEmailSchema,
   password: loginPasswordSchema,
   next: z.string().max(512).optional(),
-  /** Honeypot — must stay empty. */
+  /** Honeypot. must stay empty. */
   company: z.string().max(200).optional(),
 });
 

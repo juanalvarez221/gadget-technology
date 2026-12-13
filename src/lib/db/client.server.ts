@@ -2,9 +2,8 @@ import "server-only";
 import { getPool } from "@/lib/db/pool.server";
 
 /**
- * Postgres client with a small chainable API compatible with former
- * supabase-js call sites (`.from().select().eq()`, `.rpc()`).
- * Embedded PostgREST selects are not supported — use `dbQuery` + JOINs.
+ * Thin chainable Postgres helper (`.from().select().eq()`, `.rpc()`).
+ * Nested selects are not supported. use `dbQuery` + JOINs.
  */
 
 export type DbError = { message: string; code?: string };

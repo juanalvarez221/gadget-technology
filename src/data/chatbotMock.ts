@@ -5,7 +5,7 @@ export const chatbotWelcomeMessage: AdvisorMessage = {
   id: "welcome",
   role: "advisor",
   content:
-    "Hola. Soy el Inspector de Gadget Technology.\n\nTe ayudo a elegir el equipo correcto según tu uso y presupuesto, con el catálogo de la tienda.\n\n¿Qué estás buscando?",
+    "Hola. Soy el Inspector de Gadget Technology.\n\nAntes de recomendarte algo, me gusta entender qué querés lograr con el equipo (estudio, trabajo, diseño, juegos o tu negocio) y con qué presupuesto te sentís cómodo.\n\nContame un poco tu caso cuando quieras.",
 };
 
 export { formatChatTime } from "@/lib/chatTime";

@@ -15,7 +15,12 @@ export interface InspectorOrchestratorRequest {
   weakTurnStreak?: number;
 }
 
-export type InspectorSource = "deterministic" | "openai" | "fallback";
+export type InspectorSource =
+  | "deterministic"
+  | "groq"
+  | "openai"
+  | "gemini"
+  | "fallback";
 
 export interface InspectorUsageLog {
   sessionHash: string;

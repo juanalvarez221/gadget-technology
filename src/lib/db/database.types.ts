@@ -704,6 +704,13 @@ export type Database = {
           survey_sent_at: string | null
           updated_at: string
           user_id: string | null
+          merchandise_cop: number
+          discount_cop: number
+          free_shipping: boolean
+          coupon_id: string | null
+          coupon_code: string | null
+          shipping_cop: number
+          shipping_zone: string | null
         }
         Insert: {
           cancelled_at?: string | null
@@ -727,6 +734,13 @@ export type Database = {
           survey_sent_at?: string | null
           updated_at?: string
           user_id?: string | null
+          merchandise_cop?: number
+          discount_cop?: number
+          free_shipping?: boolean
+          coupon_id?: string | null
+          coupon_code?: string | null
+          shipping_cop?: number
+          shipping_zone?: string | null
         }
         Update: {
           cancelled_at?: string | null
@@ -750,6 +764,13 @@ export type Database = {
           survey_sent_at?: string | null
           updated_at?: string
           user_id?: string | null
+          merchandise_cop?: number
+          discount_cop?: number
+          free_shipping?: boolean
+          coupon_id?: string | null
+          coupon_code?: string | null
+          shipping_cop?: number
+          shipping_zone?: string | null
         }
         Relationships: []
       }
@@ -946,6 +967,15 @@ export type Database = {
           failed_at: string | null
           id: string
           order_id: string
+          proof_uploaded_at: string | null
+          proof_url: string | null
+          proof_sha256: string | null
+          proof_attempts: number
+          proof_rejected_at: string | null
+          proof_rejection_reason: string | null
+          verified_amount_cop: number | null
+          bank_reference: string | null
+          verified_by: string | null
           provider: string
           provider_transaction_id: string | null
           raw_payload: Json | null
@@ -960,6 +990,15 @@ export type Database = {
           failed_at?: string | null
           id?: string
           order_id: string
+          proof_uploaded_at?: string | null
+          proof_url?: string | null
+          proof_sha256?: string | null
+          proof_attempts?: number
+          proof_rejected_at?: string | null
+          proof_rejection_reason?: string | null
+          verified_amount_cop?: number | null
+          bank_reference?: string | null
+          verified_by?: string | null
           provider?: string
           provider_transaction_id?: string | null
           raw_payload?: Json | null
@@ -974,6 +1013,15 @@ export type Database = {
           failed_at?: string | null
           id?: string
           order_id?: string
+          proof_uploaded_at?: string | null
+          proof_url?: string | null
+          proof_sha256?: string | null
+          proof_attempts?: number
+          proof_rejected_at?: string | null
+          proof_rejection_reason?: string | null
+          verified_amount_cop?: number | null
+          bank_reference?: string | null
+          verified_by?: string | null
           provider?: string
           provider_transaction_id?: string | null
           raw_payload?: Json | null
@@ -1172,6 +1220,7 @@ export type Database = {
           certainty: Database["public"]["Enums"]["product_certainty"]
           certainty_profile: string
           condition: Database["public"]["Enums"]["product_condition"]
+          cost_cop: number | null
           created_at: string
           filter_specs: Json
           for_who: string[]
@@ -1194,6 +1243,7 @@ export type Database = {
           certainty?: Database["public"]["Enums"]["product_certainty"]
           certainty_profile?: string
           condition?: Database["public"]["Enums"]["product_condition"]
+          cost_cop?: number | null
           created_at?: string
           filter_specs?: Json
           for_who?: string[]
@@ -1216,6 +1266,7 @@ export type Database = {
           certainty?: Database["public"]["Enums"]["product_certainty"]
           certainty_profile?: string
           condition?: Database["public"]["Enums"]["product_condition"]
+          cost_cop?: number | null
           created_at?: string
           filter_specs?: Json
           for_who?: string[]
@@ -1471,6 +1522,8 @@ export type Database = {
       analytics_event_kind:
         | "product_view"
         | "product_dwell"
+        | "page_view"
+        | "page_dwell"
         | "catalog_impression"
         | "add_to_cart"
         | "checkout_start"
@@ -1491,6 +1544,7 @@ export type Database = {
         | "shipped"
         | "delivered"
       payment_status: "pending" | "approved" | "declined" | "voided" | "error"
+      coupon_kind: "percent_off" | "amount_off" | "free_shipping"
       product_category:
         | "portatiles"
         | "monitores"
@@ -1637,6 +1691,8 @@ export const Constants = {
       analytics_event_kind: [
         "product_view",
         "product_dwell",
+        "page_view",
+        "page_dwell",
         "catalog_impression",
         "add_to_cart",
         "checkout_start",
@@ -1659,6 +1715,7 @@ export const Constants = {
         "delivered",
       ],
       payment_status: ["pending", "approved", "declined", "voided", "error"],
+      coupon_kind: ["percent_off", "amount_off", "free_shipping"],
       product_category: [
         "portatiles",
         "monitores",

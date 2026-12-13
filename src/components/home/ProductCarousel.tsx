@@ -379,7 +379,7 @@ export function ProductCarousel({
                 key={product.slug}
                 className="w-[min(82vw,18.5rem)] shrink-0 sm:w-[17.5rem] lg:w-[19rem]"
               >
-                <ProductCard product={product} index={i} className="h-full" />
+                <ProductCard product={product} index={i} className="h-full" imageSizes="(max-width: 640px) 82vw, 304px" />
               </div>
             ))}
           </div>
@@ -399,6 +399,7 @@ export function ProductCarousel({
                   product={product}
                   index={i % products.length}
                   className="h-full"
+                  imageSizes="(max-width: 640px) 82vw, 304px"
                 />
               </div>
             ))}

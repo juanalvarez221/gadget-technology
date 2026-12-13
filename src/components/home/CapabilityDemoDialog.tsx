@@ -54,7 +54,7 @@ export function CapabilityDemoDialog({
           )}
           aria-describedby={undefined}
         >
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gt-yellow/15 bg-gradient-to-b from-[#1A1608]/90 to-transparent px-4 py-3.5 sm:px-5">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gt-yellow/15 bg-gradient-to-b from-[#1A1008]/90 to-transparent px-4 py-3.5 sm:px-5">
             <div className="min-w-0">
               <p className="type-kicker text-gt-yellow">Demo en vivo</p>
               <DialogPrimitive.Title className="mt-0.5 font-display text-base font-bold tracking-tight text-foreground sm:text-lg">

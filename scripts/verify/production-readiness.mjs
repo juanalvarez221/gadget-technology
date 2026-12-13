@@ -48,6 +48,8 @@ const CHECKS = [
   { name: "database", args: [path.join(root, "scripts", "verify", "database.mjs")] },
   { name: "redis", args: [path.join(root, "scripts", "verify", "redis.mjs")] },
   { name: "openai", args: [path.join(root, "scripts", "verify", "openai.mjs")] },
+  { name: "gemini", args: [path.join(root, "scripts", "verify", "gemini.mjs")] },
+  { name: "groq", args: [path.join(root, "scripts", "verify", "groq.mjs")] },
   { name: "wompi", args: [path.join(root, "scripts", "verify", "wompi.mjs")] },
   { name: "health", args: [path.join(root, "scripts", "verify", "health.mjs")] },
 ];
