@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveInspectorLlmOrder } from "@/lib/ai/llmProviders.server";
 import { getCatalogRepository } from "@/lib/catalog";
 import { getManualPaymentPublicConfig } from "@/lib/commerce/manualPayment";
 import { dbQuery } from "@/lib/db/pool.server";
@@ -163,13 +164,9 @@ export async function GET() {
       env.aiEnabled === "off"
         ? "AI_ENABLED=off: local engine only"
         : env.groqApiKey || env.openaiApiKey || env.geminiApiKey
-          ? `configured (${[
-              env.groqApiKey ? "groq" : null,
-              env.geminiApiKey ? "gemini" : null,
-              env.openaiApiKey ? "openai" : null,
-            ]
-              .filter(Boolean)
-              .join("→") || "none"}; mode=${env.aiLlmProvider || "auto"})`
+          ? `configured (inspector ${
+              resolveInspectorLlmOrder().join("→") || "local"
+            }; mode=${env.aiLlmProvider || "auto"})`
           : "no key: deterministic engine answers every turn",
   });
 
