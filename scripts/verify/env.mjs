@@ -31,12 +31,15 @@ if (!siteUrl) {
 // --- Secret leakage --------------------------------------------------------
 const SERVER_ONLY = [
   "DATABASE_URL",
+  "GROQ_API_KEY",
   "OPENAI_API_KEY",
+  "GEMINI_API_KEY",
+  "WOMPI_PRIVATE_KEY",
   "WOMPI_INTEGRITY_SECRET",
   "WOMPI_EVENTS_SECRET",
   "UPSTASH_REDIS_REST_TOKEN",
   "CRON_SECRET",
-  "RESEND_API_KEY",
+  "SMTP_PASS",
 ];
 
 let leaked = false;
@@ -45,7 +48,7 @@ for (const [name, value] of Object.entries(process.env)) {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!raw) continue;
 
-  if (/^sk-/.test(raw) || /^prv_(test|prod)_/.test(raw)) {
+  if (/^sk-/.test(raw) || /^gsk_/.test(raw) || /^prv_(test|prod)_/.test(raw) || /^AQ\./.test(raw) || /^AIza/.test(raw)) {
     report.fail(name, "holds a private API key shape — never expose it publicly");
     leaked = true;
   }
@@ -113,10 +116,35 @@ if (!["whatsapp", "wompi", "hybrid"].includes(paymentsProvider)) {
 }
 
 // --- AI --------------------------------------------------------------------
+if (present("GROQ_API_KEY")) {
+  report.ok("GROQ_API_KEY", describeSecret("GROQ_API_KEY"));
+} else {
+  report.warn("GROQ_API_KEY", "absent — Gemini/OpenAI-only or deterministic path");
+}
+
+if (present("GEMINI_API_KEY")) {
+  report.ok("GEMINI_API_KEY", describeSecret("GEMINI_API_KEY"));
+} else {
+  report.warn("GEMINI_API_KEY", "absent — Groq/OpenAI-only or deterministic path");
+}
+
 if (present("OPENAI_API_KEY")) {
   report.ok("OPENAI_API_KEY", describeSecret("OPENAI_API_KEY"));
 } else {
-  report.warn("OPENAI_API_KEY", "absent — the deterministic engine answers every turn");
+  const others = [present("GROQ_API_KEY"), present("GEMINI_API_KEY")].filter(Boolean);
+  report.warn(
+    "OPENAI_API_KEY",
+    others.length > 0
+      ? "absent — other LLM keys present without OpenAI failover"
+      : "absent — the deterministic engine answers every turn"
+  );
+}
+
+const llmProvider = (read("AI_LLM_PROVIDER") ?? "auto").toLowerCase();
+if (!["auto", "groq", "openai", "gemini"].includes(llmProvider)) {
+  report.fail("AI_LLM_PROVIDER", "expected auto|groq|openai|gemini");
+} else {
+  report.ok("AI_LLM_PROVIDER", llmProvider);
 }
 
 const budget = Number(read("AI_DAILY_BUDGET_USD") ?? "5");
@@ -172,18 +200,23 @@ if (present("CRON_SECRET")) {
   );
 }
 
-// --- Transactional email ---------------------------------------------------
+// --- Transactional email (Gmail SMTP) --------------------------------------
 const emailsEnabled = ["1", "true", "on", "yes"].includes(
   (read("EMAILS_ENABLED") ?? "").toLowerCase()
 );
+const smtpReady =
+  present("SMTP_HOST") &&
+  present("SMTP_USER") &&
+  present("SMTP_PASS") &&
+  present("EMAIL_FROM");
 if (!emailsEnabled) {
   report.ok("EMAILS_ENABLED", "off (transactional mail skipped)");
-} else if (present("RESEND_API_KEY") && present("EMAIL_FROM")) {
-  report.ok("EMAILS_ENABLED", "on with Resend credentials");
+} else if (smtpReady) {
+  report.ok("EMAILS_ENABLED", "on with Gmail/SMTP credentials");
 } else {
   report.fail(
     "EMAILS_ENABLED",
-    "on without RESEND_API_KEY + EMAIL_FROM — mails cannot send"
+    "on without SMTP_HOST/SMTP_USER/SMTP_PASS + EMAIL_FROM — mails cannot send"
   );
 }
 

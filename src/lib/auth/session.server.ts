@@ -13,7 +13,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password.server";
 
 /**
  * Opaque session cookies + Argon2id passwords stored in auth.users.
- * Cookie contents are never trusted as identity claims — every request
+ * Cookie contents are never trusted as identity claims. every request
  * resolves the session row in Postgres.
  */
 
@@ -199,7 +199,7 @@ async function resolveUserFromToken(token: string): Promise<SessionUser | null> 
       );
       await writeSessionToken(token);
     } catch {
-      // Read-only cookie store during RSC render — ignore.
+      // Read-only cookie store during RSC render. ignore.
     }
   }
 

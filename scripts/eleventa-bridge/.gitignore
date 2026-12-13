@@ -1,0 +1,10 @@
+# Secretos y runtime del PC de tienda — no commitear.
+config.local.ps1
+logs/
+sent/
+work/
+outbox/
+keys/*
+!keys/.gitkeep
+inbox/*
+!inbox/.gitkeep

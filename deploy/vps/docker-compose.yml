@@ -1,11 +1,13 @@
 # Gadget Technology — stack de producción en Hostinger VPS (Brasil).
+# Plan típico: KVM 4.
 #
 # Qué hace este archivo:
 #   Orquesta la app Next.js, Postgres y Caddy (TLS + proxy).
 #   Datos: PostgreSQL en Docker, en red interna, sin publicar al host.
-#   Upstash y OpenAI pueden seguir como servicios externos.
 #
-# Uso (desde la raíz del repo):
+# Despliegue normal (respaldo + build + migraciones + health + rollback):
+#   bash deploy/vps/deploy.sh
+# Arranque manual (desde la raíz del repo):
 #   docker compose -f deploy/vps/docker-compose.yml --env-file .env up -d --build
 #
 # Seguridad: Next.js NO se publica en el host. Solo Caddy abre 80/443.
@@ -28,6 +30,20 @@ services:
       - data
     security_opt:
       - no-new-privileges:true
+    # VPS compartido: topes y logs rotados para no dejar sin recursos a los otros proyectos.
+    mem_limit: 2g
+    mem_reservation: 512m
+    cpus: 2.0
+    # Prioridad ante contención: CPU 2x sobre contenedores por defecto y el
+    # OOM killer elige antes a procesos sin límites de otros proyectos.
+    cpu_shares: 2048
+    oom_score_adj: -500
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gadget} -d ${POSTGRES_DB:-gadget}"]
       interval: 5s
@@ -53,11 +69,35 @@ services:
         condition: service_healthy
     expose:
       - "3000"
+    volumes:
+      # Packshots subidos desde Inventario (sobreviven rebuilds de la app).
+      - gadget_product_uploads:/app/public/products/uploads
+      # Comprobantes de pago: datos bancarios. Fuera de public/, solo ops los lee
+      # vía /api/admin/payment-proofs. El volumen conserva los archivos previos.
+      - gadget_payment_proofs:/app/storage/payment-proofs
+    environment:
+      PRODUCT_UPLOAD_DIR: /app/public/products/uploads
+      PAYMENT_PROOF_UPLOAD_DIR: /app/storage/payment-proofs
     networks:
-      - front
-      - data
+      front:
+        # Alias único que usa Caddy: un servicio `app` de otro proyecto en la
+        # red del borde no puede secuestrar el upstream.
+        aliases:
+          - gadget-app
+      data: {}
     security_opt:
       - no-new-privileges:true
+    mem_limit: 3g
+    mem_reservation: 768m
+    cpus: 2.0
+    cpu_shares: 2048
+    oom_score_adj: -500
+    pids_limit: 1024
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     healthcheck:
       test:
         [
@@ -86,14 +126,32 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Sitios hermanos del VPS (ver /opt/edge/COEXISTENCE.md): este Caddy es
+      # el único dueño de 80/443 e importa sus bloques. No quitar.
+      - /opt/edge/imports:/etc/caddy/imports:ro
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
     networks:
       - front
+      - proxy-edge
     security_opt:
       - no-new-privileges:true
+    mem_limit: 1g
+    mem_reservation: 128m
+    cpus: 3.0
+    cpu_shares: 2048
+    oom_score_adj: -500
+    pids_limit: 1024
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 networks:
+  proxy-edge:
+    external: true
+    name: proxy-edge
   front:
     driver: bridge
   # Red interna sin salida: solo `app` habla con `postgres`, nunca el host.
@@ -107,3 +165,7 @@ volumes:
   caddy_config:
   # Datos de Postgres (persisten entre reinicios/despliegues).
   gadget_pg_data:
+  # Packshots subidos desde Inventario.
+  gadget_product_uploads:
+  # Comprobantes de verificación manual.
+  gadget_payment_proofs:

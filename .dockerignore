@@ -1,7 +1,10 @@
 # Imagen Docker: qué excluir del contexto de build (acelera y evita secretos).
+# `.env` es solo runtime (compose env_file). Si entra al build, Next intenta
+# conectar a `postgres` durante `next build` y falla (ENOTFOUND).
 node_modules
 .next
 .git
+.env
 .env.local
 .env.production
 coverage
@@ -13,4 +16,9 @@ test-results
 .codex
 .impeccable
 agent-transcripts
-supabase/.temp
+
+# Packshots subidos en runtime; no meterlos en la imagen.
+storage
+public/payment-proofs
+public/products/uploads
+!public/products/uploads/.gitkeep

@@ -3,7 +3,8 @@
  * Load probe for the Inspector chat path with a fake (unset) AI provider.
  *
  * Phase 10 deliberately does not add a load-testing dependency. This script uses
- * only Node built-ins and never contacts a paid service: `OPENAI_API_KEY` is
+ * only Node built-ins and never contacts a paid service: `OPENAI_API_KEY` and
+ * `GEMINI_API_KEY` are deleted before any request.
  * deleted before the orchestrator is imported, so every reply comes from the
  * deterministic router or the local engine.
  *
@@ -11,7 +12,7 @@
  *   inproc (default) — drives `runInspectorOrchestrator` with N concurrent
  *                      workers. Always runnable, no server needed.
  *   http             — posts to a running instance (`npm run build && npm start`
- *                      with OPENAI_API_KEY unset). Requires the server to be up;
+ *                      with OPENAI_API_KEY and GEMINI_API_KEY unset). Requires the server to be up;
  *                      the script exits non-zero when it is not.
  *
  * Usage:
@@ -22,6 +23,7 @@ import process from "node:process";
 
 // Must happen before the orchestrator module is loaded.
 delete process.env.OPENAI_API_KEY;
+delete process.env.GEMINI_API_KEY;
 
 const { runInspectorOrchestrator } = await import(
   "../../src/modules/inspector/orchestrator.ts"
@@ -61,7 +63,7 @@ async function callInProcess(prompt) {
   const result = await runInspectorOrchestrator({
     messages: [{ role: "user", content: prompt }],
   });
-  if (result.source === "openai") {
+  if (result.source === "openai" || result.source === "gemini" || result.source === "groq") {
     throw new Error("load run reached the paid provider");
   }
   if (!result.content || result.content.trim().length === 0) {
@@ -84,8 +86,8 @@ async function callHttp(prompt) {
     throw new Error("empty reply");
   }
   // The target must be running without a usable OpenAI key.
-  if (data.source === "openai") {
-    throw new Error("target reached the paid provider — unset OPENAI_API_KEY");
+  if (data.source === "openai" || data.source === "gemini" || data.source === "groq") {
+    throw new Error("target reached a cloud LLM — unset GROQ_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY");
   }
   return "ok";
 }
@@ -115,7 +117,7 @@ async function main() {
       console.error(
         `[load] BLOCKED — no server answering at ${target} (${
           error instanceof Error ? error.message : String(error)
-        }). Start it with OPENAI_API_KEY unset, then re-run.`
+        }). Start it with OPENAI_API_KEY and GEMINI_API_KEY unset, then re-run.`
       );
       process.exitCode = 2;
       return;

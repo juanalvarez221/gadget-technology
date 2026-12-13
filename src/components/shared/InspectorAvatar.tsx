@@ -29,7 +29,7 @@ export function InspectorAvatar({
     >
       <Image
         src="/inspector-avatar.png"
-        alt="El Inspector — asesor tecnológico"
+        alt="El Inspector, asesor tecnológico"
         width={1024}
         height={1024}
         priority={priority}

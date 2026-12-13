@@ -112,7 +112,7 @@ export function InspectorChatShell({
             )}
             style={{
               background:
-                "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245,196,0,0.28), transparent 60%)",
+                "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,120,0,0.28), transparent 60%)",
             }}
             aria-hidden
           />
@@ -129,7 +129,7 @@ export function InspectorChatShell({
           "relative z-20 flex shrink-0 items-center gap-3 border-b px-3.5 py-3 sm:px-4",
           fullscreen && "pt-[max(0.75rem,env(safe-area-inset-top,0px))]",
           vivid
-            ? "border-gt-yellow/15 bg-gradient-to-b from-[#1A1608]/95 to-[#121216]/92"
+            ? "border-gt-yellow/15 bg-gradient-to-b from-[#1A1008]/95 to-[#121216]/92"
             : "border-border/70 bg-[#121216]/95 backdrop-blur-md"
         )}
       >
@@ -139,7 +139,7 @@ export function InspectorChatShell({
             priority
             className={cn(
               "border border-gt-border-accent/60",
-              vivid && "chat-avatar-ring shadow-[0_0_20px_rgba(245,196,0,0.25)]"
+              vivid && "chat-avatar-ring shadow-[0_0_20px_rgba(255,120,0,0.25)]"
             )}
           />
           <span

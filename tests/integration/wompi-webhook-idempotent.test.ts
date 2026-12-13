@@ -24,7 +24,7 @@ interface FakeState {
 function createState(): FakeState {
   return {
     orders: [
-      { id: ORDER_ID, reference: REFERENCE, subtotal_cop: 4_950_000, status: "pending_payment" },
+      { id: ORDER_ID, reference: REFERENCE, subtotal_cop: 49_500, status: "pending_payment" },
     ],
     payments: [{ id: PAYMENT_ID, reference: REFERENCE, status: "pending" }],
     paymentEventIds: new Set<string>(),
@@ -75,6 +75,8 @@ function createFakeDb() {
         filters[column] = value;
         return api;
       },
+      order: () => api,
+      limit: () => api,
       insert: (values: Record<string, unknown>) => {
         mode = "insert";
         payload = values;
@@ -134,13 +136,21 @@ vi.mock("@/lib/db/client.server", () => ({
   getDb: () => createFakeDb(),
 }));
 
-function buildEvent(status: string) {
+vi.mock("@/modules/inventory/inventoryMode.server", () => ({
+  isEleventaInventoryMode: () => false,
+}));
+
+vi.mock("@/modules/inventory/SupplierNeeds.server", () => ({
+  openSupplierNeedsForOrder: async () => undefined,
+}));
+
+function buildEvent(status: string, amountInCents = 4_950_000) {
   const data = {
     transaction: {
       id: "01-1532941443-49201",
       reference: REFERENCE,
       status,
-      amount_in_cents: 4_950_000,
+      amount_in_cents: amountInCents,
       customer_email: "buyer@example.com",
     },
   };
@@ -150,7 +160,7 @@ function buildEvent(status: string) {
     "transaction.amount_in_cents",
   ];
   const timestamp = 1_730_291_411;
-  const concatenated = `01-1532941443-49201${status}4950000`;
+  const concatenated = `01-1532941443-49201${status}${amountInCents}`;
   const checksum = createHash("sha256")
     .update(`${concatenated}${timestamp}${EVENTS_SECRET}`, "utf8")
     .digest("hex");
@@ -243,6 +253,14 @@ describe("POST /api/payments/wompi/webhook", () => {
       { status: "pending_payment" },
       { status: "confirmed" },
     ]);
+  });
+
+  it("does not confirm when the paid amount does not match the order", async () => {
+    const res = await postWebhook(buildEvent("APPROVED", 100));
+    expect(res.status).toBe(200);
+    expect((await res.json()).outcome).toBe("amount_mismatch");
+    expect(state.current.orderUpdates).toHaveLength(0);
+    expect(state.current.committedOrders).toHaveLength(0);
   });
 
   it("answers 200 for an unknown reference so Wompi stops retrying", async () => {

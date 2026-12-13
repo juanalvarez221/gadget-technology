@@ -4,7 +4,7 @@ export type AvailabilityTone = "stock" | "supplier" | "out";
 
 export interface ProductAvailability {
   tone: AvailabilityTone;
-  /** Units physically sellable from bodega. */
+  /** Units physically sellable from bodega. Ops-only; never shown as “agotado”. */
   inStock: number;
   supplierOrderable: boolean;
   label: string;
@@ -20,9 +20,20 @@ export function inStockQty(product: Pick<Product, "onHand">): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
-export function canSellProduct(product: Pick<Product, "onHand" | "supplierOrderable">): boolean {
-  return inStockQty(product) > 0 || isSupplierOrderable(product);
+/**
+ * Storefront commerce: the customer can always place the order.
+ * Warehouse shortfall is an internal supplier need, never a public stock-out.
+ */
+export function canSellProduct(
+  product?: Pick<Product, "onHand" | "supplierOrderable">
+): boolean {
+  return product == null || true;
 }
+
+const STOREFRONT_AVAILABILITY = {
+  label: "Disponible",
+  detail: "Envío a todo el país.",
+} as const;
 
 export function getProductAvailability(
   product: Pick<Product, "onHand" | "supplierOrderable">
@@ -35,26 +46,14 @@ export function getProductAvailability(
       tone: "stock",
       inStock,
       supplierOrderable,
-      label: "Disponible",
-      detail: "Envío a todo el país.",
-    };
-  }
-
-  if (supplierOrderable) {
-    return {
-      tone: "supplier",
-      inStock: 0,
-      supplierOrderable: true,
-      label: "Disponible",
-      detail: "Envío a todo el país.",
+      ...STOREFRONT_AVAILABILITY,
     };
   }
 
   return {
-    tone: "out",
+    tone: "supplier",
     inStock: 0,
-    supplierOrderable: false,
-    label: "Agotado",
-    detail: "Sin existencias y sin reposición inmediata.",
+    supplierOrderable,
+    ...STOREFRONT_AVAILABILITY,
   };
 }

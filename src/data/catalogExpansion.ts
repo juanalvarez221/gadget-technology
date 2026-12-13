@@ -9,7 +9,6 @@ type Certainty = "alto" | "medio" | "condicionado";
 type UsageProfile = "gaming" | "office" | "creator" | "business" | "general";
 type Cat =
   | "portatiles"
-  | "reacondicionados"
   | "tablets"
   | "monitores"
   | "componentes"
@@ -45,6 +44,8 @@ function imageForSlug(slug: string): string {
 type Draft = Omit<ExpansionProduct, "image" | "variant" | "forWho" | "notForWho" | "certainty"> & {
   variant?: ExpansionProduct["variant"];
   certainty?: ExpansionProduct["certainty"];
+  forWho?: string[];
+  notForWho?: string[];
 };
 
 function make(draft: Draft): ExpansionProduct {
@@ -53,8 +54,8 @@ function make(draft: Draft): ExpansionProduct {
     image: imageForSlug(draft.slug),
     certainty: draft.certainty ?? "medio",
     variant: draft.variant ?? "standard",
-    forWho: [],
-    notForWho: [],
+    forWho: draft.forWho ?? [],
+    notForWho: draft.notForWho ?? [],
   };
 }
 
@@ -262,6 +263,229 @@ export const catalogExpansion: ExpansionProduct[] = [
     variant: "recommended",
   }),
 
+  // ── Portátiles reacondicionados (condición, no categoría) ─
+  make({
+    slug: "dell-latitude-5420-refurb",
+    name: "Portátil Dell Latitude 5420 (reacondicionado)",
+    brand: "Dell",
+    category: "portatiles",
+    condition: "refurbished",
+    price: 1899900,
+    usageProfile: "business",
+    certainty: "alto",
+    certaintyProfile: "oficina móvil en muy buen estado",
+    verdict:
+      "Equipo de empresa revisado: teclado serio y chasis sólido sin pagar precio de nuevo. No es gaming ni creativo pesado.",
+    forWho: ["Home office con presupuesto", "Quienes priorizan teclado y batería"],
+    notForWho: ["Gaming AAA", "Edición 4K exigente"],
+    specsHighlight: ["Intel Core i5", "16GB RAM", '14" FHD'],
+    filterSpecs: { ramGb: 16, dedicatedGpu: false, screenInches: 14, screenOled: false, screenHz: 60 },
+    variant: "recommended",
+  }),
+  make({
+    slug: "lenovo-thinkpad-t14-refurb",
+    name: "Portátil Lenovo ThinkPad T14 Gen 2 (reacondicionado)",
+    brand: "Lenovo",
+    category: "portatiles",
+    condition: "refurbished",
+    price: 2199900,
+    usageProfile: "business",
+    certainty: "alto",
+    certaintyProfile: "productividad empresarial revisada",
+    verdict:
+      "ThinkPad de 2da en muy buen estado: trackpoint, durabilidad y soporte largo. Ideal si no necesitás GPU dedicada.",
+    forWho: ["Consultores y analistas", "Viajeros frecuentes de trabajo"],
+    notForWho: ["Gaming", "Quienes exigen equipo sellado de fábrica"],
+    specsHighlight: ["AMD Ryzen 5 Pro", "16GB RAM", "512GB SSD"],
+    filterSpecs: { ramGb: 16, dedicatedGpu: false, screenInches: 14, screenOled: false, screenHz: 60 },
+    variant: "anchor",
+  }),
+  make({
+    slug: "hp-elitebook-840-g8-refurb",
+    name: "Portátil HP EliteBook 840 G8 (reacondicionado)",
+    brand: "HP",
+    category: "portatiles",
+    condition: "refurbished",
+    price: 1999900,
+    usageProfile: "office",
+    certainty: "medio",
+    certaintyProfile: "oficina premium a precio de 2da",
+    verdict:
+      "EliteBook revisado: liviano y discreto. Confirmá batería y pantalla en tienda; el resto suele estar impecable.",
+    forWho: ["Oficina formal", "Estudiantes de posgrado"],
+    notForWho: ["Edición de video 4K", "Juegos exigentes"],
+    specsHighlight: ["Intel Core i5", "16GB RAM", '14"'],
+    filterSpecs: { ramGb: 16, dedicatedGpu: false, screenInches: 14, screenOled: false, screenHz: 60 },
+  }),
+
+  // ── Tablets ─────────────────────────────────────────────
+  make({
+    slug: "samsung-galaxy-tab-s9-fe",
+    name: "Tablet Samsung Galaxy Tab S9 FE 10.9\"",
+    brand: "Samsung",
+    category: "tablets",
+    price: 1899900,
+    usageProfile: "general",
+    certainty: "alto",
+    certaintyProfile: "estudio y notas con S Pen",
+    verdict:
+      "Buen equilibrio Android + lápiz para clases y apuntes. Si necesitás teclado real todo el día, mirá un portátil.",
+    forWho: ["Estudiantes que toman notas", "Lectura y multimedia"],
+    notForWho: ["Programación pesada", "Edición de video 4K"],
+    specsHighlight: ['10.9"', "8GB RAM", "S Pen incluido"],
+    filterSpecs: { ramGb: 8, screenInches: 10.9, screenOled: false },
+    variant: "recommended",
+  }),
+  make({
+    slug: "samsung-galaxy-tab-s9",
+    name: "Tablet Samsung Galaxy Tab S9 11\"",
+    brand: "Samsung",
+    category: "tablets",
+    price: 3299900,
+    usageProfile: "creator",
+    certainty: "alto",
+    certaintyProfile: "creación y multitarea AMOLED",
+    verdict:
+      "Panel AMOLED y potencia de sobra para dibujo y DeX. Solo vale si vas a usar el lápiz y apps serias.",
+    forWho: ["Ilustradores digitales", "Quienes usan DeX como escritorio ligero"],
+    notForWho: ["Solo redes y YouTube", "Presupuesto cerrado bajo 2M"],
+    specsHighlight: ["AMOLED 120Hz", "8GB RAM", "S Pen"],
+    filterSpecs: { ramGb: 8, screenInches: 11, screenOled: true, screenHz: 120 },
+    variant: "anchor",
+  }),
+  make({
+    slug: "apple-ipad-10-gen",
+    name: "Apple iPad 10.ª generación 10.9\"",
+    brand: "Apple",
+    category: "tablets",
+    price: 2199900,
+    usageProfile: "general",
+    certainty: "alto",
+    certaintyProfile: "ecosistema Apple uso diario",
+    verdict:
+      "Entrada limpia al iPadOS. Buena para estudio y streaming; el Pencil se compra aparte.",
+    forWho: ["Usuarios iPhone", "Estudio y consumo de contenido"],
+    notForWho: ["Quienes necesitan teclado físico incluido", "Android-only por apps de trabajo"],
+    specsHighlight: ['10.9" Liquid Retina', "64GB", "USB-C"],
+    filterSpecs: { ramGb: 4, screenInches: 10.9, screenOled: false },
+    variant: "recommended",
+  }),
+  make({
+    slug: "apple-ipad-air-m2",
+    name: "Apple iPad Air M2 11\"",
+    brand: "Apple",
+    category: "tablets",
+    price: 3899900,
+    usageProfile: "creator",
+    certainty: "alto",
+    certaintyProfile: "creación ligera y productividad iPadOS",
+    verdict:
+      "Chip M2 sobra para notas, diseño y edición liviana. No reemplaza un MacBook si compilás o editás 4K todo el día.",
+    forWho: ["Diseño y fotos", "Productividad con Magic Keyboard"],
+    notForWho: ["Solo WhatsApp y Netflix", "Builds nativos pesados"],
+    specsHighlight: ["Chip M2", '11"', "USB-C"],
+    filterSpecs: { ramGb: 8, screenInches: 11, screenOled: false },
+    variant: "anchor",
+  }),
+  make({
+    slug: "lenovo-tab-p12",
+    name: "Tablet Lenovo Tab P12 12.7\"",
+    brand: "Lenovo",
+    category: "tablets",
+    price: 1599900,
+    usageProfile: "office",
+    certainty: "alto",
+    certaintyProfile: "lectura y productividad Android grande",
+    verdict:
+      "Pantalla grande sin precio premium. Ideal para PDFs y series; no esperés el ecosistema Apple.",
+    forWho: ["Lectura de documentos", "Multimedia en casa"],
+    notForWho: ["Gaming tablet AAA", "Quienes viven en iCloud"],
+    specsHighlight: ['12.7"', "8GB RAM", "4 speakers"],
+    filterSpecs: { ramGb: 8, screenInches: 12.7, screenOled: false },
+  }),
+  make({
+    slug: "xiaomi-pad-6",
+    name: "Tablet Xiaomi Pad 6 11\"",
+    brand: "Xiaomi",
+    category: "tablets",
+    price: 1299900,
+    usageProfile: "general",
+    certainty: "alto",
+    certaintyProfile: "multimedia y estudio con buen refresco",
+    verdict:
+      "Mucho panel y Hz por el precio. Software chino: validá apps que necesitás antes de comprar.",
+    forWho: ["Presupuesto ajustado", "Streaming y apuntes"],
+    notForWho: ["Soporte marca premium local", "Apps exclusivas iPad"],
+    specsHighlight: ["144Hz", "8GB RAM", '11"'],
+    filterSpecs: { ramGb: 8, screenInches: 11, screenOled: false, screenHz: 144 },
+    variant: "recommended",
+  }),
+  make({
+    slug: "huawei-matepad-11-5",
+    name: "Tablet Huawei MatePad 11.5\"",
+    brand: "Huawei",
+    category: "tablets",
+    price: 1499900,
+    usageProfile: "office",
+    certainty: "condicionado",
+    certaintyProfile: "productividad sin servicios Google",
+    verdict:
+      "Pantalla y lápiz sólidos; el límite es la ausencia de Play Store. Solo si aceptás AppGallery o sideload.",
+    forWho: ["Notas y Office offline", "Quienes ya usan ecosistema Huawei"],
+    notForWho: ["Dependencia fuerte de Google/Play", "Gaming con servicios Google"],
+    specsHighlight: ['11.5"', "8GB RAM", "M-Pencil ready"],
+    filterSpecs: { ramGb: 8, screenInches: 11.5, screenOled: false },
+  }),
+  make({
+    slug: "amazon-fire-max-11",
+    name: "Tablet Amazon Fire Max 11\"",
+    brand: "Amazon",
+    category: "tablets",
+    price: 799900,
+    usageProfile: "general",
+    certainty: "medio",
+    certaintyProfile: "consumo de contenido y lectura",
+    verdict:
+      "Barata para series y Kindle. No la compres como herramienta de estudio seria ni para apps de trabajo.",
+    forWho: ["Solo streaming y lectura", "Tablet secundaria en casa"],
+    notForWho: ["Trabajo con Office serio", "Desarrollo o diseño"],
+    specsHighlight: ['11"', "4GB RAM", "Fire OS"],
+    filterSpecs: { ramGb: 4, screenInches: 11, screenOled: false },
+  }),
+  make({
+    slug: "microsoft-surface-go-4",
+    name: "Microsoft Surface Go 4 10.5\"",
+    brand: "Microsoft",
+    category: "tablets",
+    price: 2799900,
+    usageProfile: "business",
+    certainty: "medio",
+    certaintyProfile: "Windows portátil ultra-compacto",
+    verdict:
+      "Windows real en formato tablet: útil con teclado Type Cover. Sin él, un iPad/Android suele rendir más cómodo.",
+    forWho: ["Apps Win32 imprescindibles", "Firmas y formularios en campo"],
+    notForWho: ["Solo multimedia", "Quienes odian Windows en pantalla chica"],
+    specsHighlight: ["Windows 11", "8GB RAM", '10.5"'],
+    filterSpecs: { ramGb: 8, screenInches: 10.5, screenOled: false },
+  }),
+  make({
+    slug: "samsung-galaxy-tab-a9-plus",
+    name: "Tablet Samsung Galaxy Tab A9+ 11\"",
+    brand: "Samsung",
+    category: "tablets",
+    price: 899900,
+    usageProfile: "general",
+    certainty: "alto",
+    certaintyProfile: "entrada Samsung para estudio básico",
+    verdict:
+      "Entrada honesta: WhatsApp, clases en Zoom y PDFs. No esperés edición ni multitarea pesada.",
+    forWho: ["Primera tablet", "Estudio básico y videollamadas"],
+    notForWho: ["Dibujo profesional", "DeX / productividad avanzada"],
+    specsHighlight: ['11"', "4GB RAM", "Dolby Atmos"],
+    filterSpecs: { ramGb: 4, screenInches: 11, screenOled: false },
+    variant: "recommended",
+  }),
+
   // ── Monitores ───────────────────────────────────────────
   make({
     slug: "samsung-odyssey-g5-27",
@@ -421,6 +645,41 @@ export const catalogExpansion: ExpansionProduct[] = [
     verdict: "Adjustable y serio para oficina. Sobreescritura vs gaming: no compite.",
     specsHighlight: ['24" FHD', "60Hz", "altura ajustable"],
     filterSpecs: { screenInches: 24, resolution: "1080p", refreshHz: 60, screenOled: false },
+  }),
+  make({
+    slug: "dell-u2415-refurb",
+    name: "Monitor Dell UltraSharp U2415 24\" (reacondicionado)",
+    brand: "Dell",
+    category: "monitores",
+    condition: "refurbished",
+    price: 549900,
+    usageProfile: "office",
+    certainty: "alto",
+    certaintyProfile: "oficina IPS revisada",
+    verdict:
+      "IPS de oficina en muy buen estado a precio de 2da. Ideal para Excel y dual setup; no es panel gamer.",
+    forWho: ["Home office económico", "Segundo monitor de productividad"],
+    notForWho: ["Gaming alto refresco", "Edición de color crítica"],
+    specsHighlight: ['24" IPS', "60Hz", "USB hub"],
+    filterSpecs: { screenInches: 24, resolution: "1080p", refreshHz: 60, screenOled: false },
+    variant: "recommended",
+  }),
+  make({
+    slug: "lg-27ul500-refurb",
+    name: "Monitor LG 27UL500 27\" 4K (reacondicionado)",
+    brand: "LG",
+    category: "monitores",
+    condition: "refurbished",
+    price: 899900,
+    usageProfile: "creator",
+    certainty: "medio",
+    certaintyProfile: "4K creativo revisado",
+    verdict:
+      "4K revisado para foto/office si tu GPU lo mueve. Revisá píxeles muertos en tienda antes de cerrar.",
+    forWho: ["Edición fotográfica ligera", "Escritorio con GPU capaz"],
+    notForWho: ["PC sin salida 4K estable", "Competitive 144Hz+"],
+    specsHighlight: ['27" 4K', "60Hz", "HDR10"],
+    filterSpecs: { screenInches: 27, resolution: "4k", refreshHz: 60, screenOled: false },
   }),
 
   // ── Componentes ─────────────────────────────────────────
@@ -1044,5 +1303,38 @@ export const catalogExpansion: ExpansionProduct[] = [
     verdict: "58mm alcanza para negocios chicos. Si necesitás logo grande, preferí 80mm.",
     specsHighlight: ["58mm", "USB", "Compacta"],
     filterSpecs: { paperWidthMm: 58, interfaceType: "usb" },
+  }),
+  make({
+    slug: "xprinter-xp-n160ii",
+    name: "Impresora térmica Xprinter XP-N160II",
+    brand: "Xprinter",
+    category: "impresion",
+    price: 399900,
+    usageProfile: "business",
+    certainty: "medio",
+    certaintyProfile: "POS 80mm con red",
+    verdict:
+      "Buena opción con Ethernet para locales con varias cajas. Confirmá drivers con tu software de facturación.",
+    forWho: ["Comercio con red local", "Cafeterías y retail chico"],
+    notForWho: ["Solo USB sin LAN", "Alto volumen food court"],
+    specsHighlight: ["80mm", "USB + Ethernet", "Auto-cutter"],
+    filterSpecs: { paperWidthMm: 80, interfaceType: "ethernet" },
+    variant: "recommended",
+  }),
+  make({
+    slug: "citizen-ct-s310ii",
+    name: "Impresora térmica Citizen CT-S310II",
+    brand: "Citizen",
+    category: "impresion",
+    price: 949900,
+    usageProfile: "business",
+    certainty: "alto",
+    certaintyProfile: "POS retail duradero",
+    verdict:
+      "Marca seria para mostrador diario. Si tu POS ya lista Citizen, es compra tranquila.",
+    forWho: ["Retail con ticket frecuente", "Integradores POS"],
+    notForWho: ["Presupuesto ultra bajo", "Solo etiquetas de envío"],
+    specsHighlight: ["80mm", "USB/Serial", "Alta velocidad"],
+    filterSpecs: { paperWidthMm: 80, interfaceType: "usb" },
   }),
 ];

@@ -3,6 +3,8 @@ import type { Product, Certainty, UsageProfile } from "@/data/products";
 import type { ProductFilterSpecs } from "@/types/filterSpecs";
 import type { Category } from "@/types/category";
 import { dbQuery, dbQueryOne } from "@/lib/db/pool.server";
+import { belongsInStorefrontCategory } from "@/lib/catalog/productKind";
+import { fillMissingProductImage } from "@/lib/catalog/localPackshot";
 import type {
   CatalogPolicy,
   CatalogRelation,
@@ -14,6 +16,7 @@ type ImageRow = { product_id: string; url: string; is_primary: boolean; sort_ord
 type ProductRow = {
   id: string;
   slug: string;
+  sku: string | null;
   name: string;
   brand: string;
   category: Product["category"];
@@ -28,6 +31,8 @@ type ProductRow = {
   specs_highlight: string[];
   filter_specs: ProductFilterSpecs;
   amount_cop: number;
+  supplier_orderable: boolean | null;
+  on_hand: number | null;
 };
 
 type CategoryRow = {
@@ -60,9 +65,11 @@ type RelationRow = {
  */
 const PRODUCT_SELECT = `
   SELECT
-    p.id, p.slug, p.name, p.brand, p.category, p.condition, p.usage_profile,
+    p.id, p.slug, p.sku, p.name, p.brand, p.category, p.condition, p.usage_profile,
     p.certainty, p.certainty_profile, p.verdict, p.variant, p.for_who,
-    p.not_for_who, p.specs_highlight, p.filter_specs, pr.amount_cop
+    p.not_for_who, p.specs_highlight, p.filter_specs, pr.amount_cop,
+    coalesce(p.supplier_orderable, true) AS supplier_orderable,
+    coalesce(il.on_hand, 0) AS on_hand
   FROM public.products p
   JOIN LATERAL (
     SELECT amount_cop
@@ -71,6 +78,7 @@ const PRODUCT_SELECT = `
     ORDER BY valid_from DESC
     LIMIT 1
   ) pr ON true
+  LEFT JOIN public.inventory_levels il ON il.product_id = p.id
 `;
 
 async function loadImagesByProductId(
@@ -100,14 +108,12 @@ function mapProduct(row: ProductRow, images: ImageRow[]): Product {
   const primary = sorted.find((i) => i.is_primary) ?? sorted[0];
   const gallery = sorted.filter((i) => i.url !== primary?.url).map((i) => i.url);
 
-  return {
+  const mapped = {
     slug: row.slug,
     name: row.name,
     brand: row.brand,
     category: row.category,
-    condition:
-      row.condition ??
-      (row.category === "reacondicionados" ? "refurbished" : "new"),
+    condition: row.condition ?? "new",
     price: row.amount_cop ?? 0,
     usageProfile: row.usage_profile,
     certainty: row.certainty,
@@ -120,7 +126,11 @@ function mapProduct(row: ProductRow, images: ImageRow[]): Product {
     variant: row.variant,
     image: primary?.url ?? "",
     gallery: gallery.length ? gallery : undefined,
+    sku: row.sku,
+    onHand: Number(row.on_hand ?? 0),
+    supplierOrderable: row.supplier_orderable !== false,
   };
+  return fillMissingProductImage(mapped);
 }
 
 export class PostgresCatalogRepository implements CatalogRepository {
@@ -150,7 +160,7 @@ export class PostgresCatalogRepository implements CatalogRepository {
 
   async listByCategory(category: string): Promise<Product[]> {
     const all = await this.listProducts();
-    return all.filter((p) => p.category === category);
+    return all.filter((p) => belongsInStorefrontCategory(p, category));
   }
 
   async getRelations(slug: string): Promise<CatalogRelation[]> {

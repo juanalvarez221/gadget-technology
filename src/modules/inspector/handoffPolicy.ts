@@ -1,6 +1,15 @@
+import {
+  SELL_REFURBISHED,
+  wantsRefurbishedEquipment,
+} from "@/lib/catalog/commercePolicy";
+
 /**
  * Escalation policy for El Inspector → human (WhatsApp).
  * Pure rules: no I/O. Used after deterministic/LLM replies.
+ *
+ * WhatsApp is a last resort: explicit human request, real disputes,
+ * clear frustration that the chat is not helping, or several failed
+ * recommend turns after the catalog was already open.
  */
 
 export type HandoffReason =
@@ -11,7 +20,8 @@ export type HandoffReason =
   | "out_of_scope"
   | "low_confidence"
   | "repeated_miss"
-  | "frustration";
+  | "frustration"
+  | "refurbished_paused";
 
 export interface HandoffDecision {
   escalate: boolean;
@@ -31,11 +41,13 @@ const POLICY_PATTERNS =
 const PAYMENT_PATTERNS =
   /\b(pago\s+fall[oó]|no\s+me\s+cobr|cobro\s+doble|wompi|factura\s+err|pedido\s+perd|no\s+lleg[oó]|tracking|env[ií]o\s+perd)\b/i;
 
+/** User says the chat is not resolving their case. not a normal clarifying reply. */
 const FRUSTRATION_PATTERNS =
-  /\b(no\s+entend[eé]s|no\s+sirve|in[uú]til|est[uú]pido|malo\s+el\s+bot|siempre\s+lo\s+mismo|ya\s+te\s+dije|no\s+me\s+ayud)\b/i;
+  /\b(no\s+entend[eé]s|no\s+sirve\s+(esto|el\s+chat|el\s+bot)|in[uú]til|est[uú]pido|malo\s+el\s+bot|siempre\s+lo\s+mismo|ya\s+te\s+dije|no\s+me\s+est[aá]s\s+ayud|no\s+est[aá]s\s+resolv|mejor\s+hablo\s+con\s+(un|una|el)|pasame\s+con\s+(un|una|el)\s+(asesor|humano|vendedor))\b/i;
 
+/** Truly out of the store. not “trabajo/estudio” as laptop use-cases. */
 const OUT_OF_SCOPE_PATTERNS =
-  /\b(iphone|samsung\s+galaxy\s+s\d|play\s*station|xbox|nintendo|auto|moto|alquiler|empleo|trabajo|curriculum|cita\s+m[eé]dica)\b/i;
+  /\b(iphone|samsung\s+galaxy\s+s\d|play\s*station|xbox|nintendo|auto|moto|alquiler\s+de\s+(auto|moto|apto)|busco\s+empleo|oferta\s+de\s+empleo|hoja\s+de\s+vida|curriculum|cita\s+m[eé]dica)\b/i;
 
 const LABELS: Record<HandoffReason, string> = {
   human_requested: "Pediste hablar con una persona",
@@ -45,8 +57,13 @@ const LABELS: Record<HandoffReason, string> = {
   out_of_scope: "Fuera del catálogo de la tienda",
   low_confidence: "No tengo suficiente certeza con el catálogo",
   repeated_miss: "No logré resolver tu consulta con claridad",
-  frustration: "Prefiero pasarte con el equipo",
+  frustration: "Preferís que te atienda el equipo",
+  refurbished_paused:
+    "Consulta por equipo de segunda / reacondicionado desde la web",
 };
+
+/** Weak recommend turns before offering WhatsApp for “repeated miss”. */
+export const REPEATED_MISS_THRESHOLD = 4;
 
 export function labelForHandoffReason(reason: HandoffReason): string {
   return LABELS[reason];
@@ -78,12 +95,26 @@ export function evaluateHandoff(input: {
   modelEscalate?: boolean;
   /** 0–1 from model when present */
   confidence?: number;
-  /** Consecutive weak turns in this session (caller tracks) */
+  /** Consecutive weak RECOMMEND turns (caller tracks) */
   weakTurnStreak?: number;
+  /** Discovery already opened the catalog for this turn */
+  allowProducts?: boolean;
+  /** How many SKUs were injected into tools (0 = real empty pool) */
+  catalogCandidateCount?: number;
 }): HandoffDecision {
   const text = input.userText.trim();
   const weak = input.weakTurnStreak ?? 0;
   const products = input.productIds?.length ?? 0;
+  const allowProducts = input.allowProducts !== false;
+  const catalogCandidates = input.catalogCandidateCount ?? 0;
+
+  if (!SELL_REFURBISHED && wantsRefurbishedEquipment(text)) {
+    return {
+      escalate: true,
+      reason: "refurbished_paused",
+      label: LABELS.refurbished_paused,
+    };
+  }
 
   if (wantsHumanChannel(text)) {
     return {
@@ -125,7 +156,13 @@ export function evaluateHandoff(input: {
     };
   }
 
-  if (input.modelEscalate && products === 0) {
+  // Model escalate is advisory only when we actually had nothing to show.
+  if (
+    input.modelEscalate &&
+    products === 0 &&
+    allowProducts &&
+    catalogCandidates === 0
+  ) {
     return {
       escalate: true,
       reason: "model_escalate",
@@ -137,6 +174,8 @@ export function evaluateHandoff(input: {
     typeof input.confidence === "number" &&
     input.confidence < 0.35 &&
     products === 0 &&
+    allowProducts &&
+    catalogCandidates === 0 &&
     input.source !== "deterministic"
   ) {
     return {
@@ -146,8 +185,13 @@ export function evaluateHandoff(input: {
     };
   }
 
-  // After several weak turns (no products, fallback/openai vague), escalate.
-  if (weak >= 2 && products === 0) {
+  // Only after several failed recommend turns with an open catalog and no SKUs.
+  if (
+    weak >= REPEATED_MISS_THRESHOLD &&
+    products === 0 &&
+    allowProducts &&
+    catalogCandidates === 0
+  ) {
     return {
       escalate: true,
       reason: "repeated_miss",
@@ -168,14 +212,29 @@ export function isWeakAdvisorTurn(input: {
   productIds?: string[];
   source: string;
   content: string;
+  /** If false (DISCOVER/BUDGET), clarifying questions are not misses. */
+  allowProducts?: boolean;
+  discoveryPhase?: string;
 }): boolean {
+  if (input.allowProducts === false) return false;
+  if (
+    input.discoveryPhase === "discover" ||
+    input.discoveryPhase === "budget"
+  ) {
+    return false;
+  }
+
   const products = input.productIds?.length ?? 0;
   if (products > 0) return false;
   if (input.source === "deterministic") {
-    // Deterministic greets/help aren't "misses"
     const c = input.content.toLowerCase();
-    if (c.includes("hola") || c.includes("puedo ayudarte") || c.includes("orient"))
+    if (
+      c.includes("hola") ||
+      c.includes("puedo ayudarte") ||
+      c.includes("orient")
+    ) {
       return false;
+    }
   }
   return true;
 }

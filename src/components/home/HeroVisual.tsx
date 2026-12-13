@@ -13,7 +13,7 @@ function CornerBracket({ className }: { className?: string }) {
       className={className}
       aria-hidden
     >
-      <path d="M1 7V1h6" stroke="#F5C400" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+      <path d="M1 7V1h6" stroke="#FF7800" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
     </svg>
   );
 }
@@ -30,7 +30,7 @@ export function HeroVisual() {
 
   return (
     <div className="relative w-full" style={{ aspectRatio: "4 / 3" }}>
-      <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[rgba(245,196,0,0.15)] bg-gt-surface/80 backdrop-blur-md">
+      <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[rgba(255,120,0,0.15)] bg-gt-surface/80 backdrop-blur-md">
         {/* Corner brackets */}
         <CornerBracket className="absolute left-2 top-2" />
         <CornerBracket className="absolute right-2 top-2 rotate-90" />
@@ -38,7 +38,7 @@ export function HeroVisual() {
         <CornerBracket className="absolute bottom-2 left-2 -rotate-90" />
 
         {/* Header del panel */}
-        <div className="flex items-center justify-between border-b border-[rgba(245,196,0,0.1)] bg-gt-yellow-glow px-4 py-2.5">
+        <div className="flex items-center justify-between border-b border-[rgba(255,120,0,0.1)] bg-gt-yellow-glow px-4 py-2.5">
           <span className="font-mono text-xs tracking-wide text-gt-yellow">
             GADGET // ANÁLISIS v2.1
           </span>
@@ -61,12 +61,12 @@ export function HeroVisual() {
             className="relative z-10"
           >
             <svg width="180" height="130" viewBox="0 0 180 130" fill="none" aria-hidden>
-              <rect x="34" y="14" width="112" height="74" rx="6" stroke="#F5C400" strokeWidth="2" opacity="0.85" />
-              <rect x="42" y="22" width="96" height="58" rx="2" fill="rgba(245,196,0,0.06)" />
+              <rect x="34" y="14" width="112" height="74" rx="6" stroke="#FF7800" strokeWidth="2" opacity="0.85" />
+              <rect x="42" y="22" width="96" height="58" rx="2" fill="rgba(255,120,0,0.06)" />
               <path d="M28 88h124l10 18H18z" fill="#16161A" stroke="#1E1E24" strokeWidth="1.5" />
               <rect x="78" y="94" width="24" height="4" rx="2" fill="#252530" />
-              <circle cx="90" cy="51" r="12" stroke="#F5C400" strokeWidth="1.5" opacity="0.5" />
-              <circle cx="90" cy="51" r="4" fill="#F5C400" className="pulse-soft" />
+              <circle cx="90" cy="51" r="12" stroke="#FF7800" strokeWidth="1.5" opacity="0.5" />
+              <circle cx="90" cy="51" r="4" fill="#FF7800" className="pulse-soft" />
             </svg>
           </motion.div>
 
@@ -74,7 +74,7 @@ export function HeroVisual() {
           {!reduceMotion && (
             <motion.div
               className="pointer-events-none absolute left-0 right-0 h-0.5"
-              style={{ background: "rgba(245,196,0,0.4)", boxShadow: "0 0 10px rgba(245,196,0,0.5)" }}
+              style={{ background: "rgba(255,120,0,0.4)", boxShadow: "0 0 10px rgba(255,120,0,0.5)" }}
               initial={{ top: "0%" }}
               animate={{ top: ["0%", "100%"] }}
               transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
@@ -90,8 +90,8 @@ export function HeroVisual() {
               transition={{ delay: b.delay, duration: 0.4 }}
               className={`absolute z-20 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${b.pos} ${
                 b.accent
-                  ? "border-[rgba(245,196,0,0.4)] bg-gt-yellow-glow"
-                  : "border-[rgba(245,196,0,0.25)] bg-gt-surface/95"
+                  ? "border-[rgba(255,120,0,0.4)] bg-gt-yellow-glow"
+                  : "border-[rgba(255,120,0,0.25)] bg-gt-surface/95"
               }`}
             >
               <b.icon className="h-3.5 w-3.5 text-gt-yellow" />

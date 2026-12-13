@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Product } from "@/data/products";
 import type { Category } from "@/types/category";
+import { resolveStorefrontCategories } from "@/lib/catalog/storefrontCategories";
 
 export interface CatalogData {
   products: Product[];
@@ -22,7 +23,11 @@ export function CatalogProvider({
   children,
 }: CatalogData & { children: ReactNode }) {
   const value = useMemo(
-    () => ({ products, categories }),
+    () => ({
+      products,
+      // Empty prod DB must still expose full taxonomy (mosaic, nav, tabs).
+      categories: resolveStorefrontCategories(categories),
+    }),
     [products, categories]
   );
   return (

@@ -1,9 +1,9 @@
-import type { InspectorChatTurn } from "@/modules/inspector/schemas";
 import { detectCategoryHint } from "@/modules/inspector/discovery";
+import { resolveLockedCategory } from "@/modules/inspector/conversationSlots";
 
 /**
  * Lightweight profile inferred from the visitor's own words.
- * Used to personalize recommendations — never invents facts that weren't said.
+ * Used to personalize recommendations. never invents facts that weren't said.
  */
 
 export interface ClientPersona {
@@ -99,6 +99,8 @@ const OCCUPATION_PATTERNS: Array<{ label: string; needles: string[] }> = [
     label: "desarrollo de software",
     needles: [
       "programar",
+      "programacion",
+      "programación",
       "programador",
       "desarrollador",
       "desarrollo",
@@ -235,7 +237,7 @@ export function inferClientPersona(conversationBlob: string): ClientPersona {
   return {
     displayName: extractDisplayName(blob),
     occupation: extractOccupation(blob),
-    categorySlug: detectCategoryHint(blob),
+    categorySlug: resolveLockedCategory(blob) ?? detectCategoryHint(blob),
     useCase: extractUseCase(blob),
   };
 }

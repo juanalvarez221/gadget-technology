@@ -14,7 +14,7 @@ export interface SecurityHeader {
 
 export interface SecurityHeaderOptions {
   isProduction: boolean;
-  /** Extra origins the browser may call (Supabase, Upstash, analytics). */
+  /** Extra origins the browser may call (Upstash, analytics, payment widgets). */
   connectSrc?: string[];
   /** Optional endpoint for CSP violation reports. */
   reportUri?: string;

@@ -60,13 +60,13 @@ export function CatalogNavMenu() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className="z-50 w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-gt-border-accent bg-gt-surface/95 shadow-[0_24px_64px_rgba(0,0,0,0.55),0_0_0_1px_rgba(245,196,0,0.08)] backdrop-blur-xl"
+                className="z-50 w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-gt-border-accent bg-gt-surface/95 shadow-[0_24px_64px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,120,0,0.08)] backdrop-blur-xl"
               >
                 <div className="border-b border-gt-border px-3 py-2.5">
                   <Link
                     href="/catalog"
                     onClick={() => setOpen(false)}
-                    className="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-[background-color,box-shadow] duration-200 hover:bg-gt-yellow-glow hover:shadow-[inset_0_0_0_1px_rgba(245,196,0,0.12)]"
+                    className="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-[background-color,box-shadow] duration-200 hover:bg-gt-yellow-glow hover:shadow-[inset_0_0_0_1px_rgba(255,120,0,0.12)]"
                   >
                     <div className="flex items-center gap-3">
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-gt-border-accent bg-gt-yellow-glow text-gt-yellow">
@@ -95,7 +95,7 @@ export function CatalogNavMenu() {
                             "group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 outline-none transition-[background-color,border-color,box-shadow,transform] duration-200",
                             "focus-visible:ring-2 focus-visible:ring-gt-yellow/40 active:scale-[0.99]",
                             active
-                              ? "border-gt-border-accent bg-gt-yellow-glow shadow-[inset_0_0_0_1px_rgba(245,196,0,0.14)]"
+                              ? "border-gt-border-accent bg-gt-yellow-glow shadow-[inset_0_0_0_1px_rgba(255,120,0,0.14)]"
                               : "border-transparent hover:border-gt-border-accent hover:bg-gt-surface-elevated hover:shadow-[0_8px_24px_rgba(0,0,0,0.22)]"
                           )}
                         >
@@ -103,7 +103,7 @@ export function CatalogNavMenu() {
                             className={cn(
                               "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-gt-bg text-gt-yellow transition-[border-color,background-color,box-shadow] duration-200",
                               active
-                                ? "border-gt-border-accent bg-gt-yellow-glow shadow-[0_0_16px_rgba(245,196,0,0.12)]"
+                                ? "border-gt-border-accent bg-gt-yellow-glow shadow-[0_0_16px_rgba(255,120,0,0.12)]"
                                 : "border-gt-border group-hover:border-gt-border-accent group-hover:bg-gt-yellow-glow"
                             )}
                           >

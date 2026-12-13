@@ -17,6 +17,14 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 export const WOMPI_CHECKOUT_URL = "https://checkout.wompi.co/p/";
 export const WOMPI_CURRENCY = "COP";
+export const ORDER_REFERENCE_PATTERN = /^GT-[0-9A-Z]+-[0-9A-F]{8}$/;
+export const WOMPI_TRANSACTION_ID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
+
+/** ISO-8601 UTC for Checkout Web `expiration-time` (must enter the integrity hash). */
+export function wompiExpirationIso(minutes: number, now = new Date()): string {
+  const safeMinutes = Number.isFinite(minutes) && minutes > 0 ? minutes : 30;
+  return new Date(now.getTime() + safeMinutes * 60_000).toISOString();
+}
 
 export interface WompiIntegrityInput {
   reference: string;
@@ -94,8 +102,7 @@ export function resolveEventProperty(
 }
 
 /**
- * Recomputes the event checksum. `properties` is read from the event body —
- * Wompi may change it over time, so it must never be hardcoded.
+ * Recomputes the event checksum. `properties` is read from the event body. * Wompi may change it over time, so it must never be hardcoded.
  */
 export function computeWompiEventChecksum(
   event: Pick<WompiEventBody, "data" | "signature" | "timestamp">,
@@ -167,28 +174,82 @@ export interface WompiCheckoutParams {
   signature: string;
   redirectUrl?: string;
   customerEmail?: string;
+  customerFullName?: string;
+  customerPhone?: string;
+  customerPhonePrefix?: string;
+  customerLegalId?: string;
+  shippingAddress?: string;
+  shippingAddress2?: string;
+  shippingCountry?: string;
+  shippingCity?: string;
+  shippingRegion?: string;
+  shippingPhone?: string;
   expirationTime?: string;
+}
+
+/** Hidden inputs for Wompi Checkout Web (`GET https://checkout.wompi.co/p/`). */
+export type WompiCheckoutFields = Record<string, string>;
+
+export function buildWompiCheckoutFields(
+  params: WompiCheckoutParams
+): WompiCheckoutFields | null {
+  if (!params.publicKey) return null;
+
+  const fields: WompiCheckoutFields = {
+    "public-key": params.publicKey,
+    currency: params.currency,
+    "amount-in-cents": String(params.amountInCents),
+    reference: params.reference,
+    "signature:integrity": params.signature,
+  };
+
+  if (params.redirectUrl) fields["redirect-url"] = params.redirectUrl;
+  if (params.expirationTime) fields["expiration-time"] = params.expirationTime;
+  if (params.customerEmail) fields["customer-data:email"] = params.customerEmail;
+  if (params.customerFullName) {
+    fields["customer-data:full-name"] = params.customerFullName;
+  }
+  if (params.customerPhone) {
+    fields["customer-data:phone-number"] = params.customerPhone;
+  }
+  if (params.customerPhonePrefix) {
+    fields["customer-data:phone-number-prefix"] = params.customerPhonePrefix;
+  }
+  if (params.customerLegalId) {
+    fields["customer-data:legal-id"] = params.customerLegalId;
+    fields["customer-data:legal-id-type"] = "CC";
+  }
+  if (params.shippingAddress) {
+    fields["shipping-address:address-line-1"] = params.shippingAddress;
+  }
+  if (params.shippingAddress2) {
+    fields["shipping-address:address-line-2"] = params.shippingAddress2;
+  }
+  if (params.shippingCountry) {
+    fields["shipping-address:country"] = params.shippingCountry;
+  }
+  if (params.shippingCity) fields["shipping-address:city"] = params.shippingCity;
+  if (params.shippingRegion) {
+    fields["shipping-address:region"] = params.shippingRegion;
+  }
+  if (params.shippingPhone) {
+    fields["shipping-address:phone-number"] = params.shippingPhone;
+  }
+
+  return fields;
 }
 
 /**
  * Builds the signed Checkout Web URL. Returns `null` when the public key is
- * missing so callers can fall back to the WhatsApp path.
+ * missing.
  */
 export function buildWompiCheckoutUrl(params: WompiCheckoutParams): string | null {
-  if (!params.publicKey) return null;
+  const fields = buildWompiCheckoutFields(params);
+  if (!fields) return null;
 
   const url = new URL(WOMPI_CHECKOUT_URL);
-  url.searchParams.set("public-key", params.publicKey);
-  url.searchParams.set("currency", params.currency);
-  url.searchParams.set("amount-in-cents", String(params.amountInCents));
-  url.searchParams.set("reference", params.reference);
-  url.searchParams.set("signature:integrity", params.signature);
-  if (params.redirectUrl) url.searchParams.set("redirect-url", params.redirectUrl);
-  if (params.customerEmail) {
-    url.searchParams.set("customer-data:email", params.customerEmail);
-  }
-  if (params.expirationTime) {
-    url.searchParams.set("expiration-time", params.expirationTime);
+  for (const [name, value] of Object.entries(fields)) {
+    url.searchParams.set(name, value);
   }
   return url.toString();
 }
@@ -199,4 +260,71 @@ export function copToCents(amountCop: number): number {
     throw new Error("amountCop must be a non-negative integer");
   }
   return amountCop * 100;
+}
+
+export interface WompiProviderTransaction {
+  id: string;
+  reference: string;
+  status: string;
+  amountInCents: number;
+}
+
+export function wompiTransactionsApiBase(publicKey: string): string {
+  return publicKey.startsWith("pub_prod_")
+    ? "https://production.wompi.co"
+    : "https://sandbox.wompi.co";
+}
+
+/**
+ * Read-only lookup of a transaction in Wompi. Used after redirect so the
+ * storefront can confirm without waiting solely on the webhook.
+ */
+export async function fetchWompiTransaction(options: {
+  transactionId: string;
+  privateKey: string;
+  publicKey: string;
+}): Promise<WompiProviderTransaction | null> {
+  if (!WOMPI_TRANSACTION_ID_PATTERN.test(options.transactionId)) return null;
+  if (!options.privateKey || !options.publicKey) return null;
+
+  const url = `${wompiTransactionsApiBase(options.publicKey)}/v1/transactions/${encodeURIComponent(options.transactionId)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${options.privateKey}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      data?: {
+        id?: unknown;
+        reference?: unknown;
+        status?: unknown;
+        amount_in_cents?: unknown;
+      };
+    };
+    const data = body.data;
+    if (!data) return null;
+    if (typeof data.id !== "string" || !data.id) return null;
+    if (typeof data.reference !== "string" || !data.reference) return null;
+    if (typeof data.status !== "string" || !data.status) return null;
+    const amount = Number(data.amount_in_cents);
+    if (!Number.isFinite(amount)) return null;
+    return {
+      id: data.id,
+      reference: data.reference,
+      status: data.status,
+      amountInCents: Math.trunc(amount),
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }

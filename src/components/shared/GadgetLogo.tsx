@@ -17,7 +17,7 @@ export function GadgetLogo({ className, size = "md", priority = false }: GadgetL
     <Image
       src="/gadget-logo.png"
       alt="Gadget Technology"
-      width={1024}
+      width={959}
       height={1024}
       priority={priority}
       loading={priority ? "eager" : undefined}

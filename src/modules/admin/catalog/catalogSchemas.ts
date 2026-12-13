@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCopInput } from "@/lib/formatMoney";
 
 /**
  * Validation for the admin catalog write surface (categories + products).
@@ -76,23 +77,74 @@ export const PRODUCT_VARIANTS = ["standard", "recommended", "anchor"] as const;
 export const createProductSchema = z.object({
   name: z.string().trim().min(2, "El nombre es obligatorio.").max(200),
   slug: optionalText(200),
+  sku: z
+    .string()
+    .trim()
+    .max(80, "SKU máximo 80 caracteres.")
+    .optional()
+    .or(z.literal("")),
   brand: z.string().trim().min(1, "La marca es obligatoria.").max(120),
   category: slugField,
-  priceCop: z.coerce
-    .number()
-    .int("El precio debe ser un entero en COP.")
-    .min(0, "El precio no puede ser negativo.")
-    .max(1_000_000_000),
+  priceCop: z
+    .union([z.string(), z.number()])
+    .transform((raw) => parseCopInput(String(raw)))
+    .refine(
+      (n): n is number =>
+        n !== null && Number.isInteger(n) && n >= 0 && n <= 1_000_000_000,
+      "El precio de venta debe ser un entero en COP (ej. 274230)."
+    ),
+  costCop: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((raw) => {
+      if (raw === undefined || String(raw).trim() === "") return null;
+      return parseCopInput(String(raw));
+    })
+    .refine(
+      (n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 1_000_000_000),
+      "El costo de compra debe ser un entero en COP (ej. 198500)."
+    ),
+  supplierOrderable: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true"),
   condition: z.enum(PRODUCT_CONDITIONS),
   usageProfile: z.enum(PRODUCT_USAGE_PROFILES),
   certainty: z.enum(PRODUCT_CERTAINTY),
   certaintyProfile: optionalText(2000),
   verdict: optionalText(2000),
   variant: z.enum(PRODUCT_VARIANTS),
-  image: z.string().trim().min(1, "La imagen es obligatoria.").max(2000),
+  image: z.string().trim().min(1, "Pegá o subí una foto del producto.").max(2000),
   specsHighlight: optionalText(2000),
   forWho: optionalText(2000),
   notForWho: optionalText(2000),
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
+
+export const updateProductSchema = createProductSchema.extend({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(200)
+    .regex(SLUG_PATTERN, "Usá minúsculas, números y guiones."),
+});
+
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+export const deleteCategorySchema = z.object({
+  slug: slugField,
+});
+
+export type DeleteCategoryInput = z.infer<typeof deleteCategorySchema>;
+
+export const archiveProductSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(200)
+    .regex(SLUG_PATTERN, "Usá minúsculas, números y guiones."),
+});
+
+export type ArchiveProductInput = z.infer<typeof archiveProductSchema>;

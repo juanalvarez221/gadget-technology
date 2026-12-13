@@ -8,11 +8,12 @@ import { useGSAP } from "@gsap/react";
 import type { Product } from "@/types/product";
 import { getCategoryName } from "@/lib/categoryUtils";
 import { getCatalogHref } from "@/lib/catalogRoutes";
+import { storefrontCategoryForProduct } from "@/lib/catalog/productKind";
 import { formatMoney } from "@/lib/formatMoney";
 import { cn } from "@/lib/cn";
 import { useCart } from "@/hooks/useCart";
 import { notifyAddedToCart } from "@/lib/cartToast";
-import { trackAnalyticsEvents } from "@/lib/analytics/client";
+import { getProductAvailability } from "@/lib/inventoryAvailability";
 
 gsap.registerPlugin(useGSAP);
 
@@ -23,6 +24,9 @@ interface ProductSummaryProps {
 export function ProductSummary({ product }: ProductSummaryProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { add } = useCart();
+  const availability = getProductAvailability(product);
+  const storefrontCategory = storefrontCategoryForProduct(product);
+  const storefrontCategoryName = getCategoryName(storefrontCategory);
 
   useGSAP(
     () => {
@@ -80,10 +84,10 @@ export function ProductSummary({ product }: ProductSummaryProps) {
             /
           </span>
           <Link
-            href={getCatalogHref(product.category)}
+            href={getCatalogHref(storefrontCategory)}
             className="inline-flex min-h-9 items-center transition-colors hover:text-gt-yellow"
           >
-            {getCategoryName(product.category)}
+            {storefrontCategoryName}
           </Link>
         </nav>
 
@@ -93,7 +97,7 @@ export function ProductSummary({ product }: ProductSummaryProps) {
         >
           {product.brand}
           <span className="mx-2 text-gt-text-muted/40">·</span>
-          {getCategoryName(product.category)}
+          {storefrontCategoryName}
           {product.condition === "refurbished" ? (
             <>
               <span className="mx-2 text-gt-text-muted/40">·</span>
@@ -116,8 +120,13 @@ export function ProductSummary({ product }: ProductSummaryProps) {
           {formatMoney(product.price)}
         </p>
 
-        <p data-pdp-el className="mt-2 type-kicker text-gt-success">
-          En stock · listo para envío
+        <p
+          data-pdp-el
+          className="mt-2 type-kicker text-gt-success"
+        >
+          {availability.label}
+          <span className="mx-2 text-gt-text-muted/40">·</span>
+          {availability.detail}
         </p>
 
         {product.specsHighlight.length > 0 && (
@@ -150,14 +159,11 @@ export function ProductSummary({ product }: ProductSummaryProps) {
             onClick={() => {
               add(product.slug);
               notifyAddedToCart(product.name);
-              trackAnalyticsEvents([
-                { kind: "add_to_cart", product_slug: product.slug, quantity: 1 },
-              ]);
             }}
             className={cn(
               "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-gt-yellow px-6 text-sm font-bold tracking-tight text-gt-bg",
               "transition-[transform,background-color,box-shadow] duration-200 ease-out touch-manipulation",
-              "hover:bg-gt-yellow-hover hover:shadow-[0_0_28px_rgba(245,196,0,0.35)] active:scale-[0.98]",
+              "hover:bg-gt-yellow-hover hover:shadow-[0_0_28px_rgba(255,120,0,0.35)] active:scale-[0.98]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gt-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gt-bg"
             )}
           >

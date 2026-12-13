@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="font-mono text-sm text-gt-text-muted">404</p>
       <h1 className="mt-2 text-2xl font-bold">Caso sin resolver</h1>
       <p className="mt-2 max-w-md text-muted">
-        Este enlace no corresponde a ningún producto del catálogo.
+        Esta página no existe en Gadget Technology. Revisá el enlace o buscá en el catálogo.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button asChild>

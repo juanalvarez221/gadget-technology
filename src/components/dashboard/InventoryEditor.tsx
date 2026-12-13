@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/cn";
+import { OpsDataTable, type OpsColumn } from "@/components/dashboard/ops";
 import type { InventoryRow } from "@/lib/dashboard/queries.server";
-import {
-  INITIAL_INVENTORY_ACTION_STATE,
-  setInventoryOnHandAction,
-  type InventoryActionState,
-} from "@/modules/admin/inventory/inventoryActions.server";
+import { setInventoryOnHandAction } from "@/modules/admin/inventory/inventoryActions.server";
+import { INITIAL_INVENTORY_ACTION_STATE } from "@/modules/admin/inventory/inventoryActionState";
 
 interface InventoryEditorProps {
   rows: readonly InventoryRow[];
@@ -24,23 +24,6 @@ function formatDate(value: string | null): string {
   }).format(new Date(value));
 }
 
-function StatusBanner({ state }: { state: InventoryActionState }) {
-  if (state.status === "idle" || !state.message) return null;
-  return (
-    <p
-      role="status"
-      className={cn(
-        "rounded-lg border px-3 py-2 text-sm",
-        state.status === "success"
-          ? "border-border bg-muted/50 text-foreground"
-          : "border-destructive/40 bg-destructive/10 text-destructive"
-      )}
-    >
-      {state.message}
-    </p>
-  );
-}
-
 export function InventoryEditor({
   rows,
   emphasizeLow = false,
@@ -51,87 +34,134 @@ export function InventoryEditor({
     setInventoryOnHandAction,
     INITIAL_INVENTORY_ACTION_STATE
   );
+  const toastedKey = useRef<string | null>(null);
+  const justUpdatedId =
+    rowState.status === "success" ? (rowState.slug ?? null) : null;
 
-  if (rows.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
-        Sin productos en esta vista.
-      </p>
-    );
+  useEffect(() => {
+    if (rowState.status === "idle") return;
+    const key = `${rowState.status}:${rowState.message}:${rowState.slug ?? ""}`;
+    if (toastedKey.current === key) return;
+    toastedKey.current = key;
+    if (rowState.status === "success") {
+      toast.success(rowState.message ?? "Stock actualizado");
+    } else if (rowState.status === "error" && rowState.message) {
+      toast.error(rowState.message);
+    }
+  }, [rowState]);
+
+  const columns: OpsColumn<InventoryRow>[] = [
+    {
+      key: "name",
+      header: "Producto",
+      render: (row) => (
+        <div>
+          <div className="font-medium">{row.name}</div>
+          <div className="ops-mono text-xs text-[var(--ops-text-tertiary)]">
+            {row.slug}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "category",
+      header: "Categoría",
+      render: (row) => (
+        <span className="capitalize text-[var(--ops-text-secondary)]">
+          {row.category}
+        </span>
+      ),
+    },
+    {
+      key: "onHand",
+      header: "Bodega",
+      align: "right",
+      className: "ops-mono",
+      render: (row) => row.onHand,
+    },
+    {
+      key: "reserved",
+      header: "Reservado",
+      align: "right",
+      className: "ops-mono text-[var(--ops-text-secondary)]",
+      render: (row) => row.reserved,
+    },
+    {
+      key: "available",
+      header: "Disponible",
+      align: "right",
+      className: "ops-mono",
+      render: (row) => {
+        const isLow = row.available <= threshold;
+        return (
+          <span
+            className={cn(
+              "font-medium",
+              (emphasizeLow || isLow) && "text-[var(--ops-danger)]"
+            )}
+          >
+            {row.available}
+          </span>
+        );
+      },
+    },
+    {
+      key: "updated",
+      header: "Actualizado",
+      render: (row) => (
+        <span className="text-[var(--ops-text-secondary)]">
+          {formatDate(row.updatedAt)}
+        </span>
+      ),
+    },
+  ];
+
+  if (canWrite) {
+    columns.push({
+      key: "adjust",
+      header: "Ajuste",
+      width: "160px",
+      render: (row) => (
+        <form action={rowAction} className="inline-flex items-center gap-1.5">
+          <input type="hidden" name="slug" value={row.slug} />
+          <input
+            name="onHand"
+            type="number"
+            min={row.reserved}
+            max={1_000_000}
+            step={1}
+            defaultValue={row.onHand}
+            required
+            disabled={rowPending}
+            aria-label={`Stock en bodega de ${row.name}`}
+            className="ops-mono h-8 w-20 rounded-[var(--ops-radius-sm)] border border-[var(--ops-border)] bg-[var(--gt-bg)] px-2 text-right text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ops-accent-ring)]"
+          />
+          <button
+            type="submit"
+            disabled={rowPending}
+            aria-label={`Guardar stock de ${row.name}`}
+            className="inline-flex size-8 items-center justify-center rounded-[var(--ops-radius-sm)] border border-[var(--ops-border)] text-[var(--ops-text-secondary)] transition-colors hover:border-[var(--ops-accent)] hover:text-[var(--ops-accent)] disabled:opacity-50"
+          >
+            <Check className="size-3.5" />
+          </button>
+        </form>
+      ),
+    });
   }
 
   return (
-    <div className="space-y-4">
-      <StatusBanner state={rowState} />
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-muted">
-              <th className="pb-3 pr-4 font-medium">Producto</th>
-              <th className="pb-3 pr-4 font-medium">Categoría</th>
-              <th className="pb-3 pr-4 text-right font-medium">En bodega</th>
-              <th className="pb-3 pr-4 text-right font-medium">Reservado</th>
-              <th className="pb-3 pr-4 text-right font-medium">Disponible</th>
-              <th className="pb-3 pr-4 font-medium">Actualizado</th>
-              {canWrite && <th className="pb-3 font-medium">Ajuste</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const isLow = row.available <= threshold;
-              return (
-                <tr key={row.slug} className="border-b border-border last:border-0">
-                  <td className="py-3 pr-4">
-                    <div className="font-medium">{row.name}</div>
-                    <div className="text-xs text-muted">{row.slug}</div>
-                  </td>
-                  <td className="py-3 pr-4 capitalize text-muted">{row.category}</td>
-                  <td className="py-3 pr-4 text-right tabular-nums">{row.onHand}</td>
-                  <td className="py-3 pr-4 text-right tabular-nums text-muted">
-                    {row.reserved}
-                  </td>
-                  <td
-                    className={cn(
-                      "py-3 pr-4 text-right font-medium tabular-nums",
-                      (emphasizeLow || isLow) && "text-destructive"
-                    )}
-                  >
-                    {row.available}
-                  </td>
-                  <td className="py-3 pr-4 text-muted">{formatDate(row.updatedAt)}</td>
-                  {canWrite && (
-                    <td className="py-3">
-                      <form action={rowAction} className="flex items-center gap-2">
-                        <input type="hidden" name="slug" value={row.slug} />
-                        <input
-                          name="onHand"
-                          type="number"
-                          min={row.reserved}
-                          max={1_000_000}
-                          step={1}
-                          defaultValue={row.onHand}
-                          required
-                          disabled={rowPending}
-                          aria-label={`Stock en bodega de ${row.name}`}
-                          className="w-24 rounded-md border border-border bg-background px-2 py-1.5 text-right tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        />
-                        <button
-                          type="submit"
-                          disabled={rowPending}
-                          className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted/40 disabled:opacity-60"
-                        >
-                          Guardar
-                        </button>
-                      </form>
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <OpsDataTable
+      columns={columns}
+      data={[...rows]}
+      getRowId={(row) => row.slug}
+      searchable
+      searchPlaceholder="Buscar producto o SKU…"
+      stickyFirstColumn
+      justUpdatedId={justUpdatedId}
+      emptyState={{
+        title: "Sin productos",
+        description: "No hay filas en esta vista.",
+      }}
+    />
   );
 }

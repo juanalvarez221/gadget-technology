@@ -20,19 +20,15 @@ type WhatsAppContext =
       reasonLabel: string;
       summary: string;
       productNames?: string[];
-    }
-  | {
-      type: "pc-build";
-      scenario: string;
-      productNames: string[];
-      total: number;
+      /** Motivo tipado del handoff (cambia el prefijo del mensaje). */
+      reason?: string;
     }
   | {
       type: "cart";
       items?: { name: string; qty: number; price: number }[];
       order?: {
         id: string;
-        payment: "cod" | "wompi";
+        payment: "cod" | "wompi" | "manual";
         firstName: string;
         lastName: string;
         dial: string;
@@ -78,6 +74,18 @@ export function buildWhatsAppUrl(context: WhatsAppContext): string {
       const products = context.productNames?.length
         ? `\nProductos vistos: ${context.productNames.slice(0, 5).join(", ")}.`
         : "";
+      if (context.reason === "refurbished_paused") {
+        message = [
+          "Hola, vengo desde la web buscando un equipo de segunda / reacondicionado.",
+          "El Inspector me pasó con ustedes porque de momento esa línea no está en el catálogo online.",
+          "",
+          `Detalle: ${context.summary.slice(0, 500)}`,
+          products,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        break;
+      }
       message = [
         "Hola, el Inspector de la web me pasó con ustedes.",
         `Motivo: ${context.reasonLabel}.`,
@@ -87,11 +95,6 @@ export function buildWhatsAppUrl(context: WhatsAppContext): string {
       ]
         .filter(Boolean)
         .join("\n");
-      break;
-    }
-    case "pc-build": {
-      const list = context.productNames.map((n) => `• ${n}`).join("\n");
-      message = `Hola, armé un kit en el constructor de la web (${context.scenario}).\n${list}\n\nSubtotal componentes: ${formatCOP(context.total)}.\nNecesito CPU + gabinete + cooler. ¿Me arman la cotización completa?`;
       break;
     }
     case "cart":
@@ -105,10 +108,15 @@ export function buildWhatsAppUrl(context: WhatsAppContext): string {
         const total = context.items.reduce((s, i) => s + i.price * i.qty, 0);
         const o = context.order;
         if (o) {
-          const pay = o.payment === "cod" ? "Contraentrega" : "Wompi";
+          const pay =
+            o.payment === "cod"
+              ? "Contraentrega"
+              : o.payment === "manual"
+                ? "Transferencia bancaria"
+                : "Wompi";
           const addr = [o.address, o.address2].filter(Boolean).join(", ");
           message = [
-            `Pedido ${o.id} — ${pay}`,
+            `Pedido ${o.id}. ${pay}`,
             list,
             `Total: ${formatCOP(total)}`,
             "",

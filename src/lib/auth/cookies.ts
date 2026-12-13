@@ -2,8 +2,8 @@
  * Session cookie names and attributes.
  *
  * Pure module (no `server-only`) so `proxy.ts` can read the same names the
- * server session layer writes. The value is an opaque random token — never a
- * JWT — and is never exposed to client JavaScript (HttpOnly).
+ * server session layer writes. The value is an opaque random token, never a
+ * JWT, and is never exposed to client JavaScript (HttpOnly).
  */
 
 export const SESSION_COOKIE = "gt_session";

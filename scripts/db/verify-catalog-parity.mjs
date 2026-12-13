@@ -110,7 +110,6 @@ async function main() {
 
   const categories = new Set([
     "portatiles",
-    "reacondicionados",
     "tablets",
     "monitores",
     "componentes",

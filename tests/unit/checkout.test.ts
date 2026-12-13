@@ -22,12 +22,16 @@ describe("checkout validation", () => {
     expect(Object.keys(validateDelivery(EMPTY_CHECKOUT)).length).toBeGreaterThan(0);
     const okContact = validateContact({
       ...EMPTY_CHECKOUT,
+      document: "1234567890",
       firstName: "Ana",
       lastName: "Pérez",
       phone: "3001234567",
       email: "ana@example.com",
     });
     expect(okContact).toEqual({});
+    expect(validateContact({ ...EMPTY_CHECKOUT, firstName: "Ana" }).document).toBe(
+      "Cédula inválida"
+    );
   });
 
   it("computes cart subtotal as integer COP", () => {

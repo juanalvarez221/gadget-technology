@@ -142,7 +142,7 @@ export function CapabilityChatDemo({ capability, embedded = false }: CapabilityC
               aria-hidden
             />
             <span
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gt-yellow text-gt-bg shadow-[0_0_16px_rgba(245,196,0,0.25)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gt-yellow text-gt-bg shadow-[0_0_16px_rgba(255,120,0,0.25)]"
               aria-hidden
             >
               <Send className="h-4 w-4" />
@@ -193,8 +193,13 @@ export function CapabilityChatDemo({ capability, embedded = false }: CapabilityC
               )}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {suggestedProducts.map((p) => (
-                <ProductSuggestionCard key={p.slug} product={p} compact />
+              {suggestedProducts.map((p, index) => (
+                <ProductSuggestionCard
+                  key={p.slug}
+                  product={p}
+                  featured={index === 0}
+                  alternative={suggestedProducts.length > 1 && index > 0}
+                />
               ))}
             </div>
           </div>

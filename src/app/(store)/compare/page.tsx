@@ -17,13 +17,10 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 function CompareContent() {
   const searchParams = useSearchParams();
   const catalog = useCatalogProducts();
-  const initial =
-    searchParams.get("products")?.split(",").filter(Boolean) ?? [
-      "logitech-c920s-pro",
-      "logitech-brio-4k",
-    ];
+  const requested =
+    searchParams.get("products")?.split(",").filter(Boolean) ?? [];
 
-  const [selected, setSelected] = useState<string[]>(initial);
+  const [selected, setSelected] = useState<string[]>(requested);
 
   const compareProducts = useMemo(
     () =>
@@ -38,7 +35,7 @@ function CompareContent() {
       <SectionHeader
         badge="Investigación de compra"
         title="Compara antes de decidir."
-        description="Compara precio, uso recomendado, ventajas y consideraciones. Gadget te ayuda a entender cuál encaja contigo — no solo cuál cuesta menos."
+        description="Compara precio, uso recomendado, ventajas y consideraciones. Gadget te ayuda a entender cuál encaja contigo. No solo cuál cuesta menos."
       />
       <div className="mb-8">
         <h3 className="mb-1 text-sm font-semibold">Elige los productos a comparar</h3>
@@ -58,13 +55,13 @@ function CompareContent() {
           action={
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button asChild>
-                <Link href="/catalog">Ver catálogo</Link>
+                <Link href="/catalog">Ver vitrina</Link>
               </Button>
               <Button variant="outline" asChild>
                 <a
                   href={buildWhatsAppUrl({
                     type: "compare-filters",
-                    filters: "comparación — menos de 2 productos seleccionados",
+                    filters: "comparación: menos de 2 productos seleccionados",
                   })}
                   target="_blank"
                   rel="noopener noreferrer"

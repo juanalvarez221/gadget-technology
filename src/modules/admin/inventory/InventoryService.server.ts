@@ -112,6 +112,15 @@ export async function setInventoryOnHand(input: {
     return { ok: false, reason: "db_error", message: messageFor("db_error") };
   }
 
+  // Keep Eleventa mirror aligned when editing stock in local/admin mode
+  await admin
+    .from("inventory_levels")
+    .update({
+      eleventa_on_hand: updated.on_hand,
+      eleventa_synced_at: new Date().toISOString(),
+    })
+    .eq("product_id", productId);
+
   await recordAuditLog({
     actorId: input.actorId,
     action: "inventory.set_on_hand",

@@ -6,12 +6,15 @@ import { cva } from "class-variance-authority";
 import { motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/types/product";
 import { getCategoryName } from "@/lib/categoryUtils";
+import { storefrontCategoryForProduct } from "@/lib/catalog/productKind";
 import { formatMoney } from "@/lib/formatMoney";
 import { cn } from "@/lib/cn";
 import type { GridPattern } from "@/lib/categoryExperiences";
 import { ProductImage } from "@/components/shared/ProductImage";
 import { useCart } from "@/hooks/useCart";
 import { notifyAddedToCart } from "@/lib/cartToast";
+import { useCatalogImpression } from "@/hooks/useCatalogImpression";
+import { useRef } from "react";
 
 const cardVariants = cva(
   "group relative flex overflow-hidden rounded-xl border bg-gt-surface transition-all duration-200 hover:border-gt-border-accent",
@@ -41,6 +44,7 @@ interface ProductCardProps {
   index?: number;
   hideCategoryBadge?: boolean;
   layout?: GridPattern;
+  imageSizes?: string;
 }
 
 export function ProductCard({
@@ -50,15 +54,20 @@ export function ProductCard({
   index = 0,
   hideCategoryBadge = false,
   layout = "standard",
+  imageSizes,
 }: ProductCardProps) {
   const { add } = useCart();
+  const cardRef = useRef<HTMLElement>(null);
+  useCatalogImpression(product.slug, cardRef);
   const reduceMotion = useReducedMotion();
+  const storefrontCategoryName = getCategoryName(storefrontCategoryForProduct(product));
   const isHorizontal = layout === "wide" || layout === "stack";
   const isFeatured = layout === "featured";
   const isDense = layout === "dense";
 
   return (
     <motion.article
+      ref={cardRef}
       initial={reduceMotion ? false : { opacity: 0, y: 16 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={reduceMotion ? undefined : { once: true, margin: "-30px" }}
@@ -80,7 +89,9 @@ export function ProductCard({
         <div
           className={cn(
             "relative overflow-hidden border-gt-border",
-            isHorizontal ? "aspect-[16/11] border-b sm:aspect-auto sm:h-full sm:min-h-[200px] sm:border-b-0 sm:border-r" : "aspect-square border-b",
+            isHorizontal
+              ? "aspect-[16/11] border-b sm:aspect-auto sm:h-full sm:min-h-[200px] sm:border-b-0 sm:border-r"
+              : "aspect-square border-b",
             isFeatured && "aspect-[5/4] lg:aspect-auto lg:min-h-[220px]",
             isDense && "aspect-[5/4]"
           )}
@@ -88,7 +99,12 @@ export function ProductCard({
           <ProductImage
             product={product}
             className="absolute inset-0"
-            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
+            sizes={
+              imageSizes ??
+              (isFeatured
+                ? "(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 420px"
+                : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px")
+            }
             imgClassName={cn(
               "transition-transform duration-300 group-hover:scale-[1.03]",
               isDense ? "p-3" : "p-4 sm:p-5"
@@ -97,7 +113,7 @@ export function ProductCard({
 
           {!hideCategoryBadge && (
             <span className="absolute left-2.5 top-2.5 z-10 rounded border border-gt-border bg-gt-bg/90 px-2 py-1 text-xs text-gt-text-secondary backdrop-blur-sm">
-              {getCategoryName(product.category)}
+              {storefrontCategoryName}
             </span>
           )}
         </div>

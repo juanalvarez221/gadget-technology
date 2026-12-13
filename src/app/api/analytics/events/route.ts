@@ -3,7 +3,7 @@ import { checkAnalyticsRateLimit } from "@/lib/security/rateLimit.server";
 import {
   BODY_LIMITS,
   assertRequestBodyWithinLimit,
-  assertSameOriginRequest,
+  assertSameOriginOrSameSiteBeacon,
 } from "@/lib/security/requestGuard.server";
 import {
   AnalyticsBatchSchema,
@@ -34,7 +34,7 @@ function referrerHost(request: Request): string | undefined {
  * Opaque client tokens only. Own rate-limit bucket + origin + body cap.
  */
 export async function POST(request: Request) {
-  const origin = assertSameOriginRequest(request);
+  const origin = assertSameOriginOrSameSiteBeacon(request);
   if (!origin.ok) {
     return NextResponse.json(
       { error: "forbidden" },

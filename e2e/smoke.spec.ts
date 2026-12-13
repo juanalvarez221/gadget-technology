@@ -5,6 +5,11 @@ test.describe("characterization smoke", () => {
     await page.goto("/");
     await expect(page.locator("body")).toBeVisible();
     await expect(page.getByRole("link").first()).toBeVisible();
+    const banner = page.getByTestId("cookie-consent-banner");
+    await expect(banner).toBeVisible();
+    await expect(banner.getByRole("heading", { name: /cookies y privacidad/i })).toBeVisible();
+    await banner.getByRole("button", { name: /aceptar analítica/i }).click();
+    await expect(banner).toHaveCount(0);
   });
 
   test("catalog navigates to a product detail", async ({ page }) => {
@@ -18,15 +23,19 @@ test.describe("characterization smoke", () => {
 
   test("add to cart reaches checkout without real Wompi", async ({ page }) => {
     await page.goto("/catalog");
-    const productLink = page.locator('a[href^="/product/"]').first();
-    await productLink.click();
-    await expect(page).toHaveURL(/\/product\//);
-
-    const addButton = page.getByRole("button", {
-      name: /agregar|añadir|carrito|comprar/i,
-    });
-    if (await addButton.count()) {
-      await addButton.first().click();
+    const addFromGrid = page.getByRole("button", { name: /^añadir$/i }).first();
+    if (await addFromGrid.count()) {
+      await addFromGrid.click();
+    } else {
+      const productLink = page.locator('a[href^="/product/"]').first();
+      await productLink.click();
+      await expect(page).toHaveURL(/\/product\//);
+      const addButton = page.getByRole("button", {
+        name: /agregar al carrito/i,
+      });
+      if (await addButton.count()) {
+        await addButton.first().click();
+      }
     }
 
     await page.goto("/checkout");

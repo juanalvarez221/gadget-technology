@@ -21,6 +21,7 @@ export type WeakTurnFailureKind =
   | "ambiguous_compare"
   | "no_catalog_match"
   | "discovery_incomplete"
+  | "off_category"
   | "unknown";
 
 export const WEAK_TURN_FAILURE_KINDS: readonly WeakTurnFailureKind[] = [
@@ -30,6 +31,7 @@ export const WEAK_TURN_FAILURE_KINDS: readonly WeakTurnFailureKind[] = [
   "ambiguous_compare",
   "no_catalog_match",
   "discovery_incomplete",
+  "off_category",
   "unknown",
 ];
 
@@ -44,6 +46,9 @@ export interface WeakTurnInput {
   allowProducts?: boolean;
   discoveryPhase?: string;
   weakTurnStreak: number;
+  /** Cliente corrigió categoría / off-topic. */
+  isCorrection?: boolean;
+  lockedCategory?: string | null;
 }
 
 export interface WeakTurnClassification {
@@ -63,7 +68,22 @@ export function classifyWeakTurn(input: WeakTurnInput): WeakTurnClassification {
   const unsellable = input.unsellableSlugs ?? [];
   const products = input.productIds?.length ?? 0;
   const content = input.replyContent.toLowerCase();
-  const topicKey = topicKeyFromText(input.userText);
+  const topicKey = topicKeyFromText(
+    input.lockedCategory
+      ? `${input.lockedCategory} ${input.userText}`
+      : input.userText
+  );
+
+  if (input.isCorrection) {
+    return {
+      kind: "off_category",
+      needsContext: true,
+      topicKey: input.lockedCategory
+        ? `stay-on-${input.lockedCategory}`
+        : topicKey,
+      reason: "Cliente corrigió categoría o productos fuera de pedido",
+    };
+  }
 
   if (dropped.length > 0) {
     return {

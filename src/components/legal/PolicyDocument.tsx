@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { LEGAL_TABS, type LegalTabId } from "@/lib/legalRoutes";
+import { PolicyReturnNav } from "@/components/legal/PolicyReturnNav";
 
 interface PolicyTabsProps {
   active: LegalTabId;
@@ -62,17 +63,20 @@ interface PolicyDocumentProps {
 
 export function PolicyDocument({ activeTab, title, updatedAt, children }: PolicyDocumentProps) {
   return (
-    <article className="lab-card-glow overflow-hidden rounded-2xl border border-gt-border-accent bg-gt-surface/60">
-      <header className="border-b border-gt-border px-5 py-5 sm:px-8 sm:py-6">
-        <PolicyTabs active={activeTab} />
-        <h1 className="type-h2 mt-5 text-foreground">
-          {title}
-        </h1>
-        <p className="type-kicker mt-2 text-gt-text-muted">
-          Última actualización · {updatedAt}
-        </p>
-      </header>
-      <div className="space-y-8 px-5 py-6 sm:px-8 sm:py-8">{children}</div>
-    </article>
+    <div>
+      <PolicyReturnNav />
+      <article className="lab-card-glow overflow-hidden rounded-2xl border border-gt-border-accent bg-gt-surface/60">
+        <header className="border-b border-gt-border px-5 py-5 sm:px-8 sm:py-6">
+          <PolicyTabs active={activeTab} />
+          <h1 className="type-h2 mt-5 text-foreground">
+            {title}
+          </h1>
+          <p className="type-kicker mt-2 text-gt-text-muted">
+            Última actualización · {updatedAt}
+          </p>
+        </header>
+        <div className="space-y-8 px-5 py-6 sm:px-8 sm:py-8">{children}</div>
+      </article>
+    </div>
   );
 }

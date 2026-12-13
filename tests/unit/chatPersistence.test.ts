@@ -62,6 +62,7 @@ describe("session tokens", () => {
     expect(options.httpOnly).toBe(true);
     expect(options.sameSite).toBe("lax");
     expect(options.path).toBe("/");
+    expect(options.maxAge).toBeGreaterThan(0);
   });
 });
 
@@ -133,5 +134,39 @@ describe("isChatPersistenceEnabled", () => {
 
     vi.stubEnv("CHAT_PERSISTENCE", "auto");
     expect(isChatPersistenceEnabled()).toBe(true);
+  });
+});
+
+describe("isChatIdleExpiredForUser", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("expires after the configured idle window", async () => {
+    vi.stubEnv("CHAT_USER_IDLE_HOURS", "6");
+    vi.resetModules();
+    const { isChatIdleExpiredForUser } = await import(
+      "@/modules/inspector/chatPersistence.server"
+    );
+    const now = Date.parse("2026-08-21T18:00:00.000Z");
+    expect(
+      isChatIdleExpiredForUser("2026-08-21T10:00:00.000Z", now)
+    ).toBe(true);
+    expect(
+      isChatIdleExpiredForUser("2026-08-21T15:00:00.000Z", now)
+    ).toBe(false);
+  });
+
+  it("does not expire when idle hours are 0", async () => {
+    vi.stubEnv("CHAT_USER_IDLE_HOURS", "0");
+    vi.resetModules();
+    const { isChatIdleExpiredForUser } = await import(
+      "@/modules/inspector/chatPersistence.server"
+    );
+    const now = Date.parse("2026-08-21T18:00:00.000Z");
+    expect(
+      isChatIdleExpiredForUser("2026-08-01T10:00:00.000Z", now)
+    ).toBe(false);
   });
 });

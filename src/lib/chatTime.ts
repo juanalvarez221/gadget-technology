@@ -1,4 +1,4 @@
-/** Client-safe time formatting for chat UIs — no catalog/server deps. */
+/** Client-safe time formatting for chat UIs. no catalog/server deps. */
 export function formatChatTime(date = new Date()) {
   return date.toLocaleTimeString("es-CO", {
     hour: "2-digit",

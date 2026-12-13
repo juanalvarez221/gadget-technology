@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { useReducedMotion } from "framer-motion";
+
+gsap.registerPlugin(useGSAP);
 
 const HERO_VIDEO_MP4 = "/videos/hero-banner.mp4";
 const HERO_VIDEO_MOV = "/videos/hero-banner.mov";
@@ -11,7 +15,27 @@ const LOOP_EPSILON = 0.08;
 export function HeroVideoBackground() {
   const reduceMotion = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [useMovFallback, setUseMovFallback] = useState(false);
+
+  useGSAP(
+    () => {
+      const stage = stageRef.current;
+      if (!stage || reduceMotion) return;
+      gsap.fromTo(
+        stage,
+        { scale: 1 },
+        {
+          scale: 1.055,
+          duration: 22,
+          ease: "none",
+          yoyo: true,
+          repeat: -1,
+        }
+      );
+    },
+    { scope: stageRef, dependencies: [reduceMotion] }
+  );
 
   const tryPlay = useCallback(async () => {
     const video = videoRef.current;
@@ -24,7 +48,7 @@ export function HeroVideoBackground() {
     try {
       await video.play();
     } catch {
-      /* autoplay bloqueado — poster sigue visible */
+      /* autoplay bloqueado. poster sigue visible */
     }
   }, []);
 
@@ -70,7 +94,7 @@ export function HeroVideoBackground() {
   if (reduceMotion) {
     return (
       <div
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_80%_70%_at_50%_20%,rgba(245,196,0,0.12)_0%,transparent_55%),linear-gradient(180deg,#121214_0%,#080809_100%)]"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_80%_70%_at_50%_20%,rgba(255,120,0,0.12)_0%,transparent_55%),linear-gradient(180deg,#121214_0%,#080809_100%)]"
         aria-hidden
       />
     );
@@ -82,30 +106,35 @@ export function HeroVideoBackground() {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
       <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${HERO_VIDEO_POSTER})` }}
-      />
-
-      <video
-        key={videoSrc}
-        ref={videoRef}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        poster={HERO_VIDEO_POSTER}
-        disablePictureInPicture
-        controls={false}
-        className="absolute inset-0 h-full w-full object-cover object-center [transform:translateZ(0)] will-change-transform"
-        onError={() => {
-          if (!useMovFallback) {
-            setUseMovFallback(true);
-          }
-        }}
+        ref={stageRef}
+        className="absolute inset-0 origin-center will-change-transform"
       >
-        <source src={videoSrc} type={videoType} />
-      </video>
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${HERO_VIDEO_POSTER})` }}
+        />
+
+        <video
+          key={videoSrc}
+          ref={videoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={HERO_VIDEO_POSTER}
+          disablePictureInPicture
+          controls={false}
+          className="absolute inset-0 h-full w-full object-cover object-center [transform:translateZ(0)]"
+          onError={() => {
+            if (!useMovFallback) {
+              setUseMovFallback(true);
+            }
+          }}
+        >
+          <source src={videoSrc} type={videoType} />
+        </video>
+      </div>
 
       <div className="absolute inset-0 bg-gradient-to-r from-gt-bg/85 via-gt-bg/35 to-gt-bg/5" />
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-gt-bg/50 via-gt-bg/15 to-transparent" />
@@ -114,7 +143,7 @@ export function HeroVideoBackground() {
         className="absolute inset-0 opacity-[0.1]"
         style={{
           background:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(245,196,0,0.9) 0%, transparent 70%)",
+            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,120,0,0.9) 0%, transparent 70%)",
         }}
       />
     </div>

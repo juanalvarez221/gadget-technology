@@ -79,6 +79,20 @@ export function assertSameOriginRequest(request: Request): GuardResult {
   };
 }
 
+/**
+ * sendBeacon often omits Origin. Same-site (or no-cors "none" on some
+ * navigations) is enough for anonymous analytics / cart beacons.
+ */
+export function assertSameOriginOrSameSiteBeacon(request: Request): GuardResult {
+  const origin = assertSameOriginRequest(request);
+  if (origin.ok) return origin;
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "same-origin" || site === "same-site" || site === "none") {
+    return { ok: true };
+  }
+  return origin;
+}
+
 /** Reject obviously oversized bodies before JSON parse. */
 export function assertRequestBodyWithinLimit(
   request: Request,
@@ -101,8 +115,12 @@ export function assertRequestBodyWithinLimit(
 export const BODY_LIMITS = {
   inspector: 48_000,
   checkout: 64_000,
+  checkoutIdentity: 4_000,
+  checkoutCoupon: 4_000,
   analytics: 32_000,
   webhook: 256_000,
+  /** Multipart comprobante (JPEG/PNG/WebP/PDF) ~6 MB + overhead. */
+  paymentProof: 7 * 1024 * 1024,
 } as const;
 
 export function redactForLogs(text: string, max = 200): string {

@@ -15,7 +15,7 @@ export const advisorScenarios: AdvisorScenario[] = [
         id: "m2",
         role: "advisor",
         content:
-          "Antes de la GPU, validemos la fuente. Una GTX 1650 con fuente de 550W real puede ser el piso — no el techo — para gaming casual en 1080p. Te muestro el par que tiene sentido en el catálogo.",
+          "Antes de la GPU, validemos la fuente. Una GTX 1650 con fuente de 550W real puede ser el piso, no el techo, para gaming casual en 1080p. Te muestro el par que tiene sentido en el catálogo.",
         productIds: ["msi-gtx-1650", "unitec-fuente-550w"],
       },
     ],
@@ -53,7 +53,7 @@ export const advisorScenarios: AdvisorScenario[] = [
         id: "m6",
         role: "advisor",
         content:
-          "El Helios es el tope del catálogo — ancla de precio alto con sentido si el gaming es tu prioridad. Si solo jugás casual, probablemente estés pagando de más. Revisemos también monitor si ya tenés el portátil definido.",
+          "El Helios es el tope del catálogo: ancla de precio alto con sentido si el gaming es tu prioridad. Si solo jugás casual, probablemente estés pagando de más. Revisemos también monitor si ya tenés el portátil definido.",
         productIds: ["acer-predator-helios-300", "lg-ultragear-32gn650"],
       },
     ],
@@ -72,7 +72,7 @@ export const advisorScenarios: AdvisorScenario[] = [
         id: "m8",
         role: "advisor",
         content:
-          "La impresora térmica AT es para mostrador y POS — no es multifunción doméstica. Antes de cerrar, confirmemos compatibilidad con tu software de facturación.",
+          "La impresora térmica AT es para mostrador y POS. No es multifunción doméstica. Antes de cerrar, confirmemos compatibilidad con tu software de facturación.",
         productIds: ["at-impresora-termica-80mm"],
       },
     ],
@@ -110,7 +110,7 @@ export const advisorScenarios: AdvisorScenario[] = [
         id: "m12",
         role: "advisor",
         content:
-          "Contame para qué lo necesitás y con qué equipo lo usarías. Por ejemplo, el M190 es productividad — no gaming — y la GTX 1650 es upgrade condicionado a tu fuente. Te muestro opciones para comparar.",
+          "Contame para qué lo necesitás y con qué equipo lo usarías. Por ejemplo, el M190 es productividad. No gaming. y la GTX 1650 es upgrade condicionado a tu fuente. Te muestro opciones para comparar.",
         productIds: ["logitech-m190", "msi-gtx-1650"],
       },
     ],

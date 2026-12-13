@@ -7,7 +7,7 @@ import { logger } from "@/lib/observability/logger";
 /**
  * Progressive account lockout for password sign-in.
  *
- * Subject is always a SHA-256 hex of the normalized email — never store the
+ * Subject is always a SHA-256 hex of the normalized email. never store the
  * address. Persistence prefers Postgres (`auth_login_guards`); memory is the
  * fallback when the admin DB client is unavailable.
  *
@@ -211,7 +211,7 @@ export function honeypotTriggered(value: unknown): boolean {
   try {
     timingSafeEqual(a, b);
   } catch {
-    // length mismatch — treat as triggered only if filled
+    // length mismatch. treat as triggered only if filled
   }
   return filled;
 }

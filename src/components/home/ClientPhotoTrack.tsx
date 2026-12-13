@@ -51,11 +51,7 @@ function TestimonialCard({
           </div>
 
           <figcaption className="border-t border-white/[0.08] px-3.5 py-3.5 sm:px-4 sm:py-4">
-            <p className="type-kicker text-gt-yellow">
-              Compra real · Medellín
-            </p>
-
-            <blockquote className="mt-2.5 text-pretty">
+            <blockquote className="text-pretty">
               <p className="text-sm leading-[1.6] text-foreground/92 sm:text-sm">
                 <span
                   className="mr-0.5 inline-block align-top font-display text-xl leading-[1.1] text-gt-yellow"
@@ -175,6 +171,54 @@ export function ClientPhotoTrack({ testimonials, className }: ClientPhotoTrackPr
         });
 
         return () => reveal.kill();
+      });
+
+      mm.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
+        const stickers = gsap.utils.toArray<HTMLElement>(
+          "[data-sticker-photo]",
+          rootRef.current
+        );
+        const cleanups = stickers.map((sticker) => {
+          gsap.set(sticker, { transformPerspective: 900 });
+          const rotateY = gsap.quickTo(sticker, "rotateY", {
+            duration: 0.45,
+            ease: "power3.out",
+          });
+          const rotateX = gsap.quickTo(sticker, "rotateX", {
+            duration: 0.45,
+            ease: "power3.out",
+          });
+          const scaleTo = gsap.quickTo(sticker, "scale", {
+            duration: 0.4,
+            ease: "power3.out",
+          });
+          const frame = sticker.closest<HTMLElement>("[data-photo-frame]") ?? sticker;
+
+          const onMove = (event: PointerEvent) => {
+            const rect = frame.getBoundingClientRect();
+            const px = (event.clientX - rect.left) / rect.width - 0.5;
+            const py = (event.clientY - rect.top) / rect.height - 0.5;
+            rotateY(px * 9);
+            rotateX(py * -7);
+            scaleTo(1.03);
+          };
+          const onLeave = () => {
+            rotateY(0);
+            rotateX(0);
+            scaleTo(1);
+          };
+
+          frame.addEventListener("pointermove", onMove);
+          frame.addEventListener("pointerleave", onLeave);
+          return () => {
+            frame.removeEventListener("pointermove", onMove);
+            frame.removeEventListener("pointerleave", onLeave);
+          };
+        });
+
+        return () => {
+          cleanups.forEach((fn) => fn());
+        };
       });
 
       return () => mm.revert();

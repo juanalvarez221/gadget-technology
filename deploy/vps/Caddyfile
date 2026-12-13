@@ -1,10 +1,45 @@
 # Configuración de Caddy: TLS automático y proxy hacia la app Next.js.
 # {$SITE_ADDRESS} lo inyecta docker compose desde la variable SITE_ADDRESS del .env
+#
+# Producción (HTTPS + Let's Encrypt):
+#   SITE_ADDRESS=gadgettechnology.com.co, www.gadgettechnology.com.co
+#   (espacio obligatorio después de cada coma — sin espacio Caddy falla al arrancar)
 # Primer arranque sin DNS: SITE_ADDRESS=:80
+#
+# Nota: el warn "no OCSP stapling" de Let's Encrypt es esperado e inofensivo
+# (el cert no trae URL OCSP; HTTPS igual funciona).
+#
+# Aislamiento en el VPS compartido:
+#   - El upstream usa el alias único `gadget-app` (red `front`): ningún sitio
+#     hermano en `proxy-edge` puede capturar el tráfico con un servicio `app`.
+#   - deploy/vps/edge-guard.sh pone en cuarentena imports rotos o que reclamen
+#     el dominio de Gadget, para que Caddy siempre pueda arrancar.
+
+# Opciones globales (deben ir primero). Cortan conexiones lentas (slowloris)
+# para todos los sitios del borde sin afectar subidas legítimas.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
 
 {$SITE_ADDRESS} {
 	encode gzip zstd
-	reverse_proxy app:3000
+
+	# Mayor upload legítimo: comprobante 6 MB (multipart). Lo demás, fuera.
+	request_body {
+		max_size 10MB
+	}
+
+	reverse_proxy gadget-app:3000 {
+		transport http {
+			read_timeout 120s
+			write_timeout 120s
+		}
+	}
 
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
@@ -21,3 +56,6 @@
 	}
 	header @html Cache-Control "no-store"
 }
+
+# --- edge coexistence import (managed; do not remove) ---
+import /etc/caddy/imports/*.caddy

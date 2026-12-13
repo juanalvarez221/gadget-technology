@@ -3,7 +3,7 @@ import type { InventoryRow } from "@/lib/dashboard/queries.server";
 
 interface InventoryTableProps {
   rows: readonly InventoryRow[];
-  /** Highlights rows in red — used by the low-stock views. */
+  /** Highlights rows in red. used by the low-stock views. */
   emphasizeLow?: boolean;
 }
 

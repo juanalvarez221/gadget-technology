@@ -14,6 +14,12 @@ import {
   type InspectorReply,
   type Intent,
 } from "@/lib/inspectorEngine";
+import {
+  isCatalogGroundedFollowUp,
+  resolveFocusedProduct,
+  resolveMentionedProducts,
+} from "@/modules/inspector/focusedProduct";
+import { requestedSpareKind } from "@/lib/inspectorCatalogFit";
 
 export type RouterDecision =
   | {
@@ -26,7 +32,7 @@ export type RouterDecision =
       intent: Intent;
     };
 
-/** Always answered locally — no need for a model. */
+/** Always answered locally. no need for a model. */
 const LOCAL_ONLY_INTENTS: ReadonlySet<Intent> = new Set([
   "greet",
   "thanks",
@@ -36,7 +42,7 @@ const LOCAL_ONLY_INTENTS: ReadonlySet<Intent> = new Set([
 ]);
 
 /**
- * Purchase / catalog advice — prefer LLM for expert quality when keys exist.
+ * Purchase / catalog advice. prefer LLM for expert quality when keys exist.
  * Offline / no-key → deterministic engine (evals + cost safety).
  */
 const ADVISORY_INTENTS: ReadonlySet<Intent> = new Set([
@@ -56,6 +62,7 @@ function isCloudLlmAvailable(): boolean {
     return false;
   }
   if (process.env.GROQ_API_KEY?.trim()) return true;
+  if (process.env.GEMINI_API_KEY?.trim()) return true;
 
   const mode = (process.env.AI_LLM_PROVIDER ?? "auto").trim().toLowerCase();
   if (mode === "openai" && process.env.OPENAI_API_KEY?.trim()) return true;
@@ -88,6 +95,28 @@ export function routeInspectorQuery(
     return {
       mode: "deterministic",
       intent,
+      reply: adviseAsInspector(userText, context),
+    };
+  }
+
+  const blob = [...(context.recentUserTexts ?? []), userText].join("\n");
+  const focused = resolveFocusedProduct({
+    latestUserText: userText,
+    conversationBlob: blob,
+    lastProductIds: context.lastProductIds,
+  });
+  const namedNow = resolveMentionedProducts(userText, { limit: 1 });
+  // Comparar o armar combo razona sobre varios productos: no es una ficha suelta.
+  const multiProduct = intent === "compare" || intent === "complement";
+  if (
+    focused &&
+    !multiProduct &&
+    !requestedSpareKind(userText) &&
+    (isCatalogGroundedFollowUp(userText) || namedNow.length === 1)
+  ) {
+    return {
+      mode: "deterministic",
+      intent: "product",
       reply: adviseAsInspector(userText, context),
     };
   }

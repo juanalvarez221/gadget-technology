@@ -1,7 +1,7 @@
 import type { Product } from "@/data/products";
 
 /**
- * Afinidades entre categorías — config de dominio, no lógica de UI.
+ * Afinidades entre categorías. config de dominio, no lógica de UI.
  * En producción puede vivir en CMS / tabla `category_affinities`.
  */
 export const CATEGORY_AFFINITIES: Partial<
@@ -37,6 +37,24 @@ export const CATEGORY_AFFINITIES: Partial<
     { category: "audio", reason: "Mismo perfil de setup (gaming u oficina)" },
     { category: "webcams", reason: "Home office: cámara + mouse del día a día" },
     { category: "portatiles", reason: "Portátiles con los que suele usarse" },
+  ],
+  tablets: [
+    { category: "audio", reason: "Audio claro para clases o llamadas con la tablet" },
+    { category: "mouses", reason: "Si usás teclado/mouse en escritorio con la tablet" },
+  ],
+  teclados: [
+    { category: "mouses", reason: "El par natural de un combo de escritorio" },
+    { category: "portatiles", reason: "Teclado externo para el portátil" },
+  ],
+  energia: [
+    { category: "componentes", reason: "PC de escritorio que hay que proteger" },
+    { category: "impresion", reason: "POS y caja también piden regulación" },
+  ],
+  redes: [
+    { category: "portatiles", reason: "Dongle para el equipo que no trajo el puerto" },
+  ],
+  accesorios: [
+    { category: "portatiles", reason: "Funda o base según pulgadas del equipo" },
   ],
   impresion: [],
 };

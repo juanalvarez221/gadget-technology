@@ -28,7 +28,8 @@ export function CatalogTable({ rows }: CatalogTableProps) {
           <tr className="border-b border-border bg-background/50 text-left text-muted">
             <th className="px-4 py-3 font-medium">Producto</th>
             <th className="px-3 py-3 font-medium">Categoría</th>
-            <th className="px-3 py-3 text-right font-medium">Precio</th>
+            <th className="px-3 py-3 text-right font-medium">Venta</th>
+            <th className="px-3 py-3 text-right font-medium">Compra</th>
             <th className="px-3 py-3 font-medium">Estado</th>
             <th className="px-4 py-3 font-medium">Nota</th>
           </tr>
@@ -51,6 +52,9 @@ export function CatalogTable({ rows }: CatalogTableProps) {
               <td className="px-3 py-3 text-muted">{row.category}</td>
               <td className="px-3 py-3 text-right tabular-nums">
                 {formatMoney(row.priceCop)}
+              </td>
+              <td className="px-3 py-3 text-right tabular-nums text-muted">
+                {row.costCop == null ? "—" : formatMoney(row.costCop)}
               </td>
               <td className="px-3 py-3 text-muted">
                 {row.condition === "refurbished" ? "2da" : "Nuevo"}

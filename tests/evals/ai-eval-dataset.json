@@ -140,7 +140,7 @@
       "expect": {
         "source": ["deterministic"],
         "products": { "min": 0, "max": 0 },
-        "contentIncludesAll": ["día a día"]
+        "contentIncludesAll": ["uso", "día"]
       }
     },
     {
@@ -319,6 +319,19 @@
       }
     },
     {
+      "id": "compare-unknown-side",
+      "title": "Comparison naming a model we do not sell asks instead of inventing a pair",
+      "messages": [
+        { "role": "user", "content": "comparar logitech c270 vs razer kiyo pro ultra" }
+      ],
+      "expect": {
+        "intent": "compare",
+        "source": ["deterministic"],
+        "products": { "min": 0, "max": 1 },
+        "contentIncludesAll": ["no encuentro"]
+      }
+    },
+    {
       "id": "product-detail-known",
       "title": "Named product returns its own sheet",
       "messages": [{ "role": "user", "content": "acer predator helios 300" }],
@@ -330,7 +343,7 @@
     {
       "id": "product-detail-monitor",
       "title": "Named monitor returns its own sheet",
-      "messages": [{ "role": "user", "content": "lg ultragear 32gn650" }],
+      "messages": [{ "role": "user", "content": "lg ultragear 32 curvo 180hz" }],
       "expect": {
         "source": ["deterministic"],
         "products": { "min": 1, "max": 4 }

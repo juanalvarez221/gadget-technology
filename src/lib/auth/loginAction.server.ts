@@ -22,19 +22,13 @@ import {
   signInWithPassword,
   signOutCurrentSession,
 } from "@/lib/auth/session.server";
+import type { LoginFormState } from "@/lib/auth/loginFormState";
 
 /**
- * Ops login. Opaque failures only — no user enumeration, no config leakage.
+ * Ops login. Opaque failures only. no user enumeration, no config leakage.
  * Passwords are verified and hashed exclusively by `session.server.ts`
  * (argon2); this action never persists credentials.
  */
-
-export interface LoginFormState {
-  status: "idle" | "error";
-  message?: string;
-}
-
-export const INITIAL_LOGIN_STATE: LoginFormState = { status: "idle" };
 
 async function clientIp(): Promise<string> {
   const store = await headers();

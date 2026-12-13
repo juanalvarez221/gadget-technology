@@ -8,6 +8,8 @@ import {
   type Product,
 } from "@/data/products";
 import { categories as seedCategories } from "@/data/categories";
+import { belongsInStorefrontCategory } from "@/lib/catalog/productKind";
+import { filterPublicCatalog } from "@/lib/catalog/commercePolicy";
 import type { Category } from "@/types/category";
 
 export interface CatalogRuntimeSnapshot {
@@ -27,7 +29,8 @@ export interface CatalogRuntimeSnapshot {
 export const catalogAls = new AsyncLocalStorage<CatalogRuntimeSnapshot>();
 
 export function getRuntimeProducts(): Product[] {
-  return catalogAls.getStore()?.products ?? seedProducts;
+  const raw = catalogAls.getStore()?.products ?? seedProducts;
+  return filterPublicCatalog(raw);
 }
 
 export function getRuntimeCategories(): Category[] {
@@ -36,26 +39,32 @@ export function getRuntimeCategories(): Category[] {
 
 export function getRuntimeProductBySlug(slug: string): Product | undefined {
   const store = catalogAls.getStore();
-  if (!store) return getSeedProductBySlug(slug);
-  return store.products.find((p) => p.slug === slug);
+  const product = store
+    ? store.products.find((p) => p.slug === slug)
+    : getSeedProductBySlug(slug);
+  if (!product) return undefined;
+  return filterPublicCatalog([product])[0];
 }
 
 export function getRuntimeProductsByCategory(category: string): Product[] {
   const store = catalogAls.getStore();
-  if (!store) return getSeedProductsByCategory(category);
-  return store.products.filter((p) => p.category === category);
+  const pool = store
+    ? store.products.filter((p) => belongsInStorefrontCategory(p, category))
+    : getSeedProductsByCategory(category);
+  return filterPublicCatalog(pool);
 }
 
 export function getRuntimeSearchProducts(query: string): Product[] {
   const store = catalogAls.getStore();
-  if (!store) return seedSearchProducts(query);
-
   const q = query.toLowerCase();
-  return store.products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      p.certaintyProfile.toLowerCase().includes(q)
-  );
+  const pool = store
+    ? store.products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.brand.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.certaintyProfile.toLowerCase().includes(q)
+      )
+    : seedSearchProducts(query);
+  return filterPublicCatalog(pool);
 }

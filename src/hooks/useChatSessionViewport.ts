@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Compact = phone / small tablet portrait — chat session goes edge-to-edge. */
+/** Compact = phone / small tablet portrait. chat session goes edge-to-edge. */
 const COMPACT_MQ = "(max-width: 767px)";
 
 export interface ChatSessionViewport {

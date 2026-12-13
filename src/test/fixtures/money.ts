@@ -1,4 +1,4 @@
-/** COP formatting helpers — locale es-CO, no Date.now in asserts. */
+/** COP formatting helpers. locale es-CO, no Date.now in asserts. */
 export function formatCop(value: number): string {
   return new Intl.NumberFormat("es-CO", {
     style: "currency",

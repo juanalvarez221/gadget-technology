@@ -1,0 +1,6 @@
+# Scripts y configuración que corren en Linux: siempre LF, también en Windows.
+*.sh text eol=lf
+deploy/vps/Caddyfile text eol=lf
+deploy/vps/Dockerfile text eol=lf
+deploy/vps/docker-compose.yml text eol=lf
+deploy/vps/cron/* text eol=lf

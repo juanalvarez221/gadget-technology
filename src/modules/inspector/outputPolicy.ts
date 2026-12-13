@@ -3,16 +3,23 @@
  * - productIds solo si discovery.allowProducts y el slug existe y es vendible.
  * - escalate lo cierra evaluateHandoff, no el modelo.
  * - Recambios no se cuelan como portátiles.
+ * - Slugs fuera de la categoría anclada se eliminan.
  * - Slugs alucinados se eliminan del JSON y del texto.
+ * - No contrastar “equipo nuevo” (hoy todo el surtido público es nuevo).
  */
 import type { Product } from "@/data/products";
+import { getProductBySlug } from "@/data/products";
+import { isPubliclySellable } from "@/lib/catalog/commercePolicy";
 import { getRuntimeProductBySlug } from "@/lib/catalog/runtime";
 import { isCompleteLaptop } from "@/lib/catalog/productKind";
-import { canSellProduct } from "@/lib/inventoryAvailability";
 import { validProductSlugs } from "@/lib/inspectorCatalogContext";
-import { detectCategoryHint } from "@/modules/inspector/discovery";
 import type { DiscoveryAssessment } from "@/modules/inspector/discovery";
 import type { InspectorAiJson } from "@/modules/inspector/schemas";
+import { polishAdvisorContent } from "@/modules/inspector/voice";
+
+function resolveCatalogProduct(slug: string): Product | undefined {
+  return getRuntimeProductBySlug(slug) ?? getProductBySlug(slug);
+}
 
 export interface PolicyInput {
   proposed: InspectorAiJson;
@@ -47,9 +54,49 @@ export function stripDroppedMentions(content: string, dropped: string[]): string
     .trim();
 }
 
+/**
+ * Quita frases que contrastan “preferís un equipo nuevo” u ofrecen 2da.
+ * Hoy el surtido público es solo nuevo: ese contraste siempre es falso.
+ */
+export function stripFalseNewContrast(
+  content: string,
+  productIds: string[] = []
+): string {
+  void productIds;
+  let next = content;
+
+  next = next.replace(
+    /\b[Ss]i\s+pref\w+\s+(?:un\s+)?equipo\s+nuevo[,:]?\s*/gi,
+    ""
+  );
+  next = next.replace(
+    /\b[Ss]i\s+quer\w*\s+(?:algo|un\s+equipo)\s+nuevo[,:]?\s*/gi,
+    ""
+  );
+  next = next.replace(
+    /\bla alternativa\s+(?:es\s+)?(?:un\s+)?equipo\s+nuevo\b/gi,
+    "la alternativa"
+  );
+  next = next.replace(/\b(?:opci[oó]n|alternativa)\s+nueva\b/gi, "alternativa");
+  next = next.replace(
+    /\b(?:equipo|port[aá]til|monitor|producto)\s+reacondicionad[oa]s?\b/gi,
+    "equipo"
+  );
+  next = next.replace(
+    /\b(?:de\s+)?(?:segunda|2da|2\s*ª)\s+(?:mano|en\s+muy\s+buen\s+estado)?\b/gi,
+    ""
+  );
+
+  return next
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/\.\s+([a-záéíóúñü])/g, (_, ch: string) => `. ${ch.toUpperCase()}`)
+    .trim();
+}
+
 function isSellableCatalogProduct(product: Product | undefined): boolean {
-  if (!product) return false;
-  return canSellProduct(product);
+  return Boolean(product && isPubliclySellable(product));
 }
 
 /**
@@ -57,8 +104,9 @@ function isSellableCatalogProduct(product: Product | undefined): boolean {
  */
 export function sanitizeProposedProductIds(
   proposed: string[],
-  conversationBlob: string,
-  allowProducts: boolean
+  _conversationBlob: string,
+  allowProducts: boolean,
+  lockedCategory: string | null = null
 ): { kept: string[]; dropped: string[]; unsellable: string[] } {
   if (!allowProducts) {
     return { kept: [], dropped: [...proposed], unsellable: [] };
@@ -68,7 +116,8 @@ export function sanitizeProposedProductIds(
   const dropped: string[] = [];
   const unsellable: string[] = [];
   const kept: string[] = [];
-  const laptopQuery = detectCategoryHint(conversationBlob) === "portatiles";
+  const category = lockedCategory;
+  const laptopQuery = category === "portatiles";
 
   for (const raw of proposed) {
     const slug = raw.trim();
@@ -78,8 +127,12 @@ export function sanitizeProposedProductIds(
       dropped.push(slug);
       continue;
     }
-    const product = getRuntimeProductBySlug(slug);
+    const product = resolveCatalogProduct(slug);
     if (!product) {
+      dropped.push(slug);
+      continue;
+    }
+    if (category && product.category !== category) {
       dropped.push(slug);
       continue;
     }
@@ -98,37 +151,44 @@ export function sanitizeProposedProductIds(
   return { kept, dropped, unsellable };
 }
 
-function outOfStockCopy(slugs: string[]): string {
-  const names = slugs
-    .map((slug) => getRuntimeProductBySlug(slug)?.name ?? slug)
-    .slice(0, 2);
-  const label = names.join(" y ");
-  return `${label} está agotado. No hay reposición inmediata en catálogo; si querés, te oriento con una alternativa disponible o te paso con el equipo.`;
-}
-
 export function applyInspectorOutputPolicy(input: PolicyInput): PolicyOutput {
-  const { proposed, conversationBlob, discovery } = input;
+  const { proposed, discovery } = input;
   const { kept, dropped, unsellable } = sanitizeProposedProductIds(
     proposed.productIds,
-    conversationBlob,
-    discovery.allowProducts
+    input.conversationBlob,
+    discovery.allowProducts,
+    discovery.lockedCategory
   );
 
-  let content = stripDroppedMentions(proposed.content, dropped);
-  content = content.replace(/```[\s\S]*?```/g, "").trim();
-
-  if (unsellable.length > 0 && kept.length === 0) {
-    content = outOfStockCopy(unsellable);
+  let productIds = kept;
+  if (
+    discovery.phase === "product_qa" &&
+    discovery.focusedProductSlug &&
+    discovery.allowProducts
+  ) {
+    const focused = discovery.focusedProductSlug;
+    const allowed = validProductSlugs();
+    if (allowed.has(focused) && isSellableCatalogProduct(resolveCatalogProduct(focused))) {
+      productIds = [focused];
+      for (const slug of kept) {
+        if (slug !== focused && !dropped.includes(slug)) dropped.push(slug);
+      }
+    }
   }
+
+  let content = stripDroppedMentions(proposed.content, dropped);
+  content = stripFalseNewContrast(content, productIds);
+  content = content.replace(/```[\s\S]*?```/g, "").trim();
+  content = polishAdvisorContent(content);
 
   if (!content) {
     content =
-      "No pude armar una recomendación clara con el catálogo. Contame categoría, uso y un tope en COP.";
+      "No me quedó claro del todo. Contame qué buscás (por ejemplo monitor o portátil), para qué lo usás y, si tenés, un tope en COP.";
   }
 
   return {
     content,
-    productIds: kept,
+    productIds,
     modelEscalate: proposed.escalate === true,
     confidence: proposed.confidence,
     droppedSlugs: dropped,

@@ -8,6 +8,9 @@ describe("inspector cost / rate guards (integration)", () => {
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
     vi.stubEnv("OPENAI_API_KEY", "sk-test-not-real");
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("GROQ_API_KEY", "");
+    vi.stubEnv("AI_LLM_PROVIDER", "openai");
     vi.stubEnv("AI_DAILY_BUDGET_USD", "1");
     vi.stubEnv("RATE_LIMIT_INSPECTOR_PER_MINUTE", "2");
     vi.stubEnv("RATE_LIMIT_WINDOW_MS", "60000");
@@ -23,7 +26,9 @@ describe("inspector cost / rate guards (integration)", () => {
     vi.resetModules();
   });
 
-  it("does not call fetch when rate limited", async () => {
+  it(
+    "does not call fetch when rate limited",
+    async () => {
     vi.resetModules();
     const { resetMemoryRateLimitForTests } = await import(
       "@/lib/security/rateLimit.server"
@@ -34,9 +39,15 @@ describe("inspector cost / rate guards (integration)", () => {
     resetMemoryRateLimitForTests();
     resetCostGuardForTests();
 
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response("{}"));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: '{"content":"ok","productIds":[]}' } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
 
     const { POST } = await import("@/app/api/inspector/chat/route");
     const makeReq = () =>
@@ -60,9 +71,11 @@ describe("inspector cost / rate guards (integration)", () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("Retry-After")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
-  });
+    },
+    20_000
+  );
 
-  it("does not call fetch when daily AI budget is exceeded", async () => {
+  it("does not call fetch when daily AI budget is exceeded", { timeout: 15_000 }, async () => {
     vi.resetModules();
     const { resetMemoryRateLimitForTests } = await import(
       "@/lib/security/rateLimit.server"

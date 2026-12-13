@@ -123,7 +123,7 @@ GRANT SELECT ON public.site_funnel_daily TO authenticated;
 GRANT SELECT ON public.analytics_events TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- Ingest helper (service_role / PostgREST RPC from API)
+-- Ingest helper (called from the app via pg, not an HTTP RPC gateway)
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.ingest_analytics_events(p_events jsonb)
 RETURNS integer

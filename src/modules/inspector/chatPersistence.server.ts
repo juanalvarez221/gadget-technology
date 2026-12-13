@@ -17,8 +17,8 @@ import type { InspectorChatTurn } from "@/modules/inspector/schemas";
 
 export const CHAT_SESSION_COOKIE = "inspector_sid";
 
-/** Cookie lifetime; capped by the retention window on the server side. */
-export const CHAT_SESSION_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30;
+/** Absolute upper bound for the opaque cookie (30 days). */
+const CHAT_SESSION_COOKIE_MAX_AGE_CAP_SEC = 60 * 60 * 24 * 30;
 
 /** Hard cap per stored message. Long pastes are trimmed, never stored raw. */
 export const MAX_STORED_CONTENT_CHARS = 2000;
@@ -26,12 +26,17 @@ export const MAX_STORED_CONTENT_CHARS = 2000;
 /** Upper bound for the economic memory window, whatever env asks for. */
 const MAX_MEMORY_TURNS = 16;
 
+/** Turns restored into the UI after tab close / refresh (not the LLM window). */
+export const MAX_UI_HYDRATE_TURNS = 40;
+
 export type StoredChatRole = "user" | "advisor" | "system";
 
 export interface ChatSessionHandle {
   id: string;
   /** Raw token to write back to the cookie; only set when freshly minted. */
   issuedToken?: string;
+  /** ISO timestamp of last activity (message or creation). */
+  lastActivityAt?: string | null;
 }
 
 export interface ChatMessageInput {
@@ -39,6 +44,13 @@ export interface ChatMessageInput {
   content: string;
   productSlugs?: string[];
   source?: string;
+}
+
+export interface HydratedChatMessage {
+  role: "user" | "advisor";
+  content: string;
+  productIds?: string[];
+  createdAt: string;
 }
 
 export interface ChatSessionSummary {
@@ -62,6 +74,42 @@ export function getChatMemoryTurns(): number {
 export function getChatRetentionDays(): number {
   return getServerEnv().chatRetentionDays;
 }
+
+/** Horas de inactividad antes de limpiar el hilo para el visitante. 0 = off. */
+export function getChatUserIdleHours(): number {
+  return getServerEnv().chatUserIdleHours;
+}
+
+/**
+ * Cookie lifetime follows chat retention (inactive chats die with the data),
+ * hard-capped at 30 days so the browser never keeps an identity forever.
+ */
+export function getChatSessionCookieMaxAgeSec(): number {
+  const fromRetention = getChatRetentionDays() * 24 * 60 * 60;
+  return Math.max(
+    60 * 60,
+    Math.min(fromRetention, CHAT_SESSION_COOKIE_MAX_AGE_CAP_SEC)
+  );
+}
+
+/**
+ * True when the storefront should treat the session as gone for the shopper
+ * (fresh welcome, no restored turns). Ops retention cron still owns DB purge.
+ */
+export function isChatIdleExpiredForUser(
+  lastActivityAt: string | null | undefined,
+  nowMs = Date.now()
+): boolean {
+  const hours = getChatUserIdleHours();
+  if (hours <= 0) return false;
+  if (!lastActivityAt) return false;
+  const t = Date.parse(lastActivityAt);
+  if (!Number.isFinite(t)) return false;
+  return nowMs - t > hours * 60 * 60 * 1000;
+}
+
+/** @deprecated Prefer getChatSessionCookieMaxAgeSec(). kept for older imports/tests. */
+export const CHAT_SESSION_COOKIE_MAX_AGE_SEC = CHAT_SESSION_COOKIE_MAX_AGE_CAP_SEC;
 
 /** 32 random bytes, base64url. Opaque: carries no user data. */
 export function createChatSessionToken(): string {
@@ -104,6 +152,8 @@ function logPersistenceFailure(operation: string, error: unknown) {
 
 /**
  * Resolves the session for an incoming token, creating one when absent.
+ * If the cookie points at an idle-expired session, mints a fresh one so the
+ * shopper (and the LLM memory window) start clean.
  * Returns `null` when persistence is unavailable (caller stays ephemeral).
  */
 export async function loadOrCreateChatSession(
@@ -117,23 +167,61 @@ export async function loadOrCreateChatSession(
     if (token) {
       const { data, error } = await sb
         .from("chat_sessions")
-        .select("id")
+        .select("id, created_at, last_message_at")
         .eq("opaque_token", hashChatSessionToken(token))
         .maybeSingle();
       if (error) throw error;
-      if (data) return { id: data.id };
+      if (data) {
+        const lastActivityAt = data.last_message_at ?? data.created_at;
+        if (!isChatIdleExpiredForUser(lastActivityAt)) {
+          return { id: data.id, lastActivityAt };
+        }
+        // Idle past user TTL → new session; old row stays for ops until retention cron.
+      }
     }
 
     const issuedToken = createChatSessionToken();
     const { data, error } = await sb
       .from("chat_sessions")
       .insert({ opaque_token: hashChatSessionToken(issuedToken) })
-      .select("id")
+      .select("id, created_at, last_message_at")
       .single();
     if (error) throw error;
-    return { id: data.id, issuedToken };
+    return {
+      id: data.id,
+      issuedToken,
+      lastActivityAt: data.last_message_at ?? data.created_at,
+    };
   } catch (error) {
     logPersistenceFailure("loadOrCreateChatSession", error);
+    return null;
+  }
+}
+
+/**
+ * Looks up an existing session by cookie token without minting a new one.
+ * Used for UI hydrate after tab close / refresh.
+ */
+export async function findChatSessionByToken(
+  token: string | undefined
+): Promise<ChatSessionHandle | null> {
+  if (!isChatPersistenceEnabled() || !token) return null;
+
+  try {
+    const sb = getDb();
+    const { data, error } = await sb
+      .from("chat_sessions")
+      .select("id, created_at, last_message_at")
+      .eq("opaque_token", hashChatSessionToken(token))
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: data.id,
+      lastActivityAt: data.last_message_at ?? data.created_at,
+    };
+  } catch (error) {
+    logPersistenceFailure("findChatSessionByToken", error);
     return null;
   }
 }
@@ -167,6 +255,55 @@ export async function loadRecentTurns(
       .reverse();
   } catch (error) {
     logPersistenceFailure("loadRecentTurns", error);
+    return [];
+  }
+}
+
+/**
+ * Full-enough transcript for restoring the chat UI after the tab was closed.
+ * Includes product slugs so suggestion cards can reappear.
+ */
+export async function loadSessionTranscript(
+  sessionId: string,
+  limit = MAX_UI_HYDRATE_TURNS
+): Promise<HydratedChatMessage[]> {
+  if (!isChatPersistenceEnabled()) return [];
+
+  try {
+    const sb = getDb();
+    const { data, error } = await sb
+      .from("chat_messages")
+      .select("role, content, product_slugs, created_at")
+      .eq("session_id", sessionId)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(Math.max(limit, 1), MAX_UI_HYDRATE_TURNS));
+    if (error) throw error;
+
+    return (data ?? [])
+      .filter(
+        (row: { role: string }) => row.role === "user" || row.role === "advisor"
+      )
+      .map(
+        (row: {
+          role: string;
+          content: string;
+          product_slugs: string[] | null;
+          created_at: string;
+        }) => {
+          const productIds = Array.isArray(row.product_slugs)
+            ? row.product_slugs.filter((s) => typeof s === "string").slice(0, 8)
+            : [];
+          return {
+            role: row.role as "user" | "advisor",
+            content: row.content,
+            productIds: productIds.length > 0 ? productIds : undefined,
+            createdAt: row.created_at,
+          } satisfies HydratedChatMessage;
+        }
+      )
+      .reverse();
+  } catch (error) {
+    logPersistenceFailure("loadSessionTranscript", error);
     return [];
   }
 }
@@ -281,6 +418,14 @@ export function chatSessionCookieOptions() {
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: CHAT_SESSION_COOKIE_MAX_AGE_SEC,
+    maxAge: getChatSessionCookieMaxAgeSec(),
+  };
+}
+
+/** Clears the shopper cookie so the next turn cannot revive an idle thread. */
+export function clearChatSessionCookieOptions() {
+  return {
+    ...chatSessionCookieOptions(),
+    maxAge: 0,
   };
 }

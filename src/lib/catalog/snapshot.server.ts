@@ -5,6 +5,8 @@ import type { Product } from "@/data/products";
 import type { Category } from "@/types/category";
 import type { CatalogRelation } from "@/lib/catalog/CatalogRepository";
 import { selectFeaturedProducts } from "@/lib/catalog/selectors";
+import { filterPublicCatalog } from "@/lib/catalog/commercePolicy";
+import { resolveStorefrontCategories } from "@/lib/catalog/storefrontCategories";
 
 export interface CatalogSnapshot {
   products: Product[];
@@ -21,11 +23,14 @@ async function loadCatalogSnapshot(): Promise<CatalogSnapshot> {
     return memorySnapshot.value;
   }
   const repo = getCatalogRepository();
-  const [products, categories] = await Promise.all([
+  const [products, dbCategories] = await Promise.all([
     repo.listProducts(),
     repo.listCategories(),
   ]);
-  const value = { products, categories };
+  const value = {
+    products: filterPublicCatalog(products),
+    categories: resolveStorefrontCategories(dbCategories),
+  };
   memorySnapshot = { at: now, value };
   return value;
 }

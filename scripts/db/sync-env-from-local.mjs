@@ -28,10 +28,6 @@ function upsertEnv(contents, key, value) {
   return `${contents.trimEnd()}\n${line}\n`;
 }
 
-function removeEnv(contents, key) {
-  return contents.replace(new RegExp(`^${key}=.*\\r?\\n?`, "gm"), "");
-}
-
 function main() {
   if (!existsSync(ENV_PATH)) {
     fail("No existe `.env`. Ejecutá primero: npm run env:init");
@@ -41,23 +37,6 @@ function main() {
 
   let env = readFileSync(ENV_PATH, "utf8");
   env = upsertEnv(env, "DATABASE_URL", url);
-
-  // Remove legacy Supabase keys so they cannot accidentally be reused.
-  for (const key of [
-    "NEXT_PUBLIC_SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY",
-    "SUPABASE_DB_URL",
-    "SUPABASE_URL",
-  ]) {
-    env = removeEnv(env, key);
-  }
-
-  // Rename catalog provider value if still set to supabase.
-  env = env.replace(
-    /^CATALOG_PROVIDER=supabase\s*$/m,
-    "CATALOG_PROVIDER=postgres"
-  );
 
   writeFileSync(ENV_PATH, env, "utf8");
   console.log("[db:env] `.env` listo para Postgres local:");
