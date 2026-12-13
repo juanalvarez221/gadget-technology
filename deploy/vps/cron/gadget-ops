@@ -1,0 +1,10 @@
+# Tareas de operación de Gadget Technology (instalado por deploy/vps/deploy.sh
+# en /etc/cron.d/gadget-ops). Horas en UTC.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Respaldo diario propio (Postgres + comprobantes), 03:20 hora Colombia.
+20 8 * * * root /bin/bash /opt/gadget-technology/deploy/vps/backup-db.sh >> /var/log/gadget-backup.log 2>&1
+
+# Guardia del borde: imports de sitios hermanos no pueden tumbar a Gadget.
+*/2 * * * * root /bin/bash /opt/gadget-technology/deploy/vps/edge-guard.sh >> /var/log/gadget-edge-guard.log 2>&1

@@ -55,6 +55,8 @@ next-env.d.ts
 .turbo/
 
 # Packshots subidos desde el admin (runtime)
+/storage/
+/public/payment-proofs/
 /public/products/uploads/*
 !/public/products/uploads/.gitkeep
 
@@ -62,3 +64,13 @@ next-env.d.ts
 /data/inspector-weak-turns.jsonl
 /data/inspector-eval-reports/
 
+
+# Salidas locales de scripts (costos de proveedor, sondas): nunca al repo público
+/scripts/db/_*
+/scripts/evals/_*
+
+# QR bancario: vive solo en el servidor (NEXT_PUBLIC_MANUAL_PAYMENT_QR_URL)
+/public/payments/qr-*
+
+# Estado del deploy en el VPS (commit previo para rollback)
+/.deploy/

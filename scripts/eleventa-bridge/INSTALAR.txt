@@ -1,0 +1,36 @@
+================================================================================
+  GADGETSYNC — COMANDOS (PowerShell como Administrador)
+================================================================================
+
+QUE HAY QUE COPIAR A C:\GadgetSync\ (TODO, incluida la carpeta keys\)
+  sync-eleventa.ps1
+  read-eleventa-fdb.ps1
+  install-task.ps1
+  config.local.ps1
+  INSTALAR.txt
+  keys\gadget-sync_id_ed25519
+  keys\gadget-sync_id_ed25519.pub
+
+1) Cierra Eleventa.
+
+2) Sync (HTTPS; si la tienda bloquea 443, usa SSH puerto 22 automatico):
+
+C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\GadgetSync\sync-eleventa.ps1
+
+   OK = "OK HTTPS 200"  o  "OK SSH sync"
+
+3) Si ambos fallan: activa hotspot del celular en ese PC y repite el paso 2.
+
+4) Automatizar cada 30 min (solo si el paso 2 salio OK):
+
+C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\GadgetSync\install-task.ps1
+
+Start-ScheduledTask -TaskName "GadgetTechnology-EleventaSync"
+
+5) Probar SSH a mano (opcional):
+
+ssh.exe -i C:\GadgetSync\keys\gadget-sync_id_ed25519 -o IdentitiesOnly=yes gadget-sync@2.25.93.174
+
+================================================================================
+Admin web: https://gadgettechnology.com.co/auth/login
+================================================================================
