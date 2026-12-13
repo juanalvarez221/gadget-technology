@@ -1,4 +1,4 @@
--- Foundation for plain Postgres (no Supabase / GoTrue / PostgREST).
+-- Foundation for plain Postgres (Docker). Auth schema is app-owned.
 -- Creates extension schema, compatibility roles for legacy GRANTs,
 -- auth.users (app-owned), auth.uid() stub, and opaque sessions.
 

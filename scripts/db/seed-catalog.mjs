@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * Seed idempotente del catálogo hacia Postgres.
- * Uso: node --env-file=.env scripts/db/seed-catalog.mjs
+ * Uso:
+ *   node --env-file=.env scripts/db/seed-catalog.mjs
+ *   node --env-file=.env scripts/db/seed-catalog.mjs --categories-only
  *
  * Lee el JSON generado por `npm run db:export`
  * (o el export versionado en scripts/db/catalog-seed.json).
@@ -13,6 +15,7 @@ import pg from "pg";
 
 const root = process.cwd();
 const dumpPath = join(root, "scripts/db/catalog-seed.json");
+const categoriesOnly = process.argv.includes("--categories-only");
 
 function requiredUrl() {
   const url = process.env.DATABASE_URL?.trim();
@@ -28,11 +31,14 @@ function requiredUrl() {
 function productHash(p) {
   const normalized = {
     slug: p.slug,
+    sku: p.sku ?? null,
     name: p.name,
     brand: p.brand,
     category: p.category,
-    condition: p.condition ?? (p.category === "reacondicionados" ? "refurbished" : "new"),
+    condition: p.condition ?? "new",
     price: p.price,
+    onHand: p.onHand ?? 0,
+    supplierOrderable: p.supplierOrderable !== false,
     usageProfile: p.usageProfile,
     certainty: p.certainty,
     certaintyProfile: p.certaintyProfile,
@@ -59,12 +65,18 @@ async function main() {
   }
 
   const dump = JSON.parse(readFileSync(dumpPath, "utf8"));
+  const categories = dump.categories ?? [];
+  if (categories.length === 0) {
+    console.error("[seed-catalog] El dump no tiene categories.");
+    process.exit(1);
+  }
+
   const client = new pg.Client({ connectionString: requiredUrl() });
   await client.connect();
 
   try {
-    // Categories
-    for (const [index, c] of (dump.categories ?? []).entries()) {
+    // Categories (always — storefront mosaic/nav depend on these)
+    for (const [index, c] of categories.entries()) {
       await client.query(
         `INSERT INTO public.categories (slug, name, icon, description, insight, cover_image, cover_image_hover, sort_order)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -90,20 +102,39 @@ async function main() {
       );
     }
 
+    if (categoriesOnly) {
+      console.log(
+        `[seed-catalog] Upserted ${categories.length} categories (products skipped).`
+      );
+      return;
+    }
+
     const slugToId = new Map();
+    const keepSlugs = dump.products.map((p) => p.slug).filter(Boolean);
+    const keepSkus = dump.products.map((p) => p.sku).filter(Boolean);
+
+    if (keepSkus.length > 0) {
+      await client.query(
+        `UPDATE public.products
+         SET sku = NULL, updated_at = now()
+         WHERE sku = ANY($1::text[])
+           AND NOT (slug = ANY($2::text[]))`,
+        [keepSkus, keepSlugs]
+      );
+    }
 
     for (const p of dump.products) {
-      const condition =
-        p.condition ?? (p.category === "reacondicionados" ? "refurbished" : "new");
+      const condition = p.condition ?? "new";
 
       const { rows } = await client.query(
         `INSERT INTO public.products (
-           slug, name, brand, category, condition, usage_profile, certainty,
+           slug, sku, name, brand, category, condition, usage_profile, certainty,
            certainty_profile, verdict, variant, status, for_who, not_for_who,
-           specs_highlight, filter_specs
+           specs_highlight, filter_specs, supplier_orderable
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active', $11, $12, $13, $14::jsonb)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'active', $12, $13, $14, $15::jsonb, $16)
          ON CONFLICT (slug) DO UPDATE SET
+           sku = COALESCE(EXCLUDED.sku, public.products.sku),
            name = EXCLUDED.name,
            brand = EXCLUDED.brand,
            category = EXCLUDED.category,
@@ -118,10 +149,12 @@ async function main() {
            not_for_who = EXCLUDED.not_for_who,
            specs_highlight = EXCLUDED.specs_highlight,
            filter_specs = EXCLUDED.filter_specs,
+           supplier_orderable = EXCLUDED.supplier_orderable,
            updated_at = now()
          RETURNING id, slug`,
         [
           p.slug,
+          p.sku ?? null,
           p.name,
           p.brand,
           p.category,
@@ -135,6 +168,7 @@ async function main() {
           p.notForWho ?? [],
           p.specsHighlight ?? [],
           JSON.stringify(p.filterSpecs ?? {}),
+          p.supplierOrderable !== false,
         ]
       );
       const productId = rows[0].id;
@@ -159,22 +193,39 @@ async function main() {
         );
       }
 
-      // Close open prices and insert current
-      await client.query(
-        `UPDATE public.product_prices SET valid_to = now() WHERE product_id = $1 AND valid_to IS NULL`,
+      const currentPrice = await client.query(
+        `SELECT amount_cop
+         FROM public.product_prices
+         WHERE product_id = $1 AND valid_to IS NULL
+         ORDER BY valid_from DESC
+         LIMIT 1`,
         [productId]
       );
-      await client.query(
-        `INSERT INTO public.product_prices (product_id, amount_cop, valid_from, valid_to)
-         VALUES ($1, $2, now(), NULL)`,
-        [productId, p.price]
-      );
+      const nextPrice = Math.round(Number(p.price));
+      if (Number(currentPrice.rows[0]?.amount_cop) !== nextPrice) {
+        await client.query(
+          `UPDATE public.product_prices
+           SET valid_to = clock_timestamp(), updated_at = now()
+           WHERE product_id = $1 AND valid_to IS NULL`,
+          [productId]
+        );
+        await client.query(
+          `INSERT INTO public.product_prices (product_id, amount_cop, valid_from, valid_to)
+           VALUES ($1, $2, clock_timestamp() + interval '1 millisecond', NULL)`,
+          [productId, nextPrice]
+        );
+      }
 
+      const onHand = Math.max(0, Math.floor(Number(p.onHand ?? 0)));
       await client.query(
-        `INSERT INTO public.inventory_levels (product_id, on_hand, reserved)
-         VALUES ($1, 10, 0)
-         ON CONFLICT (product_id) DO UPDATE SET on_hand = EXCLUDED.on_hand, updated_at = now()`,
-        [productId]
+        `INSERT INTO public.inventory_levels (product_id, on_hand, eleventa_on_hand, reserved, eleventa_synced_at)
+         VALUES ($1, $2, $2, 0, now())
+         ON CONFLICT (product_id) DO UPDATE SET
+           on_hand = GREATEST(EXCLUDED.on_hand, public.inventory_levels.reserved),
+           eleventa_on_hand = EXCLUDED.eleventa_on_hand,
+           eleventa_synced_at = now(),
+           updated_at = now()`,
+        [productId, onHand]
       );
     }
 
@@ -213,8 +264,24 @@ async function main() {
       }
     }
 
+    if (keepSlugs.length > 0) {
+      const archived = await client.query(
+        `UPDATE public.products
+         SET status = 'archived', updated_at = now()
+         WHERE status IN ('active', 'draft')
+           AND NOT (slug = ANY($1::text[]))
+         RETURNING slug`,
+        [keepSlugs]
+      );
+      if (archived.rowCount > 0) {
+        console.log(
+          `[seed-catalog] Archived ${archived.rowCount} products not in this dump.`
+        );
+      }
+    }
+
     console.log(
-      `[seed-catalog] Upserted ${dump.products.length} products, ${dump.categories.length} categories.`
+      `[seed-catalog] Upserted ${dump.products.length} products, ${categories.length} categories.`
     );
     console.log(
       `[seed-catalog] Sample hash ${dump.products[0]?.slug}=${productHash(dump.products[0])}`
