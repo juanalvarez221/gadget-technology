@@ -85,8 +85,10 @@ main() {
     exit 1
   }
 
+  # Se usa el script de respaldo de la versión destino: funciona también en
+  # el primer deploy, cuando el árbol actual aún no lo tiene.
   log "1/6 respaldo de base y comprobantes"
-  bash deploy/vps/backup-db.sh
+  bash <(git show "$target:deploy/vps/backup-db.sh")
 
   log "2/6 imagen actual -> gadget-technology:rollback"
   if docker image inspect gadget-technology:latest > /dev/null 2>&1; then

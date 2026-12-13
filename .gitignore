@@ -74,3 +74,8 @@ next-env.d.ts
 
 # Estado del deploy en el VPS (commit previo para rollback)
 /.deploy/
+
+# Respaldos y archivos que el servidor genera junto al repo
+.env.bak*
+/deploy/vps/*.bak*
+/deploy/vps/COEXISTENCE.EDGE.md

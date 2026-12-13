@@ -4,9 +4,12 @@
 node_modules
 .next
 .git
-.env
-.env.local
-.env.production
+# Cualquier variante de .env (incluye respaldos .env.bak-*): nunca al build.
+.env*
+**/*.bak
+**/*.bak.*
+**/*.bak-*
+.deploy
 coverage
 playwright-report
 test-results
