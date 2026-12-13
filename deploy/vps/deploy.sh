@@ -40,17 +40,38 @@ main() {
     || infra_changed=1
   git diff --quiet "$previous" "$target" -- deploy/vps/Caddyfile || caddyfile_changed=1
 
-  # Recrea lo que cambió. El Caddyfile se monta como archivo: si cambió, Caddy
-  # debe recrearse para verlo (antes se valida con los imports de los vecinos).
+  wait_healthy() {
+    local id status="unknown"
+    id="$("${compose[@]}" ps -q "$1")"
+    for _ in $(seq 1 60); do
+      status="$(docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo unknown)"
+      [[ "$status" == "healthy" ]] && return 0
+      sleep 3
+    done
+    log "$1 no quedó healthy ($status)"
+    return 1
+  }
+
+  # Recrea lo que cambió, en orden y sin dejar el borde caído: Caddy sirve
+  # también a los sitios hermanos, así que solo se toca cuando la app nueva ya
+  # está sana (~1 s de corte). El Caddyfile se monta como archivo: si cambió,
+  # Caddy debe recrearse para verlo, previa validación con los imports vecinos.
+  # Llamada como `apply_stack || rollback`: ahí bash desactiva `set -e`, por
+  # eso cada paso corta explícitamente con `|| return 1`.
   apply_stack() {
     if [[ "$infra_changed" == "1" ]]; then
-      bash deploy/vps/edge-guard.sh
-      "${compose[@]}" up -d
-      if [[ "$caddyfile_changed" == "1" ]]; then
-        "${compose[@]}" up -d --no-deps --force-recreate caddy
+      if [[ -f deploy/vps/edge-guard.sh ]]; then
+        bash deploy/vps/edge-guard.sh || return 1
       fi
-    else
-      "${compose[@]}" up -d --no-deps app
+      "${compose[@]}" up -d --no-deps postgres || return 1
+      wait_healthy postgres || return 1
+    fi
+    "${compose[@]}" up -d --no-deps app || return 1
+    wait_healthy app || return 1
+    if [[ "$caddyfile_changed" == "1" ]]; then
+      "${compose[@]}" up -d --no-deps --force-recreate caddy || return 1
+    elif [[ "$infra_changed" == "1" ]]; then
+      "${compose[@]}" up -d --no-deps caddy || return 1
     fi
   }
 
@@ -91,15 +112,6 @@ main() {
 
   log "6/6 arranque y salud"
   apply_stack || rollback
-
-  local app_id status="unknown"
-  app_id="$("${compose[@]}" ps -q app)"
-  for _ in $(seq 1 60); do
-    status="$(docker inspect -f '{{.State.Health.Status}}' "$app_id" 2>/dev/null || echo unknown)"
-    [[ "$status" == "healthy" ]] && break
-    sleep 3
-  done
-  [[ "$status" == "healthy" ]] || { log "la app no quedó healthy ($status)"; rollback; }
 
   local ready=""
   for _ in $(seq 1 10); do
